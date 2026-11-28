@@ -68,6 +68,7 @@ void app_enter_fault(reaction_t r)
 {
     g_app.mode = APP_FAULT;
     g_app.stopping = false;
+    g_app.reflex_r0_m = NAN;
     g_app.fault_t0_ms = sys_ms();
     if (r >= R4) { drv_disable(&g_app.drv); }
     else if (r == R3) { drv_brake(&g_app.drv); }
@@ -168,6 +169,8 @@ void app_init(const app_hw_t *hw)
     ekf_init(&g_app.ekf);
 #if FEAT_VL
     gnd_init(&g_app.gnd);
+    fwd_init(&g_app.fwd);
+    g_app.reflex_r0_m = NAN;
     (void)vl_init(hw->i2c2);                       /* step 9: one line per sensor = wiring check */
     for (uint8_t i = 0U; i < VL_N; i++) { step(9, vl_name(i), vl_state(i), F_NONE); }
 #endif
@@ -222,9 +225,45 @@ static void app_fast(void)
         gnd_on_meas(&g_app.gnd, VL_S2, m, att_roll(&g_app.att), att_pitch(&g_app.att));
         vl_s2_tools(m);
     }
+    for (uint8_t id = VL_F1; id <= VL_F2; id++) {        /* REQ-FWD-01 */
+        const vl_meas_t *f = vl_get(id);
+        if (f->seq != g_app.vl_seq[id]) {
+            g_app.vl_seq[id] = f->seq;
+            fwd_on_meas(&g_app.fwd, id, f, 0U);
+        }
+    }
 #endif
     bat_service();
 }
+
+#if FEAT_VL
+static long mm(float m) { return isfinite(m) ? lroundf(m * 1000.0f) : -1L; }
+
+/* Reflex in BENCH until msn is wired (D-83, H10): a forward move is braked; once the vehicle is
+ * at rest the stop is reported (range at the brake, range at rest) and BENCH ends. */
+static void reflex_bench(const drv_status_t *s, bool at_rest)
+{
+    if (g_app.mode != APP_BENCH) { return; }
+    const float v = 0.5f * (s->v_mps[0] + s->v_mps[1]);
+    const float r = fminf(fwd_range(&g_app.fwd, 0U), fwd_range(&g_app.fwd, 1U));
+    if (par()->fwd_reflex_bench > 0.5f && fwd_reflex(&g_app.fwd)
+        && s->mode != DRV_HOLD && s->mode != DRV_DISABLED && v > REST_V_MPS) {
+        drv_brake(&g_app.drv);
+        g_app.reflex_r0_m = r;
+        sys_event(EV_REFLEX, (int32_t)mm(r));
+        for (uint32_t i = 0U; i < (uint32_t)COM_N; i++) {
+            con_printf((com_port_t)i, "REFLEX v=%ld mm/s r=%ld mm d_stop=%ld mm\r\n",
+                       lroundf(v * 1000.0f), mm(r), mm(g_app.fwd.d_stop));
+        }
+    } else if (!isnan(g_app.reflex_r0_m) && s->mode == DRV_HOLD && at_rest) {
+        for (uint32_t i = 0U; i < (uint32_t)COM_N; i++) {
+            con_printf((com_port_t)i, "REFLEX STOP r0=%ld mm r=%ld mm\r\n", mm(g_app.reflex_r0_m), mm(r));
+        }
+        g_app.reflex_r0_m = NAN;
+        g_app.stopping = true;                                     /* BENCH -> IDLE below */
+    }
+}
+#endif
 
 static void report_event(drv_event_t ev)
 {
@@ -299,6 +338,10 @@ static void app_ctrl(void)
 
     const drv_status_t before = drv_status(&g_app.drv);
     const bool at_rest = fabsf(before.v_mps[0]) < REST_V_MPS && fabsf(before.v_mps[1]) < REST_V_MPS;
+#if FEAT_VL
+    fwd_step(&g_app.fwd, 0.5f * (before.v_mps[0] + before.v_mps[1]), r.t_us);   /* after gnd (§5.2) */
+    reflex_bench(&before, at_rest);
+#endif
     if (g_app.mode == APP_BENCH && g_app.stopping && before.mode == DRV_HOLD) {
         drv_disable(&g_app.drv);                                   /* BENCH -> IDLE, EN low */
         g_app.mode = APP_IDLE;

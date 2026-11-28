@@ -21,7 +21,7 @@ typedef enum {
 typedef enum { R0 = 0, R1, R2, R3, R4 } reaction_t;   /* §11 */
 
 typedef enum {
-    EV_BOOT = 0x100, EV_PARAM, EV_BAT_WARN, EV_MODE, EV_DRV_DONE, EV_DRV_TIMEOUT, EV_DEADMAN
+    EV_BOOT = 0x100, EV_PARAM, EV_BAT_WARN, EV_MODE, EV_DRV_DONE, EV_DRV_TIMEOUT, EV_DEADMAN, EV_REFLEX
 } event_t;
 
 typedef struct { uint32_t t_ms; uint16_t code; int32_t arg; } sys_event_rec_t;

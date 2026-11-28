@@ -6,6 +6,7 @@
 #include "console.h"
 #include "drv.h"
 #include "ekf.h"
+#include "fwd.h"
 #include "gnd.h"
 #include "par.h"
 
@@ -31,6 +32,8 @@ typedef struct {
     uint8_t     turn_fix;
     gnd_t       gnd;             /* S2 ground class (D-70); fed in S_FAST, display only until msn */
     uint16_t    vl_seq[VL_N];    /* last result consumed per sensor                                */
+    fwd_t       fwd;             /* F1/F2 reflex (REQ-FWD-01); brakes BENCH moves if P637 (D-83)   */
+    float       reflex_r0_m;     /* forward range when the reflex braked; NAN = no reflex stop     */
     bool        imus;            /* IMUS stream on USB, one line per S_CTRL (H7, D-74)            */
     bool        vls;             /* VLS stream on USB, one line per S2 result (H9b/H9, D-79)      */
     struct {                     /* LATCAL (REQ-VL-10): S2 slant ranges over 1 s                  */
