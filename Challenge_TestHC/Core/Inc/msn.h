@@ -41,13 +41,17 @@ typedef struct {
     uint32_t    fault_mask;        /* sys_fault_mask(), 0 = no active fault                     */
     bool        feat_imu, imu_alive;       /* FEAT_IMU, IMU delivering                          */
     bool        feat_vl, sensors_fresh;    /* FEAT_VL, F1, F2 (and S2) fresh                    */
+    drv_mode_t  drv_mode;          /* drv_status().mode                                         */
+    float       v_whl[2];          /* measured wheel speeds, drv_status().v_mps                 */
+    float       fwd_r_m, fwd_d_stop_m;   /* nearest filtered forward range (NAN unknown), d_stop */
 } msn_in_t;
 
 typedef enum { MSN_EV_STATE = 1, MSN_EV_MODE, MSN_EV_WP_ARRIVED, MSN_EV_WP_DONE, MSN_EV_FINISHED,
                MSN_EV_MAN_TIMEOUT, MSN_EV_OBSTACLE, MSN_EV_OBST_WAIT, MSN_EV_START_REFUSED,
-               MSN_EV_FINAL_DONE } msn_ev_t;
+               MSN_EV_FINAL_DONE, MSN_EV_BENCH_REFLEX, MSN_EV_BENCH_REFLEX_STOP } msn_ev_t;
 /* STATE/MODE: a old, b new. WP_ARRIVED: a id, x/y m, z sigma m. WP_DONE: a id. FINISHED: x total s.
- * START_REFUSED: a msn_refuse_t. FINAL_DONE: a drv_event_t, x EKF miss L - s (m). */
+ * START_REFUSED: a msn_refuse_t. FINAL_DONE: a drv_event_t, x EKF miss L - s (m).
+ * BENCH_REFLEX (D-83): x speed m/s, y forward range m, z d_stop m. BENCH_REFLEX_STOP: x range at the brake, y at rest. */
 typedef struct { msn_ev_t code; int32_t a, b; float x, y, z; } msn_event_t;
 #define MSN_EV_N 8U
 
@@ -87,6 +91,8 @@ typedef struct {
     uint32_t    t0, t_tmr, t_run0, t_prev_ms, still_t, last_ev, acc_prev, man_t;
     bool        have_t, still_on, tmr_on, turn_enc, degraded, man_valid, man_to, disable_pending, il_prev;
     float       dt, bias, bias_end, d_noref, s_prev, man_v, man_w;
+    float       rx_r0;         /* BENCH reflex: forward range when it braked (valid while rx_on) */
+    bool        rx_on;
 } msn_t;
 
 void msn_init(msn_t *m);

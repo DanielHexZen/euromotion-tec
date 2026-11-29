@@ -19,8 +19,8 @@ typedef enum {
     CMD_DUTY,        /* f[0] = duty both wheels, fraction                            */
     CMD_PWM,         /* f[0], f[1] = duty L, R                                       */
     CMD_TURN,        /* f[0] = angle [rad], CCW positive                             */
-    CMD_MODE,        /* which: 0 IDLE, 1 BENCH                                       */
-    CMD_UNAVAILABLE, /* valid syntax, not in this build (MANUAL, AUTO, RUN, M)       */
+    CMD_MODE,        /* which: 0 IDLE, 1 BENCH, 2 MANUAL, 3 AUTO (also RUN)         */
+    CMD_DRIVE,       /* M <mm/s> <mrad/s>: f[0] = v [m/s], f[1] = omega [rad/s]      */
     CMD_CLEAR, CMD_PSET, CMD_PGET, CMD_DUMP, CMD_STATUS, CMD_INFO, CMD_EVLOG, CMD_FAULTS,
     CMD_FAULTINJ,    /* f[0] = fault code (Debug builds only)                        */
     CMD_IMU, CMD_IMUS, CMD_EKF, CMD_VL,

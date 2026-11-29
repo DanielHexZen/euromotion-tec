@@ -63,7 +63,8 @@ static const char *const HELP[] = {
     "D<mm> drive, V<mm/s> speed, T<ms>[ <ms>] ramps, W<deg> turn, -100..100 open loop %",
     "PWM <l%> <r%>, s or STOP stop, r reset counters (CLEAR in FAULT), p print, a auto, k params",
     "F[L|R]<Ks%> <Kv>, G<Kp> <Ki>, Y<Ksync>, P<id|name>=<v> set, P<id|name>? get, L dump",
-    "S status, I info, IMU, IMUS stream, EKF, VL, EV events, FAULTS, CLEAR, MODE IDLE|BENCH",
+    "S status, I info, IMU, IMUS stream, EKF, VL, EV events, FAULTS, CLEAR, MODE IDLE|BENCH|MANUAL|AUTO",
+    "RUN = MODE AUTO, M <mm/s> <mrad/s> manual drive (enters MANUAL; repeat at 2 Hz or faster, else it stops)",
     "VLS [label] S2 stream, LATCAL S2 tilt check",
 };
 
@@ -277,13 +278,14 @@ static bool parse(com_port_t p, const char *s, con_cmd_t *c)
     }
     if (kw(s, "CLEAR", &r) && at_end(r))  { c->type = CMD_CLEAR; return true; }
     if (kw(s, "STOP", &r) && at_end(r))   { c->type = CMD_STOP; return true; }
-    if (kw(s, "RUN", &r) && at_end(r))    { c->type = CMD_UNAVAILABLE; return true; }
+    if (kw(s, "RUN", &r) && at_end(r))    { c->type = CMD_MODE; c->which = 3U; return true; }
     if (kw(s, "EV", &r) && at_end(r))     { c->type = CMD_EVLOG; return true; }
     if (kw(s, "MODE", &r)) {
         r = sp(r);
         if (strcmp(r, "IDLE") == 0)  { c->type = CMD_MODE; c->which = 0U; return true; }
         if (strcmp(r, "BENCH") == 0) { c->type = CMD_MODE; c->which = 1U; return true; }
-        if (strcmp(r, "MANUAL") == 0 || strcmp(r, "AUTO") == 0) { c->type = CMD_UNAVAILABLE; return true; }
+        if (strcmp(r, "MANUAL") == 0) { c->type = CMD_MODE; c->which = 2U; return true; }
+        if (strcmp(r, "AUTO") == 0)   { c->type = CMD_MODE; c->which = 3U; return true; }
         err_syntax(p, "MODE IDLE|BENCH|MANUAL|AUTO"); return false;
     }
     if (kw(s, "PWM", &r)) {
@@ -306,7 +308,11 @@ static bool parse(com_port_t p, const char *s, con_cmd_t *c)
     case 'L': if (noarg(c, CMD_DUMP, r))      { return true; } break;
     case 'S': if (noarg(c, CMD_STATUS, r))    { return true; } break;
     case 'I': if (noarg(c, CMD_INFO, r))      { return true; } break;
-    case 'M': if (r[0] == '\0' || r[0] == ' ') { c->type = CMD_UNAVAILABLE; return true; } break;
+    case 'M':
+        if (!num_l(sp(r), &a, &e) || !num_l(sp(e), &b, &e) || !at_end(e)) { err_syntax(p, "M <mm/s> <mrad/s>"); return false; }
+        if (a < -600 || a > 600) { err_range(p, -600, 600); return false; }
+        if (b < -3000 || b > 3000) { err_range(p, -3000, 3000); return false; }
+        c->type = CMD_DRIVE; c->f[0] = (float)a * 1.0e-3f; c->f[1] = (float)b * 1.0e-3f; return true;
     case 'D': case 'd':
         if (!num_l(r, &a, &e) || !at_end(e)) { err_syntax(p, "D<mm>"); return false; }
         if (labs(a) < DIST_MIN_MM || labs(a) > DIST_MAX_MM) { err_range(p, DIST_MIN_MM, DIST_MAX_MM); return false; }

@@ -2,7 +2,7 @@
 
 Gate for `FIRMWARE_SPEC.md` §15 phase 3: H9, H9b, H10, SIL on `rect10`, `t_gnd`, `t_fwd`, `t_map`, `t_nav_*`, `t_msn`, `t_lat_tilt` green. Vehicle work starts only after H7/H8 (phase 2); host-track work may run ahead (D-29).
 
-## Status (2026-11-21)
+## Status (2026-11-28)
 
 | Item | State |
 |---|---|
@@ -11,7 +11,8 @@ Gate for `FIRMWARE_SPEC.md` §15 phase 3: H9, H9b, H10, SIL on `rect10`, `t_gnd`
 | SIL | `test/sim_vehicle.c` (D-86), built and run by `make -C test`: rect10 finished in 188 s, true waypoint errors 10.1 / 13.5 / 10.0 cm (estimate 10.2 / 14.1 / 10.7 cm), no interlock trip, box scenario stops 21.6 cm before the box and completes. Criterion < 20 cm; finding on the grass scatter in D-86 |
 | Host code | `gnd` (S2), `fwd`; `map` with `course_rect10` (hand table), `nav` (follow, final, turn), `msn` (modes, AUTO without evasion, RECOVER, start conditions), `drv` VEL mode, `prof_plan_v0` (D-75). Tests `t_gnd`, `t_fwd`, `t_map`, `t_nav_line/final/turn`, `t_msn`, `t_drv_vel`, `t_lat_tilt` (S2 geometry of §7.13.4 by ray cast: gnd height/class for flat, edging, drop, wall at θ 13/15/19°, roll ±2°; the `lat` parts REQ-LAT-04 `r_lat`, REQ-LAT-05 reach clamp, REQ-LAT-06 notch threshold and REQ-VL-08 `VL_CFG` tilt have no code before phase 5 and are not tested); `t_nav_turn` asserts 0.35° instead of 0.2° (D-75 item 9). `gnd` interlock from S2 `EDGE_UP`/`DROP` and the EKF cross-track limit 621 `gnd_ey_max` in `msn` (D-84); S2 edge events into `ekf_update_edge` by `msn_aid_edges()` with parameters 622 `gnd_edge_d`, 650/651 `lat_x`/`lat_y`, tests `t_edge_aid` (D-85). Not wired into the app |
 | Vehicle code | `vl.c` complete for D-70 (D-73): init with the ST ULD v3.5.5 (XSHUT sequence, address, short mode, TB 20 ms, ROI, start ranging, F2 10 ms after F1); run time polled, interrupt-driven I2C2 state machine (ready → 17-byte result → clear), REQ-VL-03 timestamps, bus recovery (REQ-VL-04). S2 feeds `gnd`; console `VL` shows range, status, signal, ambient, age and the S2 class; `VLS` stream and `LATCAL` (D-79). `fwd` is fed from F1/F2; reflex brakes `BENCH` moves with P637 = 1 (D-83). Not run on the vehicle |
-| Not started | app integration of `msn`/`nav`/`fwd` (vehicle track), `lat` (phase 5), `course_gen.py` |
+| App | `msn` wired into `app.c` (D-87), Debug build clean, **not flashed**: `S_CTRL` order ekf → edge updates → gnd → fwd → msn → drv; console `MODE MANUAL`, `MODE AUTO`, `RUN`, `M <mm/s> <mrad/s>`; BENCH reflex (P637) now inside `msn`; `F_FWD_STALE`, speed governor and `F_IMU_TIMEOUT` R3 in AUTO live. First vehicle checks below (section 4) |
+| Not started | `lat` (phase 5), `course_gen.py`; `F_GND_STALE` for S2 and R3 for `F_VL_BUS*` in AUTO (D-87 open) |
 | Wiring | F1, F2, S2 connected (team, 2026-11-24) |
 
 Open decisions (spec OQ-12): path-line offset of D-15 for S2 (0.20 m does not hold, D-85); L1 geometry at 45°; L1 distance mode and ROI.
@@ -70,3 +71,11 @@ All modules share the bus. Breakout type `[VERIFY]`: most VL53L1X boards have `V
    - A post and a wall inside the footprint (`VLS post`, `VLS wall`); one flat run with F1/F2 aimed at a near wall (crosstalk).
    - Evaluate: `python3 tools/vls_eval.py tools/data/<date>/h9b.log --h <lat_h> --tilt-deg 15 --expect grass_d20=GRASS --expect edge_d25=EDGE_UP …` (95 % between `D_near` 16.9 and `D_far` 53.2 cm).
 6. [ ] H9 (S2 outdoors, noon and afternoon, `--min-correct 99`), H10 (reflex, D-83): `P637=1`, then `D<mm>` towards a box at the H10 speeds; the console prints `REFLEX v= r= d_stop=` at the brake and `REFLEX STOP r0= r=` at rest (stopping distance r0 − r, must not reach 0). `P637=0` again afterwards.
+
+## 4. First checks of the wired `msn` (not run yet; vehicle track, after H7/H8 and with `FEAT_IMU` as for the test)
+
+1. [ ] Phase-0 regression, same as H3: `D300`, `D1000`, `D5000` end within 2 mm, `S` shows `BENCH` during the move and `IDLE` a moment after it; `W90`, `-30` (open loop, dead-man), `s` and `MODE IDLE` behave as before; `FAULTINJ 4` (Debug) ends in `FAULT`, `CLEAR` returns to `IDLE`.
+2. [ ] `P637=1`, `D<mm>` towards a box: `REFLEX v= r= d_stop=` at the brake, `REFLEX STOP r0= r=` at rest, `S` shows `IDLE` afterwards (H10 as in D-83; the rule is now in `msn`). `P637=0` again.
+3. [ ] `MODE MANUAL`, `M 100 0` repeated at 2 Hz: the vehicle drives, without a repeat it stops after 0.5 s (`EV` shows `EV_MAN_TIMEOUT`); a box in front of F1/F2 blocks forward motion, reversing and turning stay possible; `MODE IDLE` leaves.
+4. [ ] `MODE AUTO` on the table (wheels in the air or the vehicle on blocks): refusal reasons print (`vehicle moving`, `fault active`, `F1/F2/S2 not fresh`, `IMU not alive`; bench supply needs `P813=1`); with all conditions met `AUTO_INIT` runs (`EV_STATE` entries in `EV`), then `s` gives `AUTO_STOPPED` and `MODE AUTO` resumes.
+5. [ ] Course: the physical placement of the right boundary must be `lat_y + D_obs` = 0.436 m from the path line for S2 (D-85); `course_rect10.c` still says 0.20 m. Decide before H12.

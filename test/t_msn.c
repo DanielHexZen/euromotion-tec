@@ -518,6 +518,71 @@ static void apply_and_sig(void)
     CHECK_NEAR(msn_sig_perp(&h.m, &e), 0.02, 1e-6);              /* the frame is the segment's, not the vehicle's */
 }
 
+/* D-83: the BENCH reflex rule, now in msn */
+static void bench_reflex_rule(void)
+{
+    h_t h;
+    h_init(&h);
+    msn_request(&h.m, MSN_REQ_BENCH);
+    step(&h);
+    CHECK(msn_mode(&h.m) == MSN_BENCH);
+    h.in.reflex = true;
+    h.in.drv_mode = DRV_MOVE;
+    h.in.v_whl[0] = h.in.v_whl[1] = 0.3f;
+    h.in.fwd_r_m = 0.25f;
+    h.in.fwd_d_stop_m = 0.27f;
+    h.in.est.flags = 0U;
+    clr(&h);
+    step(&h);
+    CHECK(h.out.cmd != MC_BRAKE && msn_mode(&h.m) == MSN_BENCH);     /* fwd_reflex_bench = 0: BENCH as specified */
+    CHECK(par_set(637U, 1.0f) == ST_OK);
+    step(&h);
+    CHECK(h.out.cmd == MC_BRAKE && ev(&h, MSN_EV_BENCH_REFLEX));
+    CHECK_NEAR(h.out.ev[0].x, 0.3, 1e-6);
+    CHECK_NEAR(h.out.ev[0].y, 0.25, 1e-6);
+    CHECK_NEAR(h.out.ev[0].z, 0.27, 1e-6);
+    h.in.drv_mode = DRV_HOLD;                                    /* braked, still rolling: no second report */
+    clr(&h);
+    step(&h);
+    CHECK(!ev(&h, MSN_EV_BENCH_REFLEX_STOP) && msn_mode(&h.m) == MSN_BENCH);
+    h.in.v_whl[0] = h.in.v_whl[1] = 0.0f;
+    h.in.fwd_r_m = 0.22f;
+    step(&h);
+    CHECK(ev(&h, MSN_EV_BENCH_REFLEX_STOP) && msn_mode(&h.m) == MSN_IDLE);
+    CHECK_NEAR(h.out.ev[0].x, 0.25, 1e-6);                       /* r0 at the brake, r at rest */
+    CHECK_NEAR(h.out.ev[0].y, 0.22, 1e-6);
+    h.in.est.flags = EKF_STILL;
+    steps(&h, 2);
+    CHECK(cmd(&h, MC_DISABLE));
+
+    h_init(&h);                                                  /* not for HOLD, reversing, slow, or a different mode */
+    CHECK(par_set(637U, 1.0f) == ST_OK);
+    msn_request(&h.m, MSN_REQ_BENCH);
+    step(&h);
+    h.in.reflex = true;
+    h.in.v_whl[0] = h.in.v_whl[1] = 0.3f;
+    h.in.drv_mode = DRV_HOLD;
+    clr(&h);
+    step(&h);
+    CHECK(!cmd(&h, MC_BRAKE));
+    h.in.drv_mode = DRV_MOVE;
+    h.in.v_whl[0] = h.in.v_whl[1] = -0.3f;
+    step(&h);
+    CHECK(!cmd(&h, MC_BRAKE));
+    h.in.v_whl[0] = h.in.v_whl[1] = 0.005f;
+    step(&h);
+    CHECK(!cmd(&h, MC_BRAKE) && !ev(&h, MSN_EV_BENCH_REFLEX));
+    h_init(&h);
+    msn_request(&h.m, MSN_REQ_MANUAL);
+    step(&h);
+    h.in.reflex = true;
+    h.in.drv_mode = DRV_MOVE;
+    h.in.v_whl[0] = h.in.v_whl[1] = 0.3f;
+    clr(&h);
+    step(&h);
+    CHECK(!ev(&h, MSN_EV_BENCH_REFLEX));
+}
+
 static void reflex(void)
 {
     h_t h;
@@ -712,6 +777,17 @@ static void faults_in_auto(void)
     CHECK(msn_mode(&h.m) == MSN_FAULT && h.out.fault == F_FWD_STALE && h.out.cmd == MC_STOP);
     h_init(&h);
     to_drive(&h);
+    h.in.imu_alive = false;                                      /* §11 F_IMU_TIMEOUT: R3 in AUTO (brake) */
+    step(&h);
+    CHECK(msn_mode(&h.m) == MSN_FAULT && h.out.fault == F_IMU_TIMEOUT && h.out.cmd == MC_BRAKE);
+    h_init(&h);
+    to_drive(&h);
+    h.in.feat_imu = false;                                       /* FEAT_IMU 0: no IMU, no fault */
+    h.in.imu_alive = false;
+    step(&h);
+    CHECK(msn_mode(&h.m) == MSN_AUTO);
+    h_init(&h);
+    to_drive(&h);
     h.in.fault_reaction = R3;                                    /* R3: brake */
     step(&h);
     CHECK(msn_mode(&h.m) == MSN_FAULT && h.out.cmd == MC_BRAKE && h.out.fault == F_NONE);
@@ -810,6 +886,8 @@ void t_msn(void)
     ey_limit();
     REQ("REQ-MSN-01, REQ-DRV-03: msn_apply maps every command to its drv call; msn_sig_perp on the segment frame");
     apply_and_sig();
+    REQ("REQ-FWD-01, D-83: BENCH reflex with fwd_reflex_bench brakes forward moves, reports the stop, ends BENCH");
+    bench_reflex_rule();
     REQ("REQ-MSN-05, REQ-FWD-01: reflex -> OBST_STOP -> OBST_WAIT -> resume, final re-planned");
     reflex();
     REQ("REQ-MSN-01: STOP -> AUTO_STOPPED, AUTO resumes the interrupted state, IDLE leaves");
@@ -822,7 +900,7 @@ void t_msn(void)
     turn_without_imu();
     REQ("REQ-MSN-04: degraded flag after 30 m without reference and sigma > 0.30 m");
     degraded();
-    REQ("REQ-MSN-05, REQ-FWD-01: faults first in AUTO (R2 stop, R3 brake, F_FWD_STALE)");
+    REQ("REQ-MSN-05, REQ-FWD-01, §11: faults first in AUTO (R2 stop, R3 brake, F_FWD_STALE, F_IMU_TIMEOUT)");
     faults_in_auto();
     REQ("REQ-MSN-03, REQ-GND-02: MANUAL clamps, reflex, interlock, heartbeat; BENCH interlock parameter");
     manual_and_bench();

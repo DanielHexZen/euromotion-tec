@@ -84,9 +84,17 @@ void t_con(void)
     c = line("PWM 50 -50"); CHECK(c.type == CMD_PWM); CHECK_NEAR(c.f[0], 0.5, 1e-6); CHECK_NEAR(c.f[1], -0.5, 1e-6);
     c = line("MODE IDLE");  CHECK(c.type == CMD_MODE && c.which == 0U);
     c = line("MODE BENCH"); CHECK(c.type == CMD_MODE && c.which == 1U);
-    c = line("MODE AUTO");  CHECK(c.type == CMD_UNAVAILABLE);
-    c = line("RUN");        CHECK(c.type == CMD_UNAVAILABLE);
-    c = line("M 100 200");  CHECK(c.type == CMD_UNAVAILABLE);
+    c = line("MODE MANUAL"); CHECK(c.type == CMD_MODE && c.which == 2U);          /* D-87 */
+    c = line("MODE AUTO");  CHECK(c.type == CMD_MODE && c.which == 3U);
+    c = line("RUN");        CHECK(c.type == CMD_MODE && c.which == 3U);
+    c = line("M 100 350");  CHECK(c.type == CMD_DRIVE);                          /* mm/s, mrad/s -> SI */
+    CHECK_NEAR(c.f[0], 0.1, 1e-6); CHECK_NEAR(c.f[1], 0.35, 1e-6);
+    c = line("M -250 -1500"); CHECK(c.type == CMD_DRIVE && c.f[0] < -0.249f && c.f[1] < -1.499f);
+    c = line("M 0 0");      CHECK(c.type == CMD_DRIVE && c.f[0] == 0.0f && c.f[1] == 0.0f);
+    c = line("M 100");      CHECK(c.type == CMD_NONE);                           /* syntax: both numbers */
+    c = line("M");          CHECK(c.type == CMD_NONE);
+    c = line("M 601 0");    CHECK(c.type == CMD_NONE);                           /* range */
+    c = line("M 0 3001");   CHECK(c.type == CMD_NONE);
     c = line("S");       CHECK(c.type == CMD_STATUS);
     c = line("I");       CHECK(c.type == CMD_INFO);
     c = line("L");       CHECK(c.type == CMD_DUMP);

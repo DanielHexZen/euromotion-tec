@@ -11,6 +11,7 @@
 #define MSN_OBST_EV_S      10.0f   /* AUTO_OBST_WAIT: event period */
 #define MSN_FWD_STALE_V    0.15f   /* §11 F_FWD_STALE in MANUAL: forward limit, m/s */
 #define MSN_RECOVER_MAX    3U      /* recoveries per segment */
+#define MSN_REST_V         0.010f  /* m/s: below this a wheel is at rest (REFLEX STOP report, D-83) */
 
 typedef struct {
     void        (*entry)(msn_t *, const msn_in_t *, msn_out_t *);
@@ -46,6 +47,7 @@ static void set_mode(msn_t *m, msn_mode_t nm, msn_out_t *o)
     emit(o, MSN_EV_MODE, (int32_t)m->mode, (int32_t)nm, 0.0f, 0.0f, 0.0f);
     m->mode = nm;
     m->st = MSN_AUTO_NONE;
+    m->rx_on = false;
     if (nm == MSN_MANUAL) { m->man_valid = false; }
 }
 
@@ -404,6 +406,7 @@ static void auto_step(msn_t *m, const msn_in_t *in, msn_out_t *o)
     if (m->d_noref > p->msn_noref_dist && in->sig_perp > p->msn_sig_lat_max) { m->degraded = true; }
 
     if (in->fwd_stale) { enter_fault(m, R2, F_FWD_STALE, o); return; }
+    if (in->feat_imu && !in->imu_alive) { enter_fault(m, R3, F_IMU_TIMEOUT, o); return; }   /* §11: R3 in AUTO */
 
     for (uint8_t k = 0U; k < 4U; k++) {              /* SEG hands over in the same tick */
         const msn_state_t s = m->st;
@@ -493,6 +496,26 @@ static void handle_req(msn_t *m, const msn_in_t *in, msn_out_t *o)
     }
 }
 
+/* D-83 (H10): with fwd_reflex_bench a forward BENCH move (D<mm>, open loop; mean speed above rest, turns
+ * and reversing do not trip it) is braked when the reflex is set; once at rest in HOLD the stop is reported
+ * (range at the brake and at rest, the stopping distance) and BENCH ends. */
+static void bench_reflex(msn_t *m, const msn_in_t *in, msn_out_t *o)
+{
+    const float v = 0.5f * (in->v_whl[0] + in->v_whl[1]);
+    const bool rest = fabsf(in->v_whl[0]) < MSN_REST_V && fabsf(in->v_whl[1]) < MSN_REST_V;
+    if (par()->fwd_reflex_bench > 0.5f && in->reflex && in->drv_mode != DRV_HOLD && in->drv_mode != DRV_DISABLED
+        && v > MSN_REST_V) {
+        o->cmd = MC_BRAKE;
+        m->rx_r0 = in->fwd_r_m;
+        m->rx_on = true;
+        emit(o, MSN_EV_BENCH_REFLEX, 0, 0, v, in->fwd_r_m, in->fwd_d_stop_m);
+    } else if (m->rx_on && in->drv_mode == DRV_HOLD && rest) {
+        emit(o, MSN_EV_BENCH_REFLEX_STOP, 0, 0, m->rx_r0, in->fwd_r_m, 0.0f);
+        set_mode(m, MSN_IDLE, o);                    /* BENCH ends; EN low once the EKF reports standstill */
+        m->disable_pending = true;
+    }
+}
+
 /* REQ-MSN-03 */
 static void manual_step(msn_t *m, const msn_in_t *in, msn_out_t *o)
 {
@@ -568,6 +591,7 @@ void msn_step(msn_t *m, const msn_in_t *in_raw, msn_out_t *o)
     switch (m->mode) {
     case MSN_BENCH:
         if (in->interlock && !m->il_prev && par()->gnd_interlock_bench > 0.5f) { o->cmd = MC_BRAKE; }
+        bench_reflex(m, in, o);
         break;
     case MSN_MANUAL:
         manual_step(m, in, o);

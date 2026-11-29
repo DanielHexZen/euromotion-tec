@@ -37,6 +37,7 @@ static const char *drv_state_name(const drv_status_t *s)
     case DRV_DISABLED: return "OFF";
     case DRV_HOLD:     return "HOLD";
     case DRV_OPEN:     return "OPEN";
+    case DRV_VEL:      return "VEL";
     case DRV_MOVE:
     case DRV_TURN_ENC:
         switch (s->phase) {
@@ -79,16 +80,21 @@ static bool par_set_all(com_port_t p, uint8_t n, const uint16_t id[], const floa
 /* BENCH motion needs IDLE or BENCH. Prints the refusal. */
 static bool motion_allowed(com_port_t p)
 {
-    if (g_app.mode == APP_FAULT) { con_err_state(p, "FAULT"); return false; }
+    const msn_mode_t m = msn_mode(&g_app.msn);
+    if (m == MSN_FAULT || m == MSN_MANUAL || m == MSN_AUTO) { con_err_state(p, app_mode_name()); return false; }
     return true;
 }
 
+/* A console motion command has just started its drv move: msn goes to BENCH at the next S_CTRL tick, and
+ * its entry HOLD must not cancel the move (app.c, msn_run). */
 static void enter_bench(com_port_t p)
 {
-    g_app.mode = APP_BENCH;
+    if (msn_mode(&g_app.msn) == MSN_IDLE) {
+        msn_request(&g_app.msn, MSN_REQ_BENCH);
+        g_app.bench_motion = true;
+    }
     g_app.stopping = false;
     g_app.ol_port = p;
-    sys_event(EV_MODE, (int32_t)APP_BENCH);
 }
 
 static void reply_move_result(com_port_t p, st_t s)
@@ -234,16 +240,19 @@ void app_cmd_exec(const con_cmd_t *c)
     case CMD_AUTOPRINT: con_printf(p, con_autoprint_toggle(p) ? "Auto print ON\r\n" : "Auto print OFF\r\n"); break;
 
     case CMD_STOP:
-        drv_stop(d);
-        g_app.stopping = (g_app.mode == APP_BENCH);
+        drv_stop(d);                                         /* now; msn_request: AUTO_STOPPED, MANUAL command off */
+        msn_request(&g_app.msn, MSN_REQ_STOP);
+        g_app.stopping = (msn_mode(&g_app.msn) == MSN_BENCH);
         con_printf(p, "STOP\r\n");
         break;
 
     case CMD_RESET:
-        if (g_app.mode == APP_FAULT) {
+        if (msn_mode(&g_app.msn) == MSN_FAULT) {
             con_printf(p, app_clear_faults() ? "Faults cleared\r\n" : "ERR state FAULT, cause still present\r\n");
         } else if (moving) {
             con_printf(p, "Busy, send s first\r\n");
+        } else if (msn_mode(&g_app.msn) == MSN_AUTO || msn_mode(&g_app.msn) == MSN_MANUAL) {
+            con_err_state(p, app_mode_name());               /* the counters are msn's s_enc and nav's final-stop frame */
         } else {
             enc_zero();
             g_app.ekf_primed = false;                        /* counts restart at 0: skip one EKF step */
@@ -297,7 +306,7 @@ void app_cmd_exec(const con_cmd_t *c)
             const float r = (c->type == CMD_PWM) ? c->f[1] : c->f[0];
             if (l == 0.0f && r == 0.0f) {                      /* old firmware: 0 = brake */
                 drv_stop(d);
-                g_app.stopping = (g_app.mode == APP_BENCH);
+                g_app.stopping = (msn_mode(&g_app.msn) == MSN_BENCH);
                 con_printf(p, "Open loop duty 0 %%\r\n");
             } else {
                 const st_t s = drv_open(d, l, r);
@@ -343,16 +352,49 @@ void app_cmd_exec(const con_cmd_t *c)
         if (par_set_all(p, 1U, id, v)) { con_printf(p, "OK\r\n"); }
         break;
 
-    case CMD_MODE:
-        if (g_app.mode == APP_FAULT) { con_err_state(p, "FAULT"); break; }
-        if (c->which == 1U) {
-            if (g_app.mode == APP_IDLE) { drv_hold(d); enter_bench(p); }
-            con_printf(p, "OK BENCH\r\n");
-        } else {
-            drv_stop(d);
-            g_app.stopping = true;
+    case CMD_MODE: {
+        const msn_mode_t m = msn_mode(&g_app.msn);
+        if (m == MSN_FAULT) { con_err_state(p, "FAULT"); break; }
+        if (c->which == 0U) {                                /* IDLE: from any mode, msn stops and switches EN off */
+            msn_request(&g_app.msn, MSN_REQ_IDLE);
+            g_app.stopping = false;
             con_printf(p, "OK IDLE\r\n");
+        } else if (c->which == 1U) {
+            if (m == MSN_IDLE) { msn_request(&g_app.msn, MSN_REQ_BENCH); g_app.ol_port = p; }
+            else if (m != MSN_BENCH) { con_err_state(p, app_mode_name()); break; }
+            con_printf(p, "OK BENCH\r\n");
+        } else if (c->which == 2U && m == MSN_MANUAL) {
+            con_printf(p, "OK MANUAL\r\n");
+        } else if (c->which == 2U && m == MSN_IDLE) {        /* answered by app.c when msn has switched */
+            msn_request(&g_app.msn, MSN_REQ_MANUAL);
+            g_app.mode_port = p;
+            g_app.mode_wait = true;
+        } else if (c->which == 3U && (m == MSN_IDLE || (m == MSN_AUTO && msn_state(&g_app.msn) == MSN_AUTO_STOPPED))) {
+            msn_request(&g_app.msn, MSN_REQ_AUTO);           /* start (REQ-MSN-02) or resume after STOP */
+            g_app.mode_port = p;
+            g_app.mode_wait = (m == MSN_IDLE);
+            if (m == MSN_AUTO) { con_printf(p, "OK AUTO resume\r\n"); }
+        } else {
+            con_err_state(p, app_mode_name());
         }
+        break;
+    }
+
+    case CMD_DRIVE:                                          /* spec 9: enters MANUAL from IDLE; heartbeat, REQ-MSN-03 */
+        if (msn_mode(&g_app.msn) == MSN_IDLE) {
+            msn_request(&g_app.msn, MSN_REQ_MANUAL);          /* msn clears the command on entry: given after the switch */
+            g_app.man_pending = true;
+            g_app.man_v = c->f[0];
+            g_app.man_w = c->f[1];
+            g_app.mode_port = p;
+            g_app.mode_wait = true;
+        } else if (msn_mode(&g_app.msn) == MSN_MANUAL) {
+            msn_manual(&g_app.msn, c->f[0], c->f[1], sys_ms());
+        } else {
+            con_err_state(p, app_mode_name());
+            break;
+        }
+        con_printf(p, "M %ld mm/s %ld mrad/s\r\n", lroundf(c->f[0] * 1000.0f), lroundf(c->f[1] * 1000.0f));
         break;
 
     case CMD_PSET: {
@@ -384,10 +426,6 @@ void app_cmd_exec(const con_cmd_t *c)
 #else
         con_err_state(p, "Release build");
 #endif
-        break;
-
-    case CMD_UNAVAILABLE:
-        con_printf(p, "ERR state %s, not in this build (MANUAL/AUTO need phases 3 and 6)\r\n", app_mode_name());
         break;
 
     case CMD_NONE:

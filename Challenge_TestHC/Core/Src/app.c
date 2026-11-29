@@ -1,5 +1,5 @@
-/* app.c — spec §5.4, §5.8, §7.26 (REQ-EXE-14, REQ-FLT-03, REQ-APP-01). Phase 0: no msn yet,
- * so the three modes IDLE / BENCH / FAULT live here and move to msn in phase 3. */
+/* app.c — spec §5.4, §5.8, §7.26 (REQ-EXE-14, REQ-FLT-03, REQ-APP-01). msn owns the mode (D-87):
+ * S_CTRL runs ekf -> edge updates -> gnd_step -> fwd_step -> msn_step -> drv_step (§5.3). */
 #include "app.h"
 
 #include <stdio.h>
@@ -33,7 +33,6 @@
 #define CLOCK_CHECK_TOL_US 100U      /* §5.8 step 6 */
 #define FAULT_STOP_MAX_MS  1500U     /* give the drive this long to reach rest before EN goes low */
 #define REST_V_MPS         0.010f
-#define STATIONARY_V_MPS   0.010f
 #define TICK_HZ_TOL_X10    10U       /* 0.1 % of 1000.0 Hz, REQ-SCH-02 */
 #define LED_FAULT_DIV      1U
 #define LED_IDLE_DIV       5U
@@ -49,11 +48,13 @@ static bool     s_slow_primed;
 
 const char *app_mode_name(void)
 {
-    switch (g_app.mode) {
-    case APP_IDLE:  return "IDLE";
-    case APP_BENCH: return "BENCH";
-    case APP_FAULT: return "FAULT";
-    default:        return "?";
+    switch (msn_mode(&g_app.msn)) {
+    case MSN_IDLE:   return "IDLE";
+    case MSN_BENCH:  return "BENCH";
+    case MSN_MANUAL: return "MANUAL";
+    case MSN_AUTO:   return "AUTO";
+    case MSN_FAULT:  return "FAULT";
+    default:         return "?";
     }
 }
 
@@ -64,16 +65,12 @@ static void bcast_printf_fault(const char *what, uint32_t first)
     }
 }
 
-void app_enter_fault(reaction_t r)
+/* msn went to FAULT (REQ-FLT-03): the stop or brake came with its command; R4 also switches the drive off. */
+static void fault_entered(void)
 {
-    g_app.mode = APP_FAULT;
     g_app.stopping = false;
-    g_app.reflex_r0_m = NAN;
     g_app.fault_t0_ms = sys_ms();
-    if (r >= R4) { drv_disable(&g_app.drv); }
-    else if (r == R3) { drv_brake(&g_app.drv); }
-    else { drv_stop(&g_app.drv); }
-    sys_event(EV_MODE, (int32_t)APP_FAULT);
+    if (sys_fault_reaction() >= R4) { drv_disable(&g_app.drv); }
     bcast_printf_fault("FAULT, motors stopped. first fault", sys_fault_first());
 }
 
@@ -83,12 +80,107 @@ bool app_clear_faults(void)
     const bool ekf_lost = sys_fault_active(F_EKF);
     sys_fault_clear();
     if (sys_fault_reaction() >= R2) { return false; }    /* F_CLOCK / F_PARAM stay */
-    if (g_app.mode == APP_FAULT) {
-        g_app.mode = APP_IDLE;
+    if (msn_mode(&g_app.msn) == MSN_FAULT) {
+        msn_request(&g_app.msn, MSN_REQ_CLEAR);           /* IDLE at the next S_CTRL */
         drv_disable(&g_app.drv);
     }
     if (ekf_lost) { ekf_init(&g_app.ekf); g_app.ekf_primed = false; }   /* §11 F_EKF: re-initialised in IDLE */
     return true;
+}
+
+/* ---- msn ------------------------------------------------------------------------------ */
+static long mm(float m) { return isfinite(m) ? lroundf(m * 1000.0f) : -1L; }
+
+static const char *refuse_text(int32_t why)
+{
+    switch ((msn_refuse_t)why) {
+    case MSN_REF_COURSE:  return "course invalid";
+    case MSN_REF_FAULT:   return "fault active";
+    case MSN_REF_BATTERY: return "battery";
+    case MSN_REF_IMU:     return "IMU not alive";
+    case MSN_REF_SENSORS: return "F1/F2/S2 not fresh";
+    case MSN_REF_MOVING:  return "vehicle moving";
+    case MSN_START_OK:
+    default:              return "?";
+    }
+}
+
+static void bcast(const char *fmt, long a, long b, long c)
+{
+    for (uint32_t i = 0U; i < (uint32_t)COM_N; i++) { con_printf((com_port_t)i, fmt, a, b, c); }
+}
+
+static void msn_event(const msn_event_t *e)
+{
+    switch (e->code) {
+    case MSN_EV_MODE:
+        sys_event(EV_MODE, e->b);
+        if (e->b == (int32_t)MSN_FAULT) { fault_entered(); }
+        if (g_app.mode_wait && (e->b == (int32_t)MSN_MANUAL || e->b == (int32_t)MSN_AUTO)) {
+            con_printf(g_app.mode_port, "OK %s\r\n", (e->b == (int32_t)MSN_AUTO) ? "AUTO" : "MANUAL");
+            g_app.mode_wait = false;
+        }
+        break;
+    case MSN_EV_STATE:         sys_event(EV_STATE, (e->a << 8) | e->b); break;
+    case MSN_EV_WP_ARRIVED:
+        sys_event(EV_WP_ARRIVED, e->a);
+        bcast("WP %ld x=%ld y=%ld mm\r\n", e->a, mm(e->x), mm(e->y));
+        break;
+    case MSN_EV_WP_DONE:       sys_event(EV_WP_DONE, e->a); break;
+    case MSN_EV_FINISHED:
+        sys_event(EV_FINISHED, (int32_t)e->x);
+        bcast("AUTO finished in %ld s\r\n", lroundf(e->x), 0L, 0L);
+        break;
+    case MSN_EV_MAN_TIMEOUT:   sys_event(EV_MAN_TIMEOUT, 0); break;
+    case MSN_EV_OBSTACLE:
+        sys_event(EV_OBSTACLE, 0);
+        bcast("OBSTACLE, stopped\r\n", 0L, 0L, 0L);
+        break;
+    case MSN_EV_OBST_WAIT:     bcast("OBSTACLE, waiting %ld s\r\n", e->a, 0L, 0L); break;
+    case MSN_EV_START_REFUSED:
+        sys_event(EV_START_REFUSED, e->a);
+        if (g_app.mode_wait) {
+            con_printf(g_app.mode_port, "ERR AUTO refused: %s\r\n", refuse_text(e->a));
+            g_app.mode_wait = false;
+        }
+        break;
+    case MSN_EV_FINAL_DONE:
+        for (uint32_t i = 0U; i < (uint32_t)COM_N; i++) {
+            con_printf((com_port_t)i, "FINAL %s, EKF miss %ld mm\r\n", (e->a == (int32_t)DRV_EV_TIMEOUT) ? "timeout" : "done",
+                       mm(e->x));
+        }
+        break;
+    case MSN_EV_BENCH_REFLEX:
+        sys_event(EV_REFLEX, (int32_t)mm(e->y));
+        bcast("REFLEX v=%ld mm/s r=%ld mm d_stop=%ld mm\r\n", lroundf(e->x * 1000.0f), mm(e->y), mm(e->z));
+        break;
+    case MSN_EV_BENCH_REFLEX_STOP:
+        bcast("REFLEX STOP r0=%ld mm r=%ld mm\r\n", mm(e->x), mm(e->y), 0L);
+        break;
+    default:
+        break;
+    }
+}
+
+/* One msn tick: step, apply the command to drv, act on the events. Used by S_CTRL and, with a bare input,
+ * by app_init when the boot ended in a fault (the scheduler may not run then). */
+static void msn_run(const msn_in_t *in)
+{
+    msn_out_t o;
+    msn_step(&g_app.msn, in, &o);
+    if (o.reset_pose) { ekf_reset_pose(&g_app.ekf, o.pose[0], o.pose[1], o.pose[2]); }
+    if (o.fault != F_NONE) { sys_fault_raise(o.fault, 0); }
+    if (g_app.bench_motion) {                              /* a console move asked for BENCH in this tick */
+        g_app.bench_motion = false;
+        const drv_status_t s = drv_status(&g_app.drv);
+        if (o.cmd == MC_HOLD && (s.phase != DRV_PH_IDLE || s.mode == DRV_OPEN)) { o.cmd = MC_NONE; }
+    }
+    (void)msn_apply(&o, &g_app.drv);
+    for (uint8_t i = 0U; i < o.n_ev; i++) { msn_event(&o.ev[i]); }
+    if (g_app.man_pending) {                               /* M in IDLE: msn has handled the MANUAL request now */
+        g_app.man_pending = false;
+        if (msn_mode(&g_app.msn) == MSN_MANUAL) { msn_manual(&g_app.msn, g_app.man_v, g_app.man_w, sys_ms()); }
+    }
 }
 
 /* ---- init ----------------------------------------------------------------------------- */
@@ -148,7 +240,7 @@ void app_init(const app_hw_t *hw)
 {
     drv_init(&g_app.drv);
     att_init(&g_app.att);
-    g_app.mode = APP_IDLE;
+    msn_init(&g_app.msn);
 
     /* Steps 1-4 run before the console exists (step 5); their results are printed afterwards. */
     const st_t r1 = sys_time_init(hw->tim2);
@@ -170,7 +262,6 @@ void app_init(const app_hw_t *hw)
 #if FEAT_VL
     gnd_init(&g_app.gnd);
     fwd_init(&g_app.fwd);
-    g_app.reflex_r0_m = NAN;
     (void)vl_init(hw->i2c2);                       /* step 9: one line per sensor = wiring check */
     for (uint8_t i = 0U; i < VL_N; i++) { step(9, vl_name(i), vl_state(i), F_NONE); }
 #endif
@@ -180,8 +271,10 @@ void app_init(const app_hw_t *hw)
     g_app.sched_ok = (sys_sched_start(hw->tim6) == ST_OK);
     step(12, "sched", g_app.sched_ok ? ST_OK : ST_RANGE, F_CLOCK);
 
-    if (sys_fault_reaction() >= R2) { app_enter_fault(sys_fault_reaction()); }
-    else { con_printf(COM_USB, "ready, ? for help\r\n"); }
+    if (sys_fault_reaction() >= R2) {
+        const msn_in_t boot = { .fault_reaction = sys_fault_reaction(), .fault_mask = sys_fault_mask(), .v_limit = INFINITY };
+        msn_run(&boot);                                    /* S_CTRL may never run (boot failure): enter FAULT here */
+    } else { con_printf(COM_USB, "ready, ? for help\r\n"); }
     com_flush(200U);
     if (g_app.sched_ok) { sys_wdg_start(hw->iwdg); }       /* step 14, last: no blocking call after this (D-49) */
 }
@@ -235,35 +328,6 @@ static void app_fast(void)
 #endif
     bat_service();
 }
-
-#if FEAT_VL
-static long mm(float m) { return isfinite(m) ? lroundf(m * 1000.0f) : -1L; }
-
-/* Reflex in BENCH until msn is wired (D-83, H10): a forward move is braked; once the vehicle is
- * at rest the stop is reported (range at the brake, range at rest) and BENCH ends. */
-static void reflex_bench(const drv_status_t *s, bool at_rest)
-{
-    if (g_app.mode != APP_BENCH) { return; }
-    const float v = 0.5f * (s->v_mps[0] + s->v_mps[1]);
-    const float r = fminf(fwd_range(&g_app.fwd, 0U), fwd_range(&g_app.fwd, 1U));
-    if (par()->fwd_reflex_bench > 0.5f && fwd_reflex(&g_app.fwd)
-        && s->mode != DRV_HOLD && s->mode != DRV_DISABLED && v > REST_V_MPS) {
-        drv_brake(&g_app.drv);
-        g_app.reflex_r0_m = r;
-        sys_event(EV_REFLEX, (int32_t)mm(r));
-        for (uint32_t i = 0U; i < (uint32_t)COM_N; i++) {
-            con_printf((com_port_t)i, "REFLEX v=%ld mm/s r=%ld mm d_stop=%ld mm\r\n",
-                       lroundf(v * 1000.0f), mm(r), mm(g_app.fwd.d_stop));
-        }
-    } else if (!isnan(g_app.reflex_r0_m) && s->mode == DRV_HOLD && at_rest) {
-        for (uint32_t i = 0U; i < (uint32_t)COM_N; i++) {
-            con_printf((com_port_t)i, "REFLEX STOP r0=%ld mm r=%ld mm\r\n", mm(g_app.reflex_r0_m), mm(r));
-        }
-        g_app.reflex_r0_m = NAN;
-        g_app.stopping = true;                                     /* BENCH -> IDLE below */
-    }
-}
-#endif
 
 static void report_event(drv_event_t ev)
 {
@@ -324,29 +388,66 @@ static bool turn_correct(drv_event_t ev, drv_mode_t mode)
     return false;
 }
 
+#if FEAT_VL
+static bool vl_fresh(uint8_t id, uint32_t now_us)
+{
+    const vl_meas_t *m = vl_get(id);
+    return m->seq != 0U && (uint32_t)(now_us - m->t_us) < (uint32_t)(par()->vl_timeout * 1.0e6f);
+}
+#endif
+
+/* msn_in_t once per S_CTRL tick (§7.21.1). s_enc is the mean wheel travel from the counts, zero at the
+ * last counter reset: msn and nav only use differences. */
+static void msn_inputs(msn_in_t *in, const enc_reading_t *r, const drv_status_t *ds)
+{
+    const par_t *q = par();
+    *in = (msn_in_t){ .t_ms = sys_ms(), .v_limit = INFINITY, .drv_ev = g_app.drv_ev_prev,
+                      .u_bat_v = bat_v(), .fault_reaction = sys_fault_reaction(), .fault_mask = sys_fault_mask(),
+                      .drv_mode = ds->mode, .v_whl = { ds->v_mps[0], ds->v_mps[1] },
+                      .fwd_r_m = NAN, .feat_imu = (FEAT_IMU != 0), .feat_vl = (FEAT_VL != 0) };
+    ekf_get(&g_app.ekf, &in->est);
+    in->sig_perp = msn_sig_perp(&g_app.msn, &in->est);
+    in->s_enc = 0.5f * q->odo_m_per_cnt * ((float)r->cnt[0] * q->odo_scale_l + (float)r->cnt[1] * q->odo_scale_r);
+#if FEAT_IMU
+    in->imu_alive = imu_alive();
+#endif
+#if FEAT_VL
+    in->gnd_l = gnd_side(&g_app.gnd, GND_LEFT);
+    in->gnd_r = gnd_side(&g_app.gnd, GND_RIGHT);
+    in->interlock = gnd_interlock(&g_app.gnd);
+    in->reflex = fwd_reflex(&g_app.fwd);
+    in->fwd_stale = fwd_stale(&g_app.fwd);
+    in->v_limit = fwd_v_limit(&g_app.fwd);
+    in->fwd_r_m = fminf(fwd_range(&g_app.fwd, 0U), fwd_range(&g_app.fwd, 1U));
+    in->fwd_d_stop_m = g_app.fwd.d_stop;
+    in->sensors_fresh = vl_fresh(VL_F1, r->t_us) && vl_fresh(VL_F2, r->t_us) && vl_fresh(VL_S2, r->t_us);
+#endif
+}
+
 static void app_ctrl(void)
 {
     const enc_reading_t r = enc_read();
     ekf_step(&r);
 #if FEAT_VL
+    (void)msn_aid_edges(&g_app.msn, &g_app.gnd, &g_app.ekf);       /* queued S2 edge events (D-85) */
     gnd_step(&g_app.gnd, r.t_us);
 #endif
     const drv_meas_t m = { .cnt = { r.cnt[0], r.cnt[1] }, .t_us = r.t_us, .u_bat_v = bat_v() };
-
-    const reaction_t fr = sys_fault_reaction();                    /* REQ-FLT-03 */
-    if (fr >= R2 && g_app.mode != APP_FAULT) { app_enter_fault(fr); }
 
     const drv_status_t before = drv_status(&g_app.drv);
     const bool at_rest = fabsf(before.v_mps[0]) < REST_V_MPS && fabsf(before.v_mps[1]) < REST_V_MPS;
 #if FEAT_VL
     fwd_step(&g_app.fwd, 0.5f * (before.v_mps[0] + before.v_mps[1]), r.t_us);   /* after gnd (§5.2) */
-    reflex_bench(&before, at_rest);
 #endif
-    if (g_app.mode == APP_BENCH && g_app.stopping && before.mode == DRV_HOLD) {
+    msn_in_t in;
+    msn_inputs(&in, &r, &before);
+    msn_run(&in);                                                  /* REQ-FLT-03: faults first, inside msn */
+    const msn_mode_t mode = msn_mode(&g_app.msn);
+    if (mode == MSN_BENCH && g_app.stopping && before.mode == DRV_HOLD) {
         drv_disable(&g_app.drv);                                   /* BENCH -> IDLE, EN low */
-        g_app.mode = APP_IDLE;
+        msn_request(&g_app.msn, MSN_REQ_IDLE);
         g_app.stopping = false;
-    } else if (g_app.mode == APP_FAULT && before.mode != DRV_DISABLED
+    } else if (mode == MSN_FAULT && before.mode != DRV_DISABLED
                && ((before.mode == DRV_HOLD && at_rest) || sys_ms() - g_app.fault_t0_ms > FAULT_STOP_MAX_MS)) {
         drv_disable(&g_app.drv);
     }
@@ -363,9 +464,10 @@ static void app_ctrl(void)
     drv_out_t out;
     drv_step(&g_app.drv, &m, &out);
     if (out.fault != F_NONE) { sys_fault_raise(out.fault, 0); }    /* R4 stops the bridge inside */
+    g_app.drv_ev_prev = out.event;                                 /* msn sees it in the next tick */
     if (out.event != DRV_EV_NONE && !turn_correct(out.event, before.mode)) {
         report_event(out.event);
-        if (g_app.mode == APP_BENCH) { g_app.stopping = true; }
+        if (mode == MSN_BENCH) { g_app.stopping = true; }
     }
 
     mot_set(WHL_L, out.duty_d[WHL_L]);
@@ -385,7 +487,7 @@ static void app_ctrl(void)
 static void app_tlm(void)
 {
     static uint32_t n, t_print[COM_N];
-    const uint32_t div = (g_app.mode == APP_FAULT) ? LED_FAULT_DIV : LED_IDLE_DIV;
+    const uint32_t div = (msn_mode(&g_app.msn) == MSN_FAULT) ? LED_FAULT_DIV : LED_IDLE_DIV;
     if (++n % div == 0U) { HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin); }
     for (uint32_t i = 0U; i < (uint32_t)COM_N; i++) {
         if (con_autoprint((com_port_t)i) && sys_ms() - t_print[i] >= 250U) {
