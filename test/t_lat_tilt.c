@@ -50,14 +50,14 @@ void t_lat_tilt(void)
 
     REQ("REQ-VL-08, REQ-LAT-05: closed-form geometry reproduces the table of 7.13.4 (h = 7 cm, beta 7.5 deg)");
     for (int a = 0; a < 3; a++) {
-        const double th = TH_DEG[a] * M_PI / 180.0, be = (double)BETA_RAD;
-        const double dax = h0 / tan(th), dn = h0 / tan(th + be), df = h0 / tan(th - be);
+        const double th = TH_DEG[a] * M_PI / 180.0, be = (double)BETA_RAD, ht = 0.07;   /* the table is for h = 7 cm */
+        const double dax = ht / tan(th), dn = ht / tan(th + be), df = ht / tan(th - be);
         CHECK_NEAR(dax * 100.0, TAB[a][0], 0.06);
         CHECK_NEAR(dn * 100.0, TAB[a][1], 0.06);
         CHECK_NEAR(df * 100.0, TAB[a][2], 0.06);
         CHECK_NEAR((df - dn) * 100.0, TAB[a][3], 0.6);
-        CHECK_NEAR(h0 / sin(th) * 100.0, TAB[a][4], 0.06);
-        const double dd = h0 / (sin(th) * sin(th)) * (M_PI / 180.0) * 100.0;         /* d(D_ax)/d(theta) per deg, first order */
+        CHECK_NEAR(ht / sin(th) * 100.0, TAB[a][4], 0.06);
+        const double dd = ht / (sin(th) * sin(th)) * (M_PI / 180.0) * 100.0;         /* d(D_ax)/d(theta) per deg, first order */
         CHECK_NEAR(dd, TAB[a][5], 0.06);
         CHECK_NEAR(dax * 0.0175 * 100.0, TAB[a][6], 0.01);                          /* z error per deg uncompensated */
     }

@@ -178,13 +178,24 @@ static void fail(void)
     s_step = B_IDLE;
 }
 
+/* Per-unit range offset added to the reported range (607-609, bench 2026-11-29). */
+static float range_offset(const par_t *q, uint8_t id)
+{
+    switch (id) {
+    case VL_F1: return q->vl_off_f1;
+    case VL_F2: return q->vl_off_f2;
+    case VL_S2: return q->vl_off_s2;
+    default:    return 0.0f;
+    }
+}
+
 static void publish(uint32_t t_ready_us)
 {
     const par_t *q = par();
     const uint8_t rs = s_buf[0] & 0x1FU;
     vl_meas_t *m = &s_meas[s_cur];
     m->status = (rs < 24U) ? STATUS_RTN[rs] : 255U;
-    m->range_m = (float)((uint16_t)s_buf[13] << 8 | s_buf[14]) * 1.0e-3f;
+    m->range_m = (float)((uint16_t)s_buf[13] << 8 | s_buf[14]) * 1.0e-3f + range_offset(q, s_cur);
     m->ambient_kcps = (float)((uint16_t)s_buf[7] << 8 | s_buf[8]) * 8.0f;      /* as VL53L1X_GetResult */
     m->signal_kcps = (float)((uint16_t)s_buf[15] << 8 | s_buf[16]) * 8.0f;
     m->t_us = t_ready_us - (uint32_t)(q->vl_tb_ms * 500.0f);                    /* REQ-VL-03 */

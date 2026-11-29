@@ -2,7 +2,7 @@
 
 Gate for `FIRMWARE_SPEC.md` §15 phase 3: H9, H9b, H10, SIL on `rect10`, `t_gnd`, `t_fwd`, `t_map`, `t_nav_*`, `t_msn`, `t_lat_tilt` green. Vehicle work starts only after H7/H8 (phase 2); host-track work may run ahead (D-29).
 
-## Status (2026-11-28)
+## Status (2026-11-29)
 
 | Item | State |
 |---|---|
@@ -14,6 +14,7 @@ Gate for `FIRMWARE_SPEC.md` §15 phase 3: H9, H9b, H10, SIL on `rect10`, `t_gnd`
 | App | `msn` wired into `app.c` (D-87), Debug build clean, **not flashed**: `S_CTRL` order ekf → edge updates → gnd → fwd → msn → drv; console `MODE MANUAL`, `MODE AUTO`, `RUN`, `M <mm/s> <mrad/s>`; BENCH reflex (P637) now inside `msn`; `F_FWD_STALE`, speed governor and `F_IMU_TIMEOUT` R3 in AUTO live. First vehicle checks below (section 4) |
 | Not started | `lat` (phase 5), `course_gen.py`; `F_GND_STALE` for S2 and R3 for `F_VL_BUS*` in AUTO (D-87 open) |
 | Wiring | F1, F2, S2 connected (team, 2026-11-24) |
+| Vehicle | `6f69484` flashed 2026-11-29, all sensors answer at boot. Bench (D-91): F2 reads ≈ 17 mm short → 608 `vl_off_f2` 0.017; S2 `lat_h` measured 86–87 mm → 671 default 0.0865; S2 gives status 2 in indoor sunlight; hoods for S2 and L1 are being built (§3 item 4a). Offsets and `lat_h` not flashed yet |
 
 Open decisions (spec OQ-12): path-line offset of D-15 for S2 (0.20 m does not hold, D-85); L1 geometry at 45°; L1 distance mode and ROI.
 
@@ -63,13 +64,14 @@ All modules share the bus. Breakout type `[VERIFY]`: most VL53L1X boards have `V
    ```
    `absent` on a connected sensor: its XSHUT wire or the sensor's supply; it never booted or did not answer at 0x29. `FAIL 3` (bus) / `FAIL 2` (timeout): SDA/SCL, pull-ups, or a second sensor still answering at 0x29. `FAIL 4` (range): wrong model ID, not a VL53L1X. Swap two XSHUT wires and the names swap: that proves the assignment.
 3. [ ] `VL` at rest: every fitted sensor `st 0`, age < 30 ms, range plausible. Then F1/F2 against a box at 0.3, 0.5, 1.0 m; ranges within ±2 cm.
-4. [ ] S2 on its 15° bracket (D-79): measure the optical centre height above the floor → `P671=<m>`; on flat floor `LATCAL` gives `tilt` within 1° of `lat_tilt` (REQ-VL-10). Expected flat slant range `lat_h / sin 15°` (270 mm at 7 cm).
+4. [ ] S2 on its 15° bracket (D-79): measure the optical centre height above the floor → `P671=<m>`; on flat floor `LATCAL` gives `tilt` within 1° of `lat_tilt` (REQ-VL-10). Expected flat slant range `lat_h / sin 15°`: 334 mm at the measured 86.5 mm (D-91).
+4a. [ ] Hoods for S2 and L1 (D-91, REQ-VL-09): clear ±15.5° around the beam axis (emitter cone ≈ ±13.5° independent of the ROI, + 2°), matte black inside, no cover glass. S2: flat roof ≥ 5 mm above the lens centre (top ray at +0.5°), side cheeks opening ≥ 15.5°, nothing below. L1: roof height ≥ 0.28 × roof length above the lens centre, or angled up. Checks with `VL`: aimed into free space → `st 2`/jumping range, never a constant short range (hood echo); S2 on flat floor with hood equals hand-shaded within a few mm in range and signal, then `LATCAL`; in the sunlight that failed before S2 stays `st 0`. Fallback for outdoors: `P600` 33 or 50 ms.
 5. [ ] **H9b** (D-79), console log on USB (`screen -L -Logfile tools/data/<date>/h9b.log …`), vehicle standing:
    - `VLS flat` on bare flat path, wait ≥ 20 s (1000 results at 50 Hz), `VLS` → flat-path check ±5 %.
    - Edge at D = 15, 20, 25, 30, 40 cm from the sensor (measured horizontally): `VLS d15` … `VLS` per distance and per edge type (path/grass, edging, kerb); label e.g. `grass_d20`, `edge_d25`.
    - The same flat and one edge run on a ±2° roll wedge (`VLS roll+2`, `VLS roll-2`): z changes < 1 cm with roll compensation.
    - A post and a wall inside the footprint (`VLS post`, `VLS wall`); one flat run with F1/F2 aimed at a near wall (crosstalk).
-   - Evaluate: `python3 tools/vls_eval.py tools/data/<date>/h9b.log --h <lat_h> --tilt-deg 15 --expect grass_d20=GRASS --expect edge_d25=EDGE_UP …` (95 % between `D_near` 16.9 and `D_far` 53.2 cm).
+   - Evaluate: `python3 tools/vls_eval.py tools/data/<date>/h9b.log --h <lat_h> --tilt-deg 15 --expect grass_d20=GRASS --expect edge_d25=EDGE_UP …` (95 % between `D_near` 20.9 and `D_far` 65.7 cm at `lat_h` 86.5 mm, D-91; an edge at 15 cm is outside the footprint, use 25, 30, 40, 50, 60 cm).
 6. [ ] H9 (S2 outdoors, noon and afternoon, `--min-correct 99`), H10 (reflex, D-83): `P637=1`, then `D<mm>` towards a box at the H10 speeds; the console prints `REFLEX v= r= d_stop=` at the brake and `REFLEX STOP r0= r=` at rest (stopping distance r0 − r, must not reach 0). `P637=0` again afterwards.
 
 ## 4. First checks of the wired `msn` (not run yet; vehicle track, after H7/H8 and with `FEAT_IMU` as for the test)
@@ -78,4 +80,4 @@ All modules share the bus. Breakout type `[VERIFY]`: most VL53L1X boards have `V
 2. [ ] `P637=1`, `D<mm>` towards a box: `REFLEX v= r= d_stop=` at the brake, `REFLEX STOP r0= r=` at rest, `S` shows `IDLE` afterwards (H10 as in D-83; the rule is now in `msn`). `P637=0` again.
 3. [ ] `MODE MANUAL`, `M 100 0` repeated at 2 Hz: the vehicle drives, without a repeat it stops after 0.5 s (`EV` shows `EV_MAN_TIMEOUT`); a box in front of F1/F2 blocks forward motion, reversing and turning stay possible; `MODE IDLE` leaves.
 4. [ ] `MODE AUTO` on the table (wheels in the air or the vehicle on blocks): refusal reasons print (`vehicle moving`, `fault active`, `F1/F2/S2 not fresh`, `IMU not alive`; bench supply needs `P813=1`); with all conditions met `AUTO_INIT` runs (`EV_STATE` entries in `EV`), then `s` gives `AUTO_STOPPED` and `MODE AUTO` resumes.
-5. [ ] Course: the physical placement of the right boundary must be `lat_y + D_obs` = 0.436 m from the path line for S2 (D-85); `course_rect10.c` still says 0.20 m. Decide before H12.
+5. [ ] Course: the physical placement of the right boundary must be `lat_y + D_obs` ≈ 0.50 m from the path line for S2 (D-85 with `lat_h` 86.5 mm, D-91; 0.436 m at 7 cm); `course_rect10.c` still says 0.20 m. Decide before H12.

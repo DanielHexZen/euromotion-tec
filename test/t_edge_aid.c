@@ -113,11 +113,11 @@ void t_edge_aid(void)
     CHECK(msn_aid_edges(&r.m, &r.g, &r.s.e) == 0U && !gnd_pop_edge_event(&r.g, &ev));
 
     REQ("REQ-EKF-05, D-85: a 30 cm observation distance (gnd_edge_d) moves the line the footprint is compared with");
-    setup(&r, 10.0f, 0.0f, 100);                                  /* belief exact, boundary where D_ax says: 3.9 cm off */
+    setup(&r, 10.0f, 0.0f, 100);                                  /* belief exact, boundary where D_ax says: 2.7 cm off */
     par_set_stationary(true);
-    CHECK(par_set(622U, 0.30f) == ST_OK);                         /* after setup: sim_init resets the parameters */
+    CHECK(par_set(622U, 0.35f) == ST_OK);                         /* after setup: sim_init resets the parameters */
     put_drop_event(&r.g, r.s.t_us);
     CHECK(msn_aid_edges(&r.m, &r.g, &r.s.e) == 1U);
-    CHECK(r.s.e.x[1] > 0.01f && r.s.e.x[1] < 0.04f);              /* pushed towards +y by (0.30 - 0.261) */
+    CHECK(r.s.e.x[1] > 0.01f && r.s.e.x[1] < 0.04f);              /* pushed towards +y by (0.35 - 0.323) */
     CHECK(par_set(622U, 0.0f) == ST_OK);
 }
