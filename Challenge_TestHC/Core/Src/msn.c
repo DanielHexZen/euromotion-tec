@@ -72,6 +72,22 @@ static uint32_t acc_sum(const ekf_out_t *e)
     return e->n_acc[EKF_U_EDGE] + e->n_acc[EKF_U_FACE] + e->n_acc[EKF_U_HEADING] + e->n_acc[EKF_U_POINT];
 }
 
+/* D-84: the left side has no ground sensor, so the EKF cross-track error replaces it (and backs up the
+ * right side): |e_y| > gnd_ey_max on the current LINE/ARC while it is being driven. Returns the
+ * input as msn sees it; the tripped side is marked TOO_CLOSE so that RECOVER and MANUAL turn away. */
+static void with_ey_limit(const msn_t *m, const msn_in_t *raw, msn_in_t *in)
+{
+    *in = *raw;
+    if (m->mode != MSN_AUTO || (m->st != MSN_AUTO_DRIVE && m->st != MSN_AUTO_FINAL && m->st != MSN_AUTO_RECOVER)) { return; }
+    const seg_t *sg = cur(m);
+    if (sg->type != SEG_LINE && sg->type != SEG_ARC) { return; }
+    map_frame_t f;
+    map_seg_frame(sg, raw->est.x[0], raw->est.x[1], raw->est.x[2], &f);
+    if (!(fabsf(f.e_y) > par()->gnd_ey_max)) { return; }
+    in->interlock = true;
+    if (f.e_y > 0.0f) { in->gnd_l = GND_TOO_CLOSE; } else { in->gnd_r = GND_TOO_CLOSE; }
+}
+
 /* REQ-MSN-05 after the fault reaction: interlock, then reflex. Returns the state to go to, or the
  * current one. Only the moving states call it. */
 static msn_state_t safety(const msn_t *m, const msn_in_t *in, bool reflex_applies)
@@ -526,8 +542,11 @@ void msn_manual(msn_t *m, float v, float w, uint32_t t_rx_ms)
 msn_mode_t msn_mode(const msn_t *m) { return m->mode; }
 msn_state_t msn_state(const msn_t *m) { return m->st; }
 
-void msn_step(msn_t *m, const msn_in_t *in, msn_out_t *o)
+void msn_step(msn_t *m, const msn_in_t *in_raw, msn_out_t *o)
 {
+    msn_in_t ein;
+    const msn_in_t *in = &ein;
+    with_ey_limit(m, in_raw, &ein);
     memset(o, 0, sizeof *o);
     const float dt_raw = m->have_t ? (float)(uint32_t)(in->t_ms - m->t_prev_ms) * 1.0e-3f : CTRL_DT_S;
     m->dt = whl_dt_guard(dt_raw, NULL);
@@ -567,4 +586,24 @@ void msn_step(msn_t *m, const msn_in_t *in, msn_out_t *o)
     }
     m->il_prev = in->interlock;
     o->seg = m->seg;
+}
+
+uint8_t msn_aid_edges(const msn_t *m, gnd_t *g, ekf_t *e)
+{
+    uint8_t n = 0U;
+    float sx = 0.0f, sy = 0.0f;
+    const seg_t *sg = &m->course->seg[m->seg];
+    ekf_line_t ln = { 0 };
+    const bool use = (m->mode == MSN_AUTO) && gnd_edge_obs(&sx, &sy) && map_boundary(sg, -1, &ln) == ST_OK;
+    const float skip = par()->ekf_edge_skip;
+    gnd_edge_ev_t ev;
+    while (gnd_pop_edge_event(g, &ev)) {
+        ekf_back_t bk;
+        if (!use || ekf_back_at(e, ev.t_us, &bk) != ST_OK) { continue; }
+        map_frame_t f;
+        map_seg_frame(sg, e->x[0] - bk.dx, e->x[1] - bk.dy, wrap_pi(e->x[2] - bk.dth), &f);
+        if (f.s < skip || f.s > f.L - skip) { continue; }
+        if (ekf_update_edge(e, &ln, sx, sy, &bk) == ST_OK) { n++; }
+    }
+    return n;
 }

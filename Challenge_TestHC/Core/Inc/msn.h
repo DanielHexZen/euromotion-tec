@@ -31,7 +31,7 @@ typedef struct {
     float       sig_perp;          /* EKF cross-track sigma on the current segment (caller)     */
     float       s_enc;             /* mean wheel travel, m                                      */
     gnd_side_t  gnd_l, gnd_r;      /* gnd_side()                                                */
-    bool        interlock;         /* gnd_interlock(): false today (D-70, OQ-12)                */
+    bool        interlock;         /* gnd_interlock() (D-84); msn adds the EKF cross-track limit      */
     bool        reflex, fwd_stale; /* fwd_reflex(), fwd_stale()                                 */
     float       v_limit;           /* fwd_v_limit(), +inf = none                                */
     drv_event_t drv_ev;            /* event of this tick, DRV_EV_NONE otherwise                 */
@@ -92,6 +92,12 @@ void msn_init(msn_t *m);
 void msn_request(msn_t *m, msn_req_t req);       /* from con/proto/B1; the last request of a tick wins */
 void msn_manual(msn_t *m, float v, float w, uint32_t t_rx_ms);   /* DRIVE frame */
 void msn_step(msn_t *m, const msn_in_t *in, msn_out_t *out);     /* S_CTRL      */
+/* S_CTRL, right after ekf_predict: every pending S2 edge event of gnd becomes an ekf_update_edge against
+ * the right boundary of the current segment (REQ-GND-03, REQ-EKF-07, D-85). Events are drained in every
+ * mode; they are used in AUTO on a LINE with a right boundary, not within ekf_edge_skip of the segment
+ * start (this also covers the first 0.25 m after a TURN) or end, and not older than the EKF history.
+ * Returns the number of accepted updates. */
+uint8_t msn_aid_edges(const msn_t *m, gnd_t *g, ekf_t *e);
 msn_mode_t  msn_mode(const msn_t *m);
 msn_state_t msn_state(const msn_t *m);
 

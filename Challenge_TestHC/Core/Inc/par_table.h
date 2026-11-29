@@ -102,12 +102,16 @@
     X(618, gnd_sd_n,         5.0f,      "-",       3.0f,    15.0f,  PAR_S) \
     X(619, gnd_n_deb,        2.0f,      "-",       1.0f,    5.0f,   PAR_L) \
     X(620, gnd_interlock_bench, 0.0f,   "bool",    0.0f,    1.0f,   PAR_L) \
+    X(621, gnd_ey_max,       0.15f,     "m",       0.05f,   0.5f,   PAR_L) \
+    X(622, gnd_edge_d,       0.0f,      "m",       0.0f,    0.6f,   PAR_L) \
     X(632, fwd_t_lat,        0.10f,     "s",       0.02f,   0.5f,   PAR_L) \
     X(633, fwd_a_brake,      0.5f,      "m/s2",    0.1f,    3.0f,   PAR_L) \
     X(634, fwd_margin,       0.15f,     "m",       0.05f,   0.5f,   PAR_L) \
     X(635, fwd_slow_range,   1.0f,      "m",       0.3f,    2.0f,   PAR_L) \
     X(636, fwd_v_slow,       0.25f,     "m/s",     0.05f,   0.45f,  PAR_L) \
     X(637, fwd_reflex_bench, 0.0f,      "bool",    0.0f,    1.0f,   PAR_L) \
+    X(650, lat_x,            0.0f,      "m",       -0.3f,   0.3f,   PAR_S) \
+    X(651, lat_y,            0.175f,    "m",       0.0f,    0.3f,   PAR_S) \
     X(670, lat_tilt,         0.262f,    "rad",     0.0f,    0.7f,   PAR_S) \
     X(671, lat_h,            0.07f,     "m",       0.03f,   0.4f,   PAR_S) \
     /* 10.5 guidance and mission (evd and the unread msn IDs join with phase 6) */ \

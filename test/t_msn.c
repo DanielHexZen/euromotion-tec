@@ -403,6 +403,70 @@ static void interlock_recover(void)
     CHECK(msn_state(&h.m) == MSN_AUTO_RECOVER);
 }
 
+/* D-84: the left side is blind, the EKF cross-track limit gnd_ey_max stands in for it (and backs up the right) */
+static void ey_limit(void)
+{
+    h_t h;
+    const float lim = par()->gnd_ey_max;
+    h_init(&h);
+    to_drive(&h);
+    steps_w(&h, 100);
+    h.in.est.x[1] = lim - 0.01f;                                 /* inside the limit: no reaction */
+    steps_w(&h, 3);
+    CHECK(msn_state(&h.m) == MSN_AUTO_DRIVE && !seen(&h, MSN_AUTO_RECOVER));
+    h.in.est.x[1] = lim + 0.01f;                                 /* left of the path line (leg 1 heads +x) */
+    clr(&h);
+    world(&h);
+    step(&h);
+    CHECK(msn_state(&h.m) == MSN_AUTO_RECOVER && h.out.cmd == MC_BRAKE);
+    h.in.est.flags = EKF_STILL;
+    step(&h);
+    CHECK(h.out.cmd == MC_MOVE);
+    h.in.est.x[1] = 0.10f;                                       /* back inside after the move */
+    h.in.drv_ev = DRV_EV_DONE;
+    step(&h);
+    h.in.drv_ev = DRV_EV_NONE;
+    CHECK(msn_state(&h.m) == MSN_AUTO_DRIVE);
+    steps(&h, 2);
+    CHECK_NEAR(h.out.y_off, -0.05, 1e-6);                        /* away from the tripped left side: right */
+
+    h_init(&h);                                                  /* right of the path line: bias to the left */
+    to_drive(&h);
+    steps_w(&h, 100);
+    h.in.est.x[1] = -(lim + 0.01f);
+    world(&h);
+    step(&h);
+    CHECK(msn_state(&h.m) == MSN_AUTO_RECOVER);
+    h.in.est.flags = EKF_STILL;
+    step(&h);
+    h.in.est.x[1] = -0.10f;
+    h.in.drv_ev = DRV_EV_DONE;
+    step(&h);
+    h.in.drv_ev = DRV_EV_NONE;
+    steps(&h, 2);
+    CHECK_NEAR(h.out.y_off, 0.05, 1e-6);
+
+    h_init(&h);                                                  /* still outside after backing: F_GND_INTERLOCK */
+    to_drive(&h);
+    steps_w(&h, 100);
+    h.in.est.x[1] = lim + 0.05f;
+    world(&h);
+    step(&h);
+    h.in.est.flags = EKF_STILL;
+    step(&h);
+    h.in.drv_ev = DRV_EV_DONE;
+    step(&h);
+    CHECK(msn_mode(&h.m) == MSN_FAULT && h.out.fault == F_GND_INTERLOCK);
+
+    h_init(&h);                                                  /* only while driving a LINE/ARC in AUTO */
+    msn_request(&h.m, MSN_REQ_MANUAL);
+    step(&h);
+    h.in.est.x[1] = lim + 0.1f;
+    clr(&h);
+    steps(&h, 3);
+    CHECK(msn_mode(&h.m) == MSN_MANUAL && !cmd(&h, MC_BRAKE));
+}
+
 static void reflex(void)
 {
     h_t h;
@@ -691,6 +755,8 @@ void t_msn(void)
     full_mission();
     REQ("REQ-MSN-01/05, REQ-GND-02: interlock before reflex before state logic; RECOVER, bias, F_GND_INTERLOCK");
     interlock_recover();
+    REQ("REQ-MSN-05, REQ-GND-02, D-84: EKF cross-track limit gnd_ey_max replaces the left interlock");
+    ey_limit();
     REQ("REQ-MSN-05, REQ-FWD-01: reflex -> OBST_STOP -> OBST_WAIT -> resume, final re-planned");
     reflex();
     REQ("REQ-MSN-01: STOP -> AUTO_STOPPED, AUTO resumes the interrupted state, IDLE leaves");
