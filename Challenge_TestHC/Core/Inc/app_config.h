@@ -14,6 +14,11 @@
 #define FEAT_VL 1            /* 1 = VL53L1X on I2C2 (phase 3, D-70): gnd, fwd, msn */
 #endif
 
+#ifndef FEAT_FWD_ZONES
+#define FEAT_FWD_ZONES 0     /* 1 = F1/F2 cycle three ROI zones 8 x 16 (phase 6, REQ-FWD-02); 0 = one 16 x 16 ROI (D-73). Needs H-check of the
+                              * ROI write at run time and of the zone lag, vl.c */
+#endif
+
 #ifndef FEAT_CAPTURE
 #define FEAT_CAPTURE 1      /* 1 = 48 KB capture buffer, CAPTURE / CAP_GET (phase 4, REQ-TLM-01); 0 = ACK ST_NODEV */
 #endif

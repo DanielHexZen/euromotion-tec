@@ -587,7 +587,7 @@ static uint8_t next_wp(const msn_t *m)
     return 255U;
 }
 
-/* Phase-3 fields (D-80 item 2, D-88): e_y only in AUTO (nav's last follow), evade stays 0 until evd (phase 6). */
+/* Phase-3 fields (D-80 item 2, D-88): e_y only in AUTO (nav's last follow), evade = evd_active() in AUTO (phase 6). */
 void tlm_fill_fast(tlm_fast_in_t *in)
 {
     ekf_out_t o;
@@ -605,6 +605,7 @@ void tlm_fill_fast(tlm_fast_in_t *in)
     const msn_t *m = &g_app.msn;
     const msn_mode_t mode = msn_mode(m);
     if (mode == MSN_MANUAL && m->man_to) { fl |= TLM_F_MAN_TIMEOUT; }
+    if (mode == MSN_AUTO && evd_active(&m->evd)) { fl |= TLM_F_EVADE; }
     *in = (tlm_fast_in_t){ .t_ms = sys_ms(), .mode = tlm_mode(), .state = (uint8_t)msn_state(m),
                            .x_m = o.x[0], .y_m = o.x[1], .th_rad = o.x[2],
                            .v_mps = 0.5f * (s.v_mps[0] + s.v_mps[1]), .w_radps = o.w_meas_radps,

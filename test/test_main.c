@@ -36,6 +36,8 @@ void t_nav_turn(void);
 void t_msn(void);
 void t_lat_tilt(void);
 void t_edge_aid(void);
+void t_evd(void);
+void t_fwd_zones(void);
 
 int main(void)
 {
@@ -66,6 +68,8 @@ int main(void)
         { "t_msn", t_msn },
         { "t_lat_tilt", t_lat_tilt },
         { "t_edge_aid", t_edge_aid },
+        { "t_evd", t_evd },
+        { "t_fwd_zones", t_fwd_zones },
     };
     for (unsigned i = 0; i < sizeof T / sizeof T[0]; i++) {
         printf("%s\n", T[i].name);

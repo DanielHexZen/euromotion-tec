@@ -380,7 +380,7 @@ static void app_fast(void)
             gnd_on_meas(&g_app.gnd, VL_S2, m, att_roll(&g_app.att), att_pitch(&g_app.att));
             vl_s2_tools(m);
         } else if (id == VL_F1 || id == VL_F2) {             /* REQ-FWD-01 */
-            fwd_on_meas(&g_app.fwd, id, m, 0U);
+            fwd_on_meas(&g_app.fwd, id, m, m->zone);
         }
 #if FEAT_CAPTURE
         capture_vl(id, m);
@@ -527,6 +527,7 @@ static void msn_inputs(msn_in_t *in, const enc_reading_t *r, const drv_status_t 
     in->v_limit = fwd_v_limit(&g_app.fwd);
     in->fwd_r_m = fminf(fwd_range(&g_app.fwd, 0U), fwd_range(&g_app.fwd, 1U));
     in->fwd_d_stop_m = g_app.fwd.d_stop;
+    in->n_obst = fwd_obstacles(&g_app.fwd, in->obst, FWD_PTS_MAX);
     in->sensors_fresh = vl_fresh(VL_F1, r->t_us) && vl_fresh(VL_F2, r->t_us) && vl_fresh(VL_S2, r->t_us);
 #endif
 }

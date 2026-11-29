@@ -5,6 +5,7 @@
 #include "vl.h"
 
 #include "VL53L1X_api.h"
+#include "app_config.h"
 #include "main.h"
 #include "par.h"
 #include "sys_fault.h"
@@ -24,6 +25,9 @@
 #define REC_WINDOW_US  1000000U
 #define REC_MAX        3U
 #define DM_SHORT       1U
+#define REG_ROI_CENTRE 0x007FU    /* ROI_CONFIG__USER_ROI_CENTRE_SPAD, followed by ..._GLOBAL_XY_SIZE at 0x0080 */
+#define ROI_Z_W        8U         /* zone ROI: 8 columns ... */
+#define ROI_Z_H        16U        /* ... by 16 rows (REQ-FWD-02) */
 
 typedef struct {
     const char   *name;
@@ -49,7 +53,7 @@ static const vl_cfg_t VL_CFG[VL_N] = {
 static const uint8_t STATUS_RTN[24] = { 255, 255, 255, 5, 2, 4, 1, 7, 3, 0,
                                         255, 255, 9, 13, 255, 255, 255, 255, 10, 6, 255, 255, 11, 12 };
 
-typedef enum { B_IDLE, B_READY, B_RESULT, B_CLEAR } bus_step_t;
+typedef enum { B_IDLE, B_READY, B_RESULT, B_CLEAR, B_ROI } bus_step_t;
 
 static I2C_HandleTypeDef *s_i2c;
 static st_t      s_state[VL_N];
@@ -64,6 +68,11 @@ static uint8_t    s_clear_val = 0x01U;
 static uint32_t   s_txn_us, s_ready_us;
 static volatile bool s_done, s_err;
 static uint32_t   s_rec_t0, s_rec_n, s_rec_total;
+#if FEAT_FWD_ZONES
+static uint8_t    s_zone[VL_N];                /* zone 0..2 (left, centre, right) the ROI of F1/F2 is set to */
+static uint8_t    s_zone_next;
+static uint8_t    s_roi[2];
+#endif
 
 /* ---- init (blocking) ------------------------------------------------------------------- */
 static st_t hal_st(HAL_StatusTypeDef h) { return (h == HAL_OK) ? ST_OK : ((h == HAL_TIMEOUT) ? ST_TIMEOUT : ST_BUS); }
@@ -95,6 +104,13 @@ static st_t bring_up(uint8_t id)
         e |= VL53L1X_SetTimingBudgetInMs(dev, (uint16_t)q->vl_tb_ms);
         e |= VL53L1X_SetInterMeasurementInMs(dev, (uint32_t)q->vl_imp_ms);
         e |= VL53L1X_SetROI(dev, c->roi, c->roi);
+#if FEAT_FWD_ZONES
+        if (id == VL_F1 || id == VL_F2) {            /* REQ-FWD-02: start in the centre zone */
+            e |= VL53L1X_SetROI(dev, ROI_Z_W, ROI_Z_H);
+            e |= VL53L1X_SetROICenter(dev, (uint8_t)q->vl_zone_c);
+            s_zone[id] = 1U;
+        }
+#endif
         e |= VL53L1X_GetInterruptPolarity(dev, &s_pol[id]);
         if (e != 0) { s = ST_BUS; }
     }
@@ -138,6 +154,23 @@ static bool start_rd(uint16_t reg, uint16_t n)
     s_done = false; s_err = false; s_txn_us = sys_time_us();
     return HAL_I2C_Mem_Read_IT(s_i2c, (uint16_t)(VL_CFG[s_cur].addr << 1U), reg, I2C_MEMADD_SIZE_16BIT, s_buf, n) == HAL_OK;
 }
+
+#if FEAT_FWD_ZONES
+/* Run-time ROI change of F1/F2 (REQ-FWD-02): centre SPAD and size are adjacent registers, so one non-blocking
+ * 2-byte write after the interrupt clear sets the next zone for the following measurement. The ULD does
+ * the same with two blocking writes (VL53L1X_SetROI/SetROICenter); no ULD call is made here.
+ * [VERIFY] on the vehicle: that the sensor takes the ROI between measurements without a restart, and which
+ * result carries the new zone (publish() tags the zone of the last completed write, lag 0). */
+static bool start_roi(uint8_t zone)
+{
+    const par_t *q = par();
+    s_roi[0] = (uint8_t)((zone == 0U) ? q->vl_zone_l : ((zone == 1U) ? q->vl_zone_c : q->vl_zone_r));
+    s_roi[1] = (uint8_t)(((ROI_Z_H - 1U) << 4U) | (ROI_Z_W - 1U));
+    s_zone_next = zone;
+    s_done = false; s_err = false; s_txn_us = sys_time_us();
+    return HAL_I2C_Mem_Write_IT(s_i2c, (uint16_t)(VL_CFG[s_cur].addr << 1U), REG_ROI_CENTRE, I2C_MEMADD_SIZE_16BIT, s_roi, 2U) == HAL_OK;
+}
+#endif
 
 static bool start_clear(void)
 {
@@ -188,6 +221,10 @@ static void publish(uint32_t t_ready_us)
     m->ambient_kcps = (float)((uint16_t)s_buf[7] << 8 | s_buf[8]) * 8.0f;      /* as VL53L1X_GetResult */
     m->signal_kcps = (float)((uint16_t)s_buf[15] << 8 | s_buf[16]) * 8.0f;
     m->t_us = t_ready_us - (uint32_t)(q->vl_tb_ms * 500.0f);                    /* REQ-VL-03 */
+    m->zone = 0U;
+#if FEAT_FWD_ZONES
+    if (s_cur == VL_F1 || s_cur == VL_F2) { m->zone = (uint8_t)(1U + s_zone[s_cur]); }   /* FWD_Z_L + zone */
+#endif
     m->seq++;
 }
 
@@ -215,6 +252,20 @@ void vl_service(void)
             s_step = start_clear() ? B_CLEAR : B_IDLE;
             return;
         case B_CLEAR:
+#if FEAT_FWD_ZONES
+            if (s_cur == VL_F1 || s_cur == VL_F2) {
+                s_step = start_roi((uint8_t)((s_zone[s_cur] + 1U) % 3U)) ? B_ROI : B_IDLE;
+                return;
+            }
+#endif
+            s_step = B_IDLE;
+            return;
+        case B_ROI:
+#if FEAT_FWD_ZONES
+            s_zone[s_cur] = s_zone_next;
+#endif
+            s_step = B_IDLE;
+            return;
         case B_IDLE:
         default:
             s_step = B_IDLE;
