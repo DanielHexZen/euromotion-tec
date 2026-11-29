@@ -8,6 +8,7 @@
 #include "drv.h"
 #include "ekf.h"
 #include "gnd.h"
+#include "lat.h"
 #include "map.h"
 #include "nav.h"
 #include "sys_fault.h"
@@ -111,6 +112,14 @@ float msn_sig_perp(const msn_t *m, const ekf_out_t *est);
  * another runs) is not an error of the caller. */
 st_t msn_apply(const msn_out_t *o, drv_t *d);
 uint8_t msn_aid_edges(const msn_t *m, gnd_t *g, ekf_t *e);
+/* S_CTRL, after msn_aid_edges (REQ-LAT-01/02/03, REQ-MSN-04): follows the current segment (lat_begin_segment on
+ * a change), hands lat its context (EKF heading and along-segment position, y_off, DRIVE/FINAL), then turns
+ * every lat output into an EKF update: LAT_HEADING -> ekf_update_heading, LAT_FACE_RANGE ->
+ * ekf_update_face_range against the surveyed face line, LAT_POINT -> ekf_update_point, the last two back-shifted
+ * to the sample time. The samples of the tick are fed to lat_on_meas before this call, so the context is
+ * one tick old for them. Returns the number of accepted updates; these also reset the REQ-MSN-04 counter
+ * (msn_step sums the accepted EKF updates). */
+uint8_t msn_aid_landmarks(const msn_t *m, lat_t *l, ekf_t *e);
 msn_mode_t  msn_mode(const msn_t *m);
 msn_state_t msn_state(const msn_t *m);
 

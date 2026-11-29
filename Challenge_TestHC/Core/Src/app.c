@@ -301,6 +301,10 @@ void app_init(const app_hw_t *hw)
     ekf_init(&g_app.ekf);
 #if FEAT_VL
     gnd_init(&g_app.gnd);
+#if FEAT_LAT
+    lat_init(&g_app.lat);
+    lat_bind_gnd(&g_app.lat, &g_app.gnd);
+#endif
     fwd_init(&g_app.fwd);
     (void)vl_init(hw->i2c2);                       /* step 9: one line per sensor = wiring check */
     for (uint8_t i = 0U; i < VL_N; i++) { step(9, vl_name(i), vl_state(i), F_NONE); }
@@ -377,7 +381,10 @@ static void app_fast(void)
         if (m->seq == g_app.vl_seq[id]) { continue; }
         g_app.vl_seq[id] = m->seq;
         if (id == VL_S2) {                                   /* REQ-LAT-07 via gnd (D-70) */
-            gnd_on_meas(&g_app.gnd, VL_S2, m, att_roll(&g_app.att), att_pitch(&g_app.att));
+#if FEAT_LAT
+            if (!lat_near_window(&g_app.lat, par()->lat_gnd_mask))   /* a bin face reads EDGE_UP (D-90) */
+#endif
+            { gnd_on_meas(&g_app.gnd, VL_S2, m, att_roll(&g_app.att), att_pitch(&g_app.att)); }
             vl_s2_tools(m);
         } else if (id == VL_F1 || id == VL_F2) {             /* REQ-FWD-01 */
             fwd_on_meas(&g_app.fwd, id, m, 0U);
@@ -406,11 +413,14 @@ static void ekf_step(const enc_reading_t *r)
 {
     static int32_t c0[2];
     static uint32_t t0;
+    static ekf_bl_t bl[2];                      /* REQ-ENC-04: odometry only, the wheel loops see the raw counts */
     const par_t *q = par();
     if (g_app.ekf_primed && r->t_us != t0) {
         const drv_mode_t dm = drv_status(&g_app.drv).mode;
-        ekf_odo_t u = { .ds_l = (float)(r->cnt[0] - c0[0]) * q->odo_m_per_cnt * q->odo_scale_l,
-                        .ds_r = (float)(r->cnt[1] - c0[1]) * q->odo_m_per_cnt * q->odo_scale_r,
+        ekf_odo_t u = { .ds_l = (float)ekf_backlash(&bl[0], r->cnt[0] - c0[0], (uint32_t)q->odo_backlash_l)
+                                * q->odo_m_per_cnt * q->odo_scale_l,
+                        .ds_r = (float)ekf_backlash(&bl[1], r->cnt[1] - c0[1], (uint32_t)q->odo_backlash_r)
+                                * q->odo_m_per_cnt * q->odo_scale_r,
                         .dpsi = NAN, .dt = (float)(uint32_t)(r->t_us - t0) * 1.0e-6f, .t_us = r->t_us,
                         .still = (dm == DRV_HOLD || dm == DRV_DISABLED) };
 #if FEAT_IMU
@@ -503,18 +513,23 @@ static bool vl_fresh(uint8_t id, uint32_t now_us)
 }
 #endif
 
-/* msn_in_t once per S_CTRL tick (§7.21.1). s_enc is the mean wheel travel from the counts, zero at the
- * last counter reset: msn and nav only use differences. */
-static void msn_inputs(msn_in_t *in, const enc_reading_t *r, const drv_status_t *ds)
+/* Mean wheel travel from the counts, zero at the last counter reset: msn, nav and lat only use differences. */
+static float s_enc_of(const enc_reading_t *r)
 {
     const par_t *q = par();
+    return 0.5f * q->odo_m_per_cnt * ((float)r->cnt[0] * q->odo_scale_l + (float)r->cnt[1] * q->odo_scale_r);
+}
+
+/* msn_in_t once per S_CTRL tick (§7.21.1). */
+static void msn_inputs(msn_in_t *in, const enc_reading_t *r, const drv_status_t *ds)
+{
     *in = (msn_in_t){ .t_ms = sys_ms(), .v_limit = INFINITY, .drv_ev = g_app.drv_ev_prev,
                       .u_bat_v = bat_v(), .fault_reaction = sys_fault_reaction(), .fault_mask = sys_fault_mask(),
                       .drv_mode = ds->mode, .v_whl = { ds->v_mps[0], ds->v_mps[1] },
                       .fwd_r_m = NAN, .feat_imu = (FEAT_IMU != 0), .feat_vl = (FEAT_VL != 0) };
     ekf_get(&g_app.ekf, &in->est);
     in->sig_perp = msn_sig_perp(&g_app.msn, &in->est);
-    in->s_enc = 0.5f * q->odo_m_per_cnt * ((float)r->cnt[0] * q->odo_scale_l + (float)r->cnt[1] * q->odo_scale_r);
+    in->s_enc = s_enc_of(r);
 #if FEAT_IMU
     in->imu_alive = imu_alive();
 #endif
@@ -537,6 +552,15 @@ static void app_ctrl(void)
     ekf_step(&r);
 #if FEAT_VL
     (void)msn_aid_edges(&g_app.msn, &g_app.gnd, &g_app.ekf);       /* queued S2 edge events (D-85) */
+#if FEAT_LAT
+    const vl_meas_t *l1 = vl_get(VL_L1);                           /* D-90: bin faces, after the edge updates (§5.3) */
+    static uint16_t l1_seq;                                        /* own copy: S_FAST consumes vl_seq for capture */
+    if (l1->seq != l1_seq) {
+        l1_seq = l1->seq;
+        lat_on_meas(&g_app.lat, VL_L1, l1, s_enc_of(&r), att_roll(&g_app.att));
+    }
+    (void)msn_aid_landmarks(&g_app.msn, &g_app.lat, &g_app.ekf);
+#endif
     gnd_step(&g_app.gnd, r.t_us);
 #endif
     const drv_meas_t m = { .cnt = { r.cnt[0], r.cnt[1] }, .t_us = r.t_us, .u_bat_v = bat_v() };

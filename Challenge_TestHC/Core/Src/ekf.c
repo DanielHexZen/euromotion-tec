@@ -66,6 +66,18 @@ void ekf_init(ekf_t *e)
     e->nochg_us = us(p->ekf_still_s);   /* the vehicle stands at start (D-37) */
 }
 
+int32_t ekf_backlash(ekf_bl_t *b, int32_t dcnt, uint32_t n_dead)
+{
+    if (dcnt == 0) { return 0; }
+    const int8_t d = (dcnt > 0) ? 1 : -1;
+    if (b->dir != 0 && d != b->dir) { b->left = n_dead; }
+    b->dir = d;
+    const uint32_t mag = (dcnt > 0) ? (uint32_t)dcnt : (uint32_t)(-(int64_t)dcnt);
+    const uint32_t sw = (mag < b->left) ? mag : b->left;
+    b->left -= sw;
+    return d * (int32_t)(mag - sw);
+}
+
 void ekf_reset_pose(ekf_t *e, float x, float y, float th)
 {
     const par_t *p = par();

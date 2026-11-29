@@ -93,3 +93,49 @@ void whl_step(whl_t *w, const whl_in_t *in, whl_out_t *out)
     out->flags     = (uint8_t)((w->rolling ? WHL_ROLLING : 0U) | (fabsf(u) >= 1.0f ? WHL_SAT : 0U)
                    | (stall ? WHL_STALL : 0U) | (runaway ? WHL_RUNAWAY : 0U) | (track ? WHL_TRACK : 0U));
 }
+
+float whl_speed_diff(float v_prev, float dx_m, float dt_s, float alpha)
+{
+    return v_prev + alpha * (dx_m / dt_s - v_prev);
+}
+
+void whl_mt_init(whl_mt_t *h) { memset(h, 0, sizeof *h); }
+
+static uint8_t mt_idx(const whl_mt_t *h, uint8_t back)       /* back 0 = newest */
+{
+    return (uint8_t)((h->head + WHL_MT_N - 1U - back) % WHL_MT_N);
+}
+
+void whl_mt_push(whl_mt_t *h, int32_t cnt, uint32_t t_us)
+{
+    if (h->n > 0U) {
+        const int32_t last = h->cnt[mt_idx(h, 0U)];
+        if (cnt != last) { h->t_chg_us = t_us; h->dir = (cnt > last) ? 1 : -1; }
+    }
+    h->cnt[h->head] = cnt;
+    h->t_us[h->head] = t_us;
+    h->head = (uint8_t)((h->head + 1U) % WHL_MT_N);
+    if (h->n < WHL_MT_N) { h->n++; }
+}
+
+float whl_mt_speed(const whl_mt_t *h, float m_per_cnt, float window_s)
+{
+    if (h->n < 2U || h->dir == 0) { return 0.0f; }
+    const uint8_t i0 = mt_idx(h, 0U);
+    const uint32_t t_now = h->t_us[i0], win_us = (uint32_t)(window_s * 1.0e6f);
+    int n_chg = 0;
+    uint8_t k_l = 0U, k_f = 0U;                              /* newest and oldest change snapshot in the window */
+    for (uint8_t b = 0U; b + 1U < h->n && (uint32_t)(t_now - h->t_us[mt_idx(h, b)]) < win_us; b++) {
+        const uint8_t i = mt_idx(h, b), j = mt_idx(h, (uint8_t)(b + 1U));
+        if (h->cnt[i] == h->cnt[j]) { continue; }
+        if (n_chg++ == 0) { k_l = i; }
+        k_f = i;
+    }
+    if (n_chg >= 2) {
+        return m_per_cnt * (float)(h->cnt[k_l] - h->cnt[k_f]) / ((float)(uint32_t)(h->t_us[k_l] - h->t_us[k_f]) * 1.0e-6f);
+    }
+    const uint32_t since = t_now - h->t_chg_us;
+    if ((float)since * 1.0e-6f > par()->enc_mt_zero_s) { return 0.0f; }
+    const uint32_t snap = t_now - h->t_us[mt_idx(h, 1U)];     /* the change may sit on the newest snapshot */
+    return (float)h->dir * m_per_cnt / ((float)((since > snap) ? since : snap) * 1.0e-6f);
+}

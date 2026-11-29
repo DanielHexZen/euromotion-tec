@@ -351,7 +351,7 @@ void drv_step(drv_t *d, const drv_meas_t *m, drv_out_t *out)
     for (uint8_t i = 0U; i < 2U; i++) {
         const float x = (float)m->cnt[i] * mpc[i];
         if (d->have_prev) {
-            d->v_hat[i] += p->whl_speed_alpha * ((x - d->x_m[i]) / dt - d->v_hat[i]);
+            d->v_hat[i] = whl_speed_diff(d->v_hat[i], x - d->x_m[i], dt, p->whl_speed_alpha);
         } else {
             d->v_hat[i] = 0.0f;
         }

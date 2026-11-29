@@ -2,12 +2,14 @@
 #ifndef APP_PRIV_H
 #define APP_PRIV_H
 
+#include "app_config.h"
 #include "att.h"
 #include "console.h"
 #include "drv.h"
 #include "ekf.h"
 #include "fwd.h"
 #include "gnd.h"
+#include "lat.h"
 #include "msn.h"
 #include "par.h"
 
@@ -41,6 +43,9 @@ typedef struct {
     uint8_t     turn_fix;
     gnd_t       gnd;             /* S2 ground class (D-70); fed in S_FAST, read by msn (D-84, D-85)  */
     uint16_t    vl_seq[VL_N];    /* last result consumed per sensor                                */
+#if FEAT_LAT
+    lat_t       lat;             /* L1 landmarks (D-90); fed and drained in S_CTRL, masks S2 in S_FAST */
+#endif
     fwd_t       fwd;             /* F1/F2 reflex and speed governor (REQ-FWD-01), read by msn       */
     bool        imus;            /* IMUS stream on USB, one line per S_CTRL (H7, D-74)            */
     float       duty[2];         /* last duty sent to mot_set, for TELEM_FAST                     */

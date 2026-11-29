@@ -744,7 +744,7 @@ static void turn_without_imu(void)
     CHECK(h.m.seg == 3U);
 }
 
-static void degraded(void)
+static void degraded_by(int kind)
 {
     h_t h;
     h_init(&h);
@@ -761,10 +761,16 @@ static void degraded(void)
     steps(&h, 50);
     CHECK(h.out.v <= par()->msn_v_degraded + 1e-6f);
     CHECK(msn_state(&h.m) == MSN_AUTO_DRIVE);                    /* no state change */
-    h.in.est.n_acc[EKF_U_EDGE]++;                                /* the next accepted reference clears it */
+    h.in.est.n_acc[kind]++;                                      /* the next accepted reference (edge, face, heading, point) clears it */
     world(&h);
     steps(&h, 60);
     CHECK(h.out.v > 0.25f);
+}
+
+static void degraded(void)
+{
+    static const int KIND[4] = { EKF_U_EDGE, EKF_U_FACE, EKF_U_HEADING, EKF_U_POINT };
+    for (int i = 0; i < 4; i++) { degraded_by(KIND[i]); }
 }
 
 static void faults_in_auto(void)
@@ -898,7 +904,7 @@ void t_msn(void)
     preturn_wait();
     REQ("REQ-MSN-01, §7.19: turn without IMU uses drv_turn_enc");
     turn_without_imu();
-    REQ("REQ-MSN-04: degraded flag after 30 m without reference and sigma > 0.30 m");
+    REQ("REQ-MSN-04: degraded flag after 30 m without reference and sigma > 0.30 m; an accepted landmark update clears it too");
     degraded();
     REQ("REQ-MSN-05, REQ-FWD-01, §11: faults first in AUTO (R2 stop, R3 brake, F_FWD_STALE, F_IMU_TIMEOUT)");
     faults_in_auto();
