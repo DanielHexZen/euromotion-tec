@@ -30,6 +30,7 @@ void t_nav_line(void);
 void t_nav_final(void);
 void t_nav_turn(void);
 void t_msn(void);
+void t_lat_tilt(void);
 
 int main(void)
 {
@@ -54,6 +55,7 @@ int main(void)
         { "t_nav_final", t_nav_final },
         { "t_nav_turn", t_nav_turn },
         { "t_msn", t_msn },
+        { "t_lat_tilt", t_lat_tilt },
     };
     for (unsigned i = 0; i < sizeof T / sizeof T[0]; i++) {
         printf("%s\n", T[i].name);
