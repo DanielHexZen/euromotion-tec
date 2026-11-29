@@ -607,3 +607,29 @@ uint8_t msn_aid_edges(const msn_t *m, gnd_t *g, ekf_t *e)
     }
     return n;
 }
+
+float msn_sig_perp(const msn_t *m, const ekf_out_t *est)
+{
+    const seg_t *sg = cur(m);
+    if (m->mode != MSN_AUTO || (sg->type != SEG_LINE && sg->type != SEG_ARC)) { return 0.0f; }
+    map_frame_t f;
+    map_seg_frame(sg, est->x[0], est->x[1], est->x[2], &f);
+    const float v = f.nx * f.nx * est->P_diag[0] + 2.0f * f.nx * f.ny * est->P_xy + f.ny * f.ny * est->P_diag[1];
+    return sqrtf(fmaxf(v, 0.0f));
+}
+
+st_t msn_apply(const msn_out_t *o, drv_t *d)
+{
+    switch (o->cmd) {
+    case MC_VEL:       drv_vel(d, o->v, o->w); return ST_OK;
+    case MC_MOVE_FROM: return drv_move_from(d, o->D, o->v0, o->v, o->a_acc, o->a_dec);
+    case MC_MOVE:      return drv_move(d, o->D, o->v, o->t_acc, o->t_dec);
+    case MC_TURN_ENC:  return drv_turn_enc(d, o->D, o->w, o->t_acc);
+    case MC_STOP:      drv_stop(d); return ST_OK;
+    case MC_BRAKE:     drv_brake(d); return ST_OK;
+    case MC_HOLD:      drv_hold(d); return ST_OK;
+    case MC_DISABLE:   drv_disable(d); return ST_OK;
+    case MC_NONE:
+    default:           return ST_OK;
+    }
+}

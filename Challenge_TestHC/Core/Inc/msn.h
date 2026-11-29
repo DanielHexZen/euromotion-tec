@@ -1,6 +1,7 @@
 /* msn.h — modes and mission state machine (spec §7.21, REQ-MSN-01..06). Pure.
  * AUTO without evasion: AUTO_EVADE and the evd planning in AUTO_OBST_WAIT arrive with phase 6.
- * msn does not call drv: msn_step() fills msn_out_t and the caller applies it (app, vehicle track). */
+ * msn_step() does not call drv: it fills msn_out_t and the caller applies it, with msn_apply() for the drv
+ * calls (one mapping for app and SIL); reset_pose and fault stay with the caller. */
 #ifndef MSN_H
 #define MSN_H
 
@@ -97,6 +98,12 @@ void msn_step(msn_t *m, const msn_in_t *in, msn_out_t *out);     /* S_CTRL      
  * mode; they are used in AUTO on a LINE with a right boundary, not within ekf_edge_skip of the segment
  * start (this also covers the first 0.25 m after a TURN) or end, and not older than the EKF history.
  * Returns the number of accepted updates. */
+/* Cross-track sigma sqrt(n' P_pp n) of the estimate on the current LINE/ARC for msn_in_t.sig_perp; 0 when
+ * the current segment is neither (the caller has no segment). */
+float msn_sig_perp(const msn_t *m, const ekf_out_t *est);
+/* The drv call of msn_out_t.cmd (nothing for MC_NONE). Returns its status; ST_STATE (a move while
+ * another runs) is not an error of the caller. */
+st_t msn_apply(const msn_out_t *o, drv_t *d);
 uint8_t msn_aid_edges(const msn_t *m, gnd_t *g, ekf_t *e);
 msn_mode_t  msn_mode(const msn_t *m);
 msn_state_t msn_state(const msn_t *m);

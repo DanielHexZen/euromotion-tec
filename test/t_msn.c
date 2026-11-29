@@ -467,6 +467,57 @@ static void ey_limit(void)
     CHECK(msn_mode(&h.m) == MSN_MANUAL && !cmd(&h, MC_BRAKE));
 }
 
+/* msn_apply is the one mapping of msn_out_t to drv calls (app and SIL); msn_sig_perp feeds msn_in_t.sig_perp */
+static void apply_and_sig(void)
+{
+    drv_t d;
+    msn_out_t o;
+    const drv_meas_t m0 = { .t_us = 20000U, .u_bat_v = 12.0f };
+    drv_out_t dout;
+    drv_init(&d);
+    drv_step(&d, &m0, &dout);                                    /* drv wants a first sample before a move */
+    memset(&o, 0, sizeof o);
+    o.cmd = MC_HOLD;
+    CHECK(msn_apply(&o, &d) == ST_OK && drv_status(&d).mode == DRV_HOLD);
+    o.cmd = MC_VEL; o.v = 0.2f; o.w = 0.1f;
+    CHECK(msn_apply(&o, &d) == ST_OK && drv_status(&d).mode == DRV_VEL);
+    o.cmd = MC_BRAKE;
+    CHECK(msn_apply(&o, &d) == ST_OK && drv_status(&d).mode == DRV_HOLD);
+    o.cmd = MC_MOVE; o.D = -0.1f; o.v = 0.3f; o.t_acc = 1.0f; o.t_dec = 1.0f;
+    CHECK(msn_apply(&o, &d) == ST_OK && drv_status(&d).mode == DRV_MOVE);
+    CHECK(msn_apply(&o, &d) == ST_STATE);                        /* busy: reported, not an error of the caller */
+    o.cmd = MC_STOP;
+    CHECK(msn_apply(&o, &d) == ST_OK);
+    drv_init(&d);
+    drv_step(&d, &m0, &dout);
+    o.cmd = MC_HOLD;
+    (void)msn_apply(&o, &d);
+    o.cmd = MC_MOVE_FROM; o.D = 1.0f; o.v0 = 0.0f; o.v = 0.3f; o.a_acc = 0.3f; o.a_dec = 0.3f;
+    CHECK(msn_apply(&o, &d) == ST_OK && drv_status(&d).mode == DRV_MOVE);
+    drv_init(&d);
+    drv_step(&d, &m0, &dout);
+    o.cmd = MC_HOLD;
+    (void)msn_apply(&o, &d);
+    o.cmd = MC_TURN_ENC; o.D = 1.0f; o.w = 0.8f; o.t_acc = 0.4f;
+    CHECK(msn_apply(&o, &d) == ST_OK && drv_status(&d).mode == DRV_TURN_ENC);
+    o.cmd = MC_DISABLE;
+    CHECK(msn_apply(&o, &d) == ST_OK && drv_status(&d).mode == DRV_DISABLED);
+    o.cmd = MC_NONE;
+    CHECK(msn_apply(&o, &d) == ST_OK && drv_status(&d).mode == DRV_DISABLED);
+
+    h_t h;
+    h_init(&h);
+    ekf_out_t e;
+    memset(&e, 0, sizeof e);
+    e.P_diag[0] = 0.0009f;
+    e.P_diag[1] = 0.0004f;
+    CHECK(msn_sig_perp(&h.m, &e) == 0.0f);                       /* not in AUTO */
+    to_drive(&h);
+    CHECK_NEAR(msn_sig_perp(&h.m, &e), 0.02, 1e-6);              /* leg 1 heads +x: the normal is y */
+    e.x[2] = 1.57079633f;
+    CHECK_NEAR(msn_sig_perp(&h.m, &e), 0.02, 1e-6);              /* the frame is the segment's, not the vehicle's */
+}
+
 static void reflex(void)
 {
     h_t h;
@@ -757,6 +808,8 @@ void t_msn(void)
     interlock_recover();
     REQ("REQ-MSN-05, REQ-GND-02, D-84: EKF cross-track limit gnd_ey_max replaces the left interlock");
     ey_limit();
+    REQ("REQ-MSN-01, REQ-DRV-03: msn_apply maps every command to its drv call; msn_sig_perp on the segment frame");
+    apply_and_sig();
     REQ("REQ-MSN-05, REQ-FWD-01: reflex -> OBST_STOP -> OBST_WAIT -> resume, final re-planned");
     reflex();
     REQ("REQ-MSN-01: STOP -> AUTO_STOPPED, AUTO resumes the interrupted state, IDLE leaves");

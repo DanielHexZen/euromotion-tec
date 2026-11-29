@@ -11,13 +11,19 @@ OBJ     := $(addprefix $(SRC)/,$(addsuffix .c,$(PURE))) sim_plant.c test_main.c 
            t_ekf_backshift.c t_ekf_line.c t_ekf_pred.c t_imu_yaw.c t_gnd.c t_fwd.c \
            t_drv_vel.c t_map.c t_nav.c t_msn.c t_lat_tilt.c t_edge_aid.c
 
-test: t_all
+SIL_OBJ := $(addprefix $(SRC)/,$(addsuffix .c,par fmt prof whl drv att ekf imu_yaw gnd fwd map nav msn course_rect10)) sim_plant.c sim_vehicle.c
+
+test: t_all sim_vehicle
 	./t_all
+	./sim_vehicle
+
+sim_vehicle: $(SIL_OBJ) $(wildcard $(CORE)/Inc/*.h) $(wildcard *.h)
+	$(CC) $(CFLAGS) $(SIL_OBJ) -lm -o $@
 
 t_all: $(OBJ) $(wildcard $(CORE)/Inc/*.h) $(wildcard *.h)
 	$(CC) $(CFLAGS) $(OBJ) -lm -o $@
 
 clean:
-	rm -rf t_all t_all.dSYM
+	rm -rf t_all t_all.dSYM sim_vehicle sim_vehicle.dSYM
 
 .PHONY: test clean
