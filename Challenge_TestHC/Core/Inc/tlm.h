@@ -135,8 +135,8 @@ const uint8_t *tlm_cap_rec(const tlm_cap_t *c, uint32_t i);
 /* CAP_GET(from, count) with n records held: first = min(from, n), *cnt = min(count, n - first). */
 void tlm_cap_range(uint32_t n, uint16_t from, uint16_t count, uint32_t *first, uint32_t *cnt);
 
-/* Record sets 0 and 1 (§7.25), SI in, little-endian packed out (24 bytes). Sets 2 (NAV) and 3
- * (VL) follow with phase 3 (D-80). */
+/* Record sets of §7.25, SI in, little-endian packed out: 0 WHEEL, 1 EST, 2 NAV (24 bytes),
+ * 3 VL (16 bytes, D-89). */
 enum { TLM_SET_WHEEL = 0, TLM_SET_EST = 1, TLM_SET_NAV = 2, TLM_SET_VL = 3 };
 typedef struct {
     uint32_t t_us;
@@ -147,8 +147,22 @@ typedef struct {
     float    x, y, th, bg, ds[2], dpsi;                    /* m, m, rad, rad/s, m, rad */
     uint8_t  flags;                                        /* EKF_* flags              */
 } tlm_rec_est_t;
+typedef struct {
+    uint32_t t_us;
+    float    s, e_y, e_psi, v_ref, w_ref, y_off;               /* m, m, rad, m/s, rad/s, m */
+    uint8_t  seg, state;                                       /* msn                      */
+    uint8_t  cls[4];                                           /* gnd_class_t, 4 bits each (D-89) */
+} tlm_rec_nav_t;
+typedef struct {
+    uint32_t t_us;
+    uint8_t  id, status;                                       /* VL_*, ULD range status   */
+    float    range, signal_kcps, ambient_kcps, h;              /* m, kcps, kcps, m         */
+    uint8_t  cls;                                              /* gnd_class_t, 0 = none    */
+} tlm_rec_vl_t;
 size_t tlm_rec_wheel_pack(const tlm_rec_wheel_t *r, uint8_t *out);
 size_t tlm_rec_est_pack(const tlm_rec_est_t *r, uint8_t *out);
+size_t tlm_rec_nav_pack(const tlm_rec_nav_t *r, uint8_t *out);
+size_t tlm_rec_vl_pack(const tlm_rec_vl_t *r, uint8_t *out);
 
 /* ==== vehicle part (tlm.c, not built on the host) ===================================
  * Ports are TLM_PORT_USB / TLM_PORT_RADIO (= com_port_t). Main loop only, except where noted. */

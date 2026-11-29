@@ -14,10 +14,10 @@ Packages 1–6 written (D-76, D-80) on `phase4-telemetry`, which holds phase 2 (
 | Port modes (§8.1, REQ-COM-06): `BIN`, `#TEXT`, `MODE_TEXT`; radio starts in `com1_mode` (default `BINARY`) | vehicle | **written**; text to a binary port is dropped (D-80 item 6) |
 | USART1 RX circular DMA, TX DMA (REQ-COM-02/04/05) | vehicle | **written**, read by NDTR in the 1 kHz poll, no IDLE interrupt (D-80 item 4) |
 | Binary commands (§8.4) in `app_cmd.c` | vehicle | **written**: PING, STOP (also 0xFF), MODE IDLE/BENCH/MANUAL/AUTO through `msn` (shared with the console, merge 1.30), PARAM_GET/SET, CAPTURE, CAP_GET (USB only), CLEAR, MODE_TEXT; DRIVE in MANUAL → `msn_manual` (D-88 item 6) |
-| Phase-3 telemetry fields (D-80 item 2) | vehicle | **written** (D-88): `state`, `seg`, `wp`, `e_y`, `gnd`, `fwd`, flags reflex/interlock/VL ok/manual timeout, `vl_alive`, course valid. Open: capture sets 2/3 |
-| Capture (`FEAT_CAPTURE` 1, 48 KB, REQ-TLM-01): sets 0 `WHEEL`, 1 `EST`; console `CAP` | vehicle | **written**; sets 2/3 `ST_NODEV` until phase 3; set 1 `bg` in 1e-5 rad/s (D-80 item 3) |
+| Phase-3 telemetry fields (D-80 item 2) | vehicle | **written** (D-88): `state`, `seg`, `wp`, `e_y`, `gnd`, `fwd`, flags reflex/interlock/VL ok/manual timeout, `vl_alive`, course valid. Capture sets 2/3: D-89 |
+| Capture (`FEAT_CAPTURE` 1, 48 KB, REQ-TLM-01): sets 0 `WHEEL`, 1 `EST`, 2 `NAV`, 3 `VL`; console `CAP` | vehicle | **written**; set 1 `bg` in 1e-5 rad/s (D-80 item 3); sets 2/3 per D-89 |
 | `TELEM_SLOW` `stack_free` (stack painting), `rx_err` (D-80 item 5) | vehicle | **written** |
-| Ground station `tools/gs_log.py` | host | logger (package 3) plus `--bin`, `--cmd` (all uplink commands, `WAIT`, `TEXT`), live print of replies, named events and mode/state changes (D-88), `cap_wheel.csv`/`cap_est.csv`. No link map by distance yet (H11) |
+| Ground station `tools/gs_log.py` | host | logger (package 3) plus `--bin`, `--cmd` (all uplink commands, `WAIT`, `TEXT`), live print of replies, named events and mode/state changes (D-88), `cap_wheel.csv`/`cap_est.csv`/`cap_nav.csv`/`cap_vl.csv`. No link map by distance yet (H11) |
 | Radio hardware | vehicle | both HC-12 at 19200 Bd, CH001, P8, vehicle module on 5 V (D-51, D-71) |
 | H11b | vehicle | not started (§4) |
 | H11 | vehicle | not started (§5); needs the link map in `gs_log.py` |

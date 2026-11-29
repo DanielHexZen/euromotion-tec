@@ -276,6 +276,24 @@ void t_tlm_cap(void)
     CHECK(rd16(&rec[12]) == -15708 && rd16(&rec[14]) == -4224);
     CHECK(rd16(&rec[16]) == 6000 && rd16(&rec[18]) == -6100 && rd16(&rec[20]) == 120 && rec[22] == 5U && rec[23] == 0U);
 
+    REQ("REQ-TLM-01, §7.25, D-89: set 2 NAV record, 24 B; cm, 0.1 mm, 1e-4 rad, mm/s, mrad/s, mm; gnd nibbles");
+    const tlm_rec_nav_t nv = { .t_us = 9U, .s = 12.345f, .e_y = -0.0123f, .e_psi = 0.05f, .v_ref = 0.3f, .w_ref = -0.8f,
+                               .y_off = 0.05f, .seg = 4U, .state = 3U, .cls = { 2U, 0U, 0U, 15U } };
+    CHECK(tlm_rec_nav_pack(&nv, rec) == 24U);
+    CHECK(rd32(&rec[0]) == 9U && rd16(&rec[4]) == 1235 && rd16(&rec[6]) == -123 && rd16(&rec[8]) == 500);
+    CHECK(rd16(&rec[10]) == 300 && rd16(&rec[12]) == -800 && rd16(&rec[14]) == 50 && rec[16] == 4U && rec[17] == 3U);
+    CHECK((uint16_t)rd16(&rec[18]) == 0xF002U && rec[20] == 0U && rec[23] == 0U);
+
+    REQ("REQ-TLM-01, §7.25, D-89: set 3 VL record, 16 B; mm, 1/8 kcps, 0.1 mm, range saturates at 65535 mm");
+    const tlm_rec_vl_t vr = { .t_us = 11U, .id = 7U, .status = 0U, .range = 0.270f, .signal_kcps = 12.5f,
+                              .ambient_kcps = 0.25f, .h = 0.0699f, .cls = 1U };
+    CHECK(tlm_rec_vl_pack(&vr, rec) == 16U);
+    CHECK(rd32(&rec[0]) == 11U && rec[4] == 7U && rec[5] == 0U && (uint16_t)rd16(&rec[6]) == 270U);
+    CHECK((uint16_t)rd16(&rec[8]) == 100U && (uint16_t)rd16(&rec[10]) == 2U && rd16(&rec[12]) == 699 && rec[14] == 1U && rec[15] == 0U);
+    const tlm_rec_vl_t vf = { .range = 80.0f, .h = NAN };
+    (void)tlm_rec_vl_pack(&vf, rec);
+    CHECK((uint16_t)rd16(&rec[6]) == 65535U && rd16(&rec[12]) == 0);
+
     REQ("REQ-PRO-05: same type and seq within 1 s is a duplicate; other seq, other type or 1 s later is not");
     tlm_dup_t d = { 0 };
     CHECK(!tlm_dup_check(&d, 0x25U, 7U, 100U));

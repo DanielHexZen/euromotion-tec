@@ -257,3 +257,37 @@ size_t tlm_rec_est_pack(const tlm_rec_est_t *r, uint8_t *o)
     o[23] = 0U;
     return 24U;
 }
+
+/* Set 2 NAV (§7.25). gnd: nibble k = cls[k] (D-89: under D-70 nibble 0 is S2, 1-3 stay 0). */
+size_t tlm_rec_nav_pack(const tlm_rec_nav_t *r, uint8_t *o)
+{
+    le32(&o[0], r->t_us);
+    le16(&o[4], i16(r->s * 100.0f));
+    le16(&o[6], i16(r->e_y * 1.0e4f));
+    le16(&o[8], i16(wrap_pi(r->e_psi) * 1.0e4f));
+    le16(&o[10], i16(r->v_ref * 1000.0f));
+    le16(&o[12], i16(r->w_ref * 1000.0f));
+    le16(&o[14], i16(r->y_off * 1000.0f));
+    o[16] = r->seg;
+    o[17] = r->state;
+    const uint16_t g = (uint16_t)((r->cls[0] & 15U) | ((r->cls[1] & 15U) << 4) | ((r->cls[2] & 15U) << 8)
+                                  | ((r->cls[3] & 15U) << 12));
+    le16(&o[18], (int16_t)g);
+    memset(&o[20], 0, 4U);
+    return 24U;
+}
+
+/* Set 3 VL (§7.25). signal and ambient in 1/8 kcps (D-89); h in 0.1 mm. */
+size_t tlm_rec_vl_pack(const tlm_rec_vl_t *r, uint8_t *o)
+{
+    le32(&o[0], r->t_us);
+    o[4] = r->id;
+    o[5] = r->status;
+    le16(&o[6], (int16_t)u16(r->range * 1000.0f));
+    le16(&o[8], (int16_t)u16(r->signal_kcps * 8.0f));
+    le16(&o[10], (int16_t)u16(r->ambient_kcps * 8.0f));
+    le16(&o[12], i16(r->h * 1.0e4f));
+    o[14] = r->cls;
+    o[15] = 0U;
+    return 16U;
+}

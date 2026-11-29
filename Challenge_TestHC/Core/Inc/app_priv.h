@@ -22,6 +22,7 @@ typedef struct {
     bool        bench_motion;    /* a console motion command asked msn for BENCH: do not let its entry HOLD cancel it */
     com_port_t  mode_port;       /* port that asked for MANUAL / AUTO: gets the answer             */
     bool        mode_wait;
+    float       y_off;           /* msn lateral path offset of the last tick, m (capture set 2)    */
     bool        man_pending;     /* M in IDLE: the command is given to msn once it is in MANUAL     */
     float       man_v, man_w;
     drv_event_t drv_ev_prev;     /* event of the last drv_step, fed to msn in the next tick        */

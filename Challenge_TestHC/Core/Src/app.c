@@ -201,6 +201,7 @@ static void msn_run(const msn_in_t *in)
         if (o.cmd == MC_HOLD && (s.phase != DRV_PH_IDLE || s.mode == DRV_OPEN)) { o.cmd = MC_NONE; }
     }
     (void)msn_apply(&o, &g_app.drv);
+    g_app.y_off = o.y_off;                                 /* capture set 2 */
     for (uint8_t i = 0U; i < o.n_ev; i++) { msn_event(&o.ev[i]); }
     if (g_app.man_pending) {                               /* M in IDLE: msn has handled the MANUAL request now */
         g_app.man_pending = false;
@@ -319,6 +320,25 @@ void app_init(const app_hw_t *hw)
 }
 
 /* ---- slots ---------------------------------------------------------------------------- */
+#if FEAT_VL && FEAT_CAPTURE
+/* Capture set 3 (§7.25), once per new result of any sensor. h is r·sin(lat_tilt + roll) for S2, 0 for the
+ * horizontal sensors (D-89). */
+static void capture_vl(uint8_t id, const vl_meas_t *m)
+{
+    tlm_cap_t *c = tlm_capture();
+    if (!tlm_cap_want(c, TLM_SET_VL, sys_ms())) { return; }
+    tlm_rec_vl_t r = { .t_us = m->t_us, .id = id, .status = m->status, .range = m->range_m,
+                       .signal_kcps = m->signal_kcps, .ambient_kcps = m->ambient_kcps };
+    if (id == VL_S2) {
+        r.h = m->range_m * sinf(par()->lat_tilt + att_roll(&g_app.att));
+        r.cls = (uint8_t)gnd_class(&g_app.gnd, VL_S2);
+    }
+    uint8_t rec[16];
+    (void)tlm_rec_vl_pack(&r, rec);
+    tlm_cap_put(c, rec);
+}
+#endif
+
 #if FEAT_VL
 /* VLS stream and LATCAL on every new S2 result (D-79, REQ-VL-10). */
 static void vl_s2_tools(const vl_meas_t *m)
@@ -352,18 +372,19 @@ static void app_fast(void)
 #endif
 #if FEAT_VL
     vl_service();
-    const vl_meas_t *m = vl_get(VL_S2);
-    if (m->seq != g_app.vl_seq[VL_S2]) {                 /* REQ-LAT-07 via gnd (D-70) */
-        g_app.vl_seq[VL_S2] = m->seq;
-        gnd_on_meas(&g_app.gnd, VL_S2, m, att_roll(&g_app.att), att_pitch(&g_app.att));
-        vl_s2_tools(m);
-    }
-    for (uint8_t id = VL_F1; id <= VL_F2; id++) {        /* REQ-FWD-01 */
-        const vl_meas_t *f = vl_get(id);
-        if (f->seq != g_app.vl_seq[id]) {
-            g_app.vl_seq[id] = f->seq;
-            fwd_on_meas(&g_app.fwd, id, f, 0U);
+    for (uint8_t id = 0U; id < VL_N; id++) {
+        const vl_meas_t *m = vl_get(id);
+        if (m->seq == g_app.vl_seq[id]) { continue; }
+        g_app.vl_seq[id] = m->seq;
+        if (id == VL_S2) {                                   /* REQ-LAT-07 via gnd (D-70) */
+            gnd_on_meas(&g_app.gnd, VL_S2, m, att_roll(&g_app.att), att_pitch(&g_app.att));
+            vl_s2_tools(m);
+        } else if (id == VL_F1 || id == VL_F2) {             /* REQ-FWD-01 */
+            fwd_on_meas(&g_app.fwd, id, m, 0U);
         }
+#if FEAT_CAPTURE
+        capture_vl(id, m);
+#endif
     }
 #endif
     bat_service();
@@ -432,8 +453,7 @@ static bool turn_correct(drv_event_t ev, drv_mode_t mode)
 }
 
 #if FEAT_CAPTURE
-/* Capture sets 0 and 1 (§7.25), one call per S_CTRL after drv_step. Sets 2 and 3 need nav and vl
- * (phase 3, D-80). */
+/* Capture sets 0-2 (§7.25), one call per S_CTRL after drv_step; set 3 in capture_vl. */
 static void capture(uint32_t t_us, const drv_out_t *out)
 {
     tlm_cap_t *c = tlm_capture();
@@ -458,6 +478,18 @@ static void capture(uint32_t t_us, const drv_out_t *out)
         const tlm_rec_est_t e = { .t_us = t_us, .x = o.x[0], .y = o.x[1], .th = o.x[2], .bg = o.x[3],
                                   .ds = { g_app.ekf_ds[0], g_app.ekf_ds[1] }, .dpsi = g_app.ekf_dpsi, .flags = o.flags };
         (void)tlm_rec_est_pack(&e, rec);
+        tlm_cap_put(c, rec);
+    }
+    if (tlm_cap_want(c, TLM_SET_NAV, now)) {                 /* nav's last values; state says whether they are live */
+        const nav_dbg_t *n = nav_debug(&g_app.msn.nav);
+        tlm_rec_nav_t r = { .t_us = t_us, .s = n->s, .e_y = n->e_y, .e_psi = n->e_psi, .v_ref = n->v_ref,
+                            .w_ref = n->w_ref, .y_off = g_app.y_off,
+                            .seg = (uint8_t)((g_app.msn.seg > 255U) ? 255U : g_app.msn.seg),
+                            .state = (uint8_t)msn_state(&g_app.msn) };
+#if FEAT_VL
+        r.cls[0] = (uint8_t)gnd_class(&g_app.gnd, VL_S2);    /* D-89: nibble 0 = S2 */
+#endif
+        (void)tlm_rec_nav_pack(&r, rec);
         tlm_cap_put(c, rec);
     }
 }

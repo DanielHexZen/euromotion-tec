@@ -6,7 +6,7 @@ recorded binary file, decodes frames with the firmware's rules (COBS, CRC-16/CCI
 vid filter, <= 101 raw bytes), writes one CSV per message type and prints frame-loss statistics from the
 `seq` gaps. It sends uplink commands (--cmd, --ping, --param-get) with the uplink rule of spec 8.3, prints
 every reply, event and HELLO as it arrives, and decodes capture records (CAP_DATA of sets 0 and 1) into
-cap_wheel.csv / cap_est.csv (H11b, PHASE4_TELEMETRY.md).
+cap_wheel.csv / cap_est.csv / cap_nav.csv / cap_vl.csv (H11b, PHASE4_TELEMETRY.md).
 
 CSV files (in --out, default ./gs_log_out): hello.csv telem_fast.csv telem_slow.csv event.csv ack.csv
 param_val.csv cap_data.csv text.csv. Columns: rx_idx (frame number), rx_time_s (host clock, empty when
@@ -72,12 +72,16 @@ MSG = {
 T_CAP_DATA = 0x07
 T_TEXT = 0x08
 CAP_REC = {0: 24, 1: 24, 2: 24, 3: 16}
-# capture records (spec 7.25; set 1 bg in 1e-5 rad/s, D-80). Sets 2 and 3 arrive with phase 3.
+# capture records (spec 7.25; set 1 bg in 1e-5 rad/s, D-80; sets 2/3 D-89: gnd nibble 0 = S2, signal/ambient 1/8 kcps)
 CAP_SET = {
     0: ("cap_wheel", "<Ihhhhhhhhhh", ["t_us", "v_ref_l_mmps", "v_l_mmps", "v_ref_r_mmps", "v_r_mmps", "e_x_l_0.1mm",
                                        "e_x_r_0.1mm", "duty_l_1e4", "duty_r_1e4", "integ_l_1e4", "integ_r_1e4"]),
     1: ("cap_est", "<IiihhhhhBB", ["t_us", "x_0.1mm", "y_0.1mm", "th_1e4rad", "bg_1e5radps", "ds_l_um", "ds_r_um",
                                     "dpsi_1e5rad", "flags", "reserved"]),
+    2: ("cap_nav", "<IhhhhhhBBH4x", ["t_us", "s_cm", "e_y_0.1mm", "e_psi_1e4rad", "v_ref_mmps",
+                                                        "w_ref_mradps", "y_off_mm", "seg", "state", "gnd"]),
+    3: ("cap_vl", "<IBBHHHhBx", ["t_us", "id", "status", "range_mm", "signal_8kcps", "ambient_8kcps", "h_0.1mm",
+                                  "class"]),
 }
 
 
@@ -673,6 +677,20 @@ def selftest():
             re_ = list(csv.DictReader(fh))
         check(len(rw) == 1 and rw[0]["index"] == "10" and rw[0]["v_r_mmps"] == "-32768", "cap_wheel.csv")
         check([r["index"] for r in re_] == ["0", "1", "2"] and re_[2]["bg_1e5radps"] == "-4224", "cap_est.csv")
+    rec_n = struct.pack("<IhhhhhhBBH4x", 9, 1235, -123, 500, 300, -800, 50, 4, 3, 0xF002)
+    rec_v = struct.pack("<IBBHHHhBx", 11, 7, 0, 270, 100, 2, 699, 1)
+    check(len(rec_n) == 24 and len(rec_v) == 16, "set 2/3 record sizes")
+    with tempfile.TemporaryDirectory() as tmp4:
+        k = Sink(tmp4)
+        k.write((0x42, 0x07, 1, struct.pack("<HBB", 0, 2, 1) + rec_n))
+        k.write((0x42, 0x07, 2, struct.pack("<HBB", 0, 3, 5) + rec_v * 5))
+        k.close()
+        with open(os.path.join(tmp4, "cap_nav.csv")) as fh:
+            rn = list(csv.DictReader(fh))
+        with open(os.path.join(tmp4, "cap_vl.csv")) as fh:
+            rv = list(csv.DictReader(fh))
+        check(len(rn) == 1 and rn[0]["e_psi_1e4rad"] == "500" and rn[0]["gnd"] == str(0xF002), "cap_nav.csv")
+        check(len(rv) == 5 and rv[4]["index"] == "4" and rv[0]["h_0.1mm"] == "699" and rv[0]["class"] == "1", "cap_vl.csv")
 
     # uplink commands
     check(parse_cmd("PSET=161:0.3", 0x42) == ("frame", 0x42, 0x25, struct.pack("<Hf", 161, 0.3)), "PSET")

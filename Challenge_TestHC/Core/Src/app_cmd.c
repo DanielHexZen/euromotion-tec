@@ -209,7 +209,7 @@ st_t app_mode_req(uint8_t mode, com_port_t p, bool *wait)
 static st_t capture_req(uint8_t set, uint8_t decim, uint16_t duration_ds)
 {
 #if FEAT_CAPTURE
-    if (set == TLM_SET_NAV || set == TLM_SET_VL) { return ST_NODEV; }   /* phase 3, D-80 */
+    if (set == TLM_SET_VL && !FEAT_VL) { return ST_NODEV; }
     return tlm_capture_start(set, decim, duration_ds);
 #else
     (void)set; (void)decim; (void)duration_ds;
