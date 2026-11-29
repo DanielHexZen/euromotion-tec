@@ -89,15 +89,38 @@ void gnd_step(gnd_t *g, uint32_t now_us)
 
 gnd_class_t gnd_class(const gnd_t *g, uint8_t id) { return (id == VL_S2) ? g->s.cls : GND_CL_UNKNOWN; }
 
+/* Right side from the one S2 footprint (D-70, D-84): PATH -> boundary further out (FAR), GRASS ->
+ * boundary inside the footprint (NOMINAL), EDGE_UP or DROP -> TOO_CLOSE. Left has no sensor. */
 gnd_side_t gnd_side(const gnd_t *g, uint8_t side)
 {
-    if (side != GND_RIGHT || g->s.cls == GND_CL_UNKNOWN) { return GND_UNKNOWN; }   /* left has no sensor (D-70) */
-    return (g->s.cls == GND_CL_PATH) ? GND_FAR : GND_NOMINAL;
+    if (side != GND_RIGHT) { return GND_UNKNOWN; }
+    switch (g->s.cls) {
+    case GND_CL_PATH:    return GND_FAR;
+    case GND_CL_GRASS:   return GND_NOMINAL;
+    case GND_CL_EDGE_UP:
+    case GND_CL_DROP:    return GND_TOO_CLOSE;
+    case GND_CL_UNKNOWN:
+    default:             return GND_UNKNOWN;
+    }
 }
 
-/* shortcut: one footprint cannot tell NOMINAL from TOO_CLOSE (D-70), so no sensor interlock;
- * replace with the decision of OQ-12 before AUTO runs on the course. */
-bool gnd_interlock(const gnd_t *g) { (void)g; return false; }
+bool gnd_interlock(const gnd_t *g)
+{
+    return gnd_side(g, GND_LEFT) == GND_TOO_CLOSE || gnd_side(g, GND_RIGHT) == GND_TOO_CLOSE;
+}
+
+bool gnd_edge_obs(float *sx, float *sy)
+{
+    const par_t *q = par();
+    float d = q->gnd_edge_d;
+    if (!(d > 0.0f)) {
+        if (!(q->lat_tilt > 0.01f)) { return false; }
+        d = q->lat_h / tanf(q->lat_tilt);
+    }
+    *sx = q->lat_x;
+    *sy = -(q->lat_y + d);
+    return true;
+}
 
 bool gnd_pop_edge_event(gnd_t *g, gnd_edge_ev_t *ev)
 {
@@ -105,4 +128,16 @@ bool gnd_pop_edge_event(gnd_t *g, gnd_edge_ev_t *ev)
     *ev = g->ev[g->ev_tail % GND_EV_N];
     g->ev_tail++;
     return true;
+}
+
+float gnd_median(float *v, uint8_t n)
+{
+    if (n == 0U) { return NAN; }
+    for (uint8_t i = 1U; i < n; i++) {                 /* insertion sort: n <= 64 */
+        const float x = v[i];
+        uint8_t j = i;
+        while (j > 0U && v[j - 1U] > x) { v[j] = v[j - 1U]; j--; }
+        v[j] = x;
+    }
+    return ((n & 1U) != 0U) ? v[n / 2U] : 0.5f * (v[n / 2U - 1U] + v[n / 2U]);
 }

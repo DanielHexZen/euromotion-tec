@@ -89,15 +89,54 @@ void t_gnd(void)
     }
     CHECK(gnd_class(&g, VL_S2) == GND_CL_PATH);
 
-    REQ("REQ-GND-02 / D-70: right side state from S2, left unknown, no sensor interlock (OQ-12)");
+    REQ("REQ-GND-02, D-70, D-84: right side from S2 (PATH far, GRASS nominal, EDGE_UP/DROP too close = interlock), left unknown");
     gnd_init(&g);
     t = feed(&g, h0, 0U, 5U);
     CHECK(gnd_side(&g, GND_RIGHT) == GND_FAR);
     CHECK(gnd_side(&g, GND_LEFT) == GND_UNKNOWN);
-    t = feed(&g, h0 - 0.04f, t, 8U);
-    CHECK(gnd_side(&g, GND_RIGHT) == GND_NOMINAL);
     CHECK(!gnd_interlock(&g));
+    t = 0U;
+    for (uint32_t k = 0U; k < 10U; k++, t += 20U) {           /* grass: nominal boundary, no interlock */
+        const vl_meas_t m = s2(h0 + ((k & 1U) ? 0.01f : -0.01f), VL_ST_VALID, t);
+        gnd_on_meas(&g, VL_S2, &m, 0.0f, 0.0f);
+    }
+    CHECK(gnd_class(&g, VL_S2) == GND_CL_GRASS);
+    CHECK(gnd_side(&g, GND_RIGHT) == GND_NOMINAL && !gnd_interlock(&g));
+    t = feed(&g, h0 - 0.04f, t, 8U);
+    CHECK(gnd_class(&g, VL_S2) == GND_CL_EDGE_UP);
+    CHECK(gnd_side(&g, GND_RIGHT) == GND_TOO_CLOSE && gnd_interlock(&g));
+    t = feed(&g, h0, t, 8U);
+    CHECK(gnd_side(&g, GND_RIGHT) == GND_FAR && !gnd_interlock(&g));
+    t = feed(&g, h0 + 0.05f, t, 3U);
+    CHECK(gnd_class(&g, VL_S2) == GND_CL_DROP && gnd_interlock(&g));
+    gnd_step(&g, (t + 300U) * 1000U);                         /* stale: UNKNOWN releases the interlock input */
+    CHECK(gnd_side(&g, GND_RIGHT) == GND_UNKNOWN && !gnd_interlock(&g));
     vl_meas_t other = s2(h0 + 0.1f, VL_ST_VALID, t);
     gnd_on_meas(&g, VL_F1, &other, 0.0f, 0.0f);               /* other sensors are ignored */
-    CHECK(gnd_class(&g, VL_S2) == GND_CL_EDGE_UP);
+    CHECK(gnd_class(&g, VL_S2) == GND_CL_UNKNOWN);
+
+    REQ("REQ-GND-03, D-85: edge observation point = footprint centre at lat_h / tan(lat_tilt) (0.26 m), override gnd_edge_d");
+    {
+        float sx, sy;
+        CHECK(gnd_edge_obs(&sx, &sy));
+        CHECK_NEAR(sx, par()->lat_x, 1e-6);
+        CHECK_NEAR(sy, -(par()->lat_y + par()->lat_h / tanf(par()->lat_tilt)), 1e-6);
+        CHECK_NEAR(par()->lat_h / tanf(par()->lat_tilt), 0.261, 0.002);
+        CHECK(par_set(622U, 0.30f) == ST_OK);
+        CHECK(gnd_edge_obs(&sx, &sy) && fabsf(sy + (par()->lat_y + 0.30f)) < 1e-6f);
+        CHECK(par_set(622U, 0.0f) == ST_OK);
+        par_set_stationary(true);
+        CHECK(par_set(670U, 0.0f) == ST_OK);                  /* horizontal view: no footprint on the path */
+        CHECK(!gnd_edge_obs(&sx, &sy));
+        CHECK(par_set(670U, 0.262f) == ST_OK);
+    }
+
+    REQ("REQ-VL-10: LATCAL median (odd, even, empty)");
+    {
+        float a[5] = { 0.30f, 0.27f, 0.90f, 0.26f, 0.28f };
+        CHECK_NEAR(gnd_median(a, 5U), 0.28f, 1e-6);
+        float b[4] = { 4.0f, 1.0f, 3.0f, 2.0f };
+        CHECK_NEAR(gnd_median(b, 4U), 2.5f, 1e-6);
+        CHECK(isnan(gnd_median(b, 0U)));
+    }
 }

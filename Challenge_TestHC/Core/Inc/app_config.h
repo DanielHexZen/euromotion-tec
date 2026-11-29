@@ -10,6 +10,10 @@
 #define FEAT_IMU 1          /* 1 = IMU on SPI1 (phase 2, on since 2026-11-20, D-56); 0 = EKF in encoder-heading mode (§7.17.7) */
 #endif
 
+#ifndef FEAT_VL
+#define FEAT_VL 1            /* 1 = VL53L1X on I2C2 (phase 3, D-70): gnd, fwd, msn */
+#endif
+
 #ifndef FEAT_CAPTURE
 #define FEAT_CAPTURE 1      /* 1 = 48 KB capture buffer, CAPTURE / CAP_GET (phase 4, REQ-TLM-01); 0 = ACK ST_NODEV */
 #endif

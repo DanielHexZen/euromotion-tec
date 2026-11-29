@@ -40,6 +40,7 @@ static const char *drv_state_name(const drv_status_t *s)
     case DRV_DISABLED: return "OFF";
     case DRV_HOLD:     return "HOLD";
     case DRV_OPEN:     return "OPEN";
+    case DRV_VEL:      return "VEL";
     case DRV_MOVE:
     case DRV_TURN_ENC:
         switch (s->phase) {
@@ -82,16 +83,21 @@ static bool par_set_all(com_port_t p, uint8_t n, const uint16_t id[], const floa
 /* BENCH motion needs IDLE or BENCH. Prints the refusal. */
 static bool motion_allowed(com_port_t p)
 {
-    if (g_app.mode == APP_FAULT) { con_err_state(p, "FAULT"); return false; }
+    const msn_mode_t m = msn_mode(&g_app.msn);
+    if (m == MSN_FAULT || m == MSN_MANUAL || m == MSN_AUTO) { con_err_state(p, app_mode_name()); return false; }
     return true;
 }
 
+/* A console motion command has just started its drv move: msn goes to BENCH at the next S_CTRL tick, and
+ * its entry HOLD must not cancel the move (app.c, msn_run). */
 static void enter_bench(com_port_t p)
 {
-    g_app.mode = APP_BENCH;
+    if (msn_mode(&g_app.msn) == MSN_IDLE) {
+        msn_request(&g_app.msn, MSN_REQ_BENCH);
+        g_app.bench_motion = true;
+    }
     g_app.stopping = false;
     g_app.ol_port = p;
-    sys_event(EV_MODE, (int32_t)APP_BENCH);
 }
 
 static void reply_move_result(com_port_t p, st_t s)
@@ -141,6 +147,8 @@ void con_imu_snapshot(con_imu_t *s)
     s->n_drop = i.n_drop;
     s->n_sat = i.n_sat;
     s->n_glitch = i.n_glitch;
+    s->n_temp_rej = i.n_temp_rej;
+    s->spi_div = i.spi_div;
 #endif
 }
 
@@ -163,21 +171,39 @@ void con_ekf_snapshot(con_ekf_t *s)
 
 void app_stop(void)
 {
-    drv_stop(&g_app.drv);
-    g_app.stopping = (g_app.mode == APP_BENCH);
+    drv_stop(&g_app.drv);                                    /* now; msn: AUTO_STOPPED, MANUAL command off */
+    msn_request(&g_app.msn, MSN_REQ_STOP);
+    g_app.stopping = (msn_mode(&g_app.msn) == MSN_BENCH);
 }
 
-/* Console MODE and the MODE frame. MANUAL and AUTO need msn (phases 3 and 6). */
-st_t app_mode_req(uint8_t mode, com_port_t p)
+/* Console MODE and the MODE frame (D-87): 0 IDLE, 1 BENCH, 2 MANUAL, 3 AUTO. *wait: MANUAL from IDLE and the
+ * AUTO start take effect at the next S_CTRL; app.c answers the console then, a refused start is EV_START_REFUSED. */
+st_t app_mode_req(uint8_t mode, com_port_t p, bool *wait)
 {
-    if (g_app.mode == APP_FAULT || mode > 1U) { return ST_STATE; }
-    if (mode == 1U) {
-        if (g_app.mode == APP_IDLE) { drv_hold(&g_app.drv); enter_bench(p); }
-    } else {
-        drv_stop(&g_app.drv);
-        g_app.stopping = true;
+    const msn_mode_t m = msn_mode(&g_app.msn);
+    *wait = false;
+    if (m == MSN_FAULT) { return ST_STATE; }
+    switch (mode) {
+    case 0U:                                                 /* from any mode, msn stops and switches EN off */
+        msn_request(&g_app.msn, MSN_REQ_IDLE);
+        g_app.stopping = false;
+        return ST_OK;
+    case 1U:
+        if (m == MSN_IDLE) { msn_request(&g_app.msn, MSN_REQ_BENCH); g_app.ol_port = p; return ST_OK; }
+        return (m == MSN_BENCH) ? ST_OK : ST_STATE;
+    case 2U:
+        if (m == MSN_MANUAL) { return ST_OK; }
+        if (m != MSN_IDLE) { return ST_STATE; }
+        msn_request(&g_app.msn, MSN_REQ_MANUAL);
+        *wait = true;
+        return ST_OK;
+    case 3U:                                                 /* start (REQ-MSN-02) or resume after STOP */
+        if (m == MSN_IDLE) { msn_request(&g_app.msn, MSN_REQ_AUTO); *wait = true; return ST_OK; }
+        if (m == MSN_AUTO && msn_state(&g_app.msn) == MSN_AUTO_STOPPED) { msn_request(&g_app.msn, MSN_REQ_AUTO); return ST_OK; }
+        return ST_STATE;
+    default:
+        return ST_RANGE;
     }
-    return ST_OK;
 }
 
 static st_t capture_req(uint8_t set, uint8_t decim, uint16_t duration_ds)
@@ -189,6 +215,19 @@ static st_t capture_req(uint8_t set, uint8_t decim, uint16_t duration_ds)
     (void)set; (void)decim; (void)duration_ds;
     return ST_NODEV;
 #endif
+}
+
+bool con_vl_snapshot(uint32_t i, con_vl_t *s)
+{
+    static const char *const CLS[] = { "UNKNOWN", "PATH", "GRASS", "EDGE_UP", "DROP" };
+    if (i >= VL_N) { return false; }
+    const uint8_t id = (uint8_t)i;
+    const vl_meas_t *m = vl_get(id);
+    *s = (con_vl_t){ .name = vl_name(id) + 3, .cls = "", .state = (int)vl_state(id), .range_m = m->range_m,
+                     .signal_kcps = m->signal_kcps, .ambient_kcps = m->ambient_kcps, .status = m->status,
+                     .seen = m->seq != 0U, .age_s = (float)(uint32_t)(sys_time_us() - m->t_us) * 1.0e-6f };
+    if (id == VL_S2) { s->cls = CLS[gnd_class(&g_app.gnd, VL_S2)]; }
+    return true;
 }
 
 void app_cmd_exec(const con_cmd_t *c)
@@ -209,6 +248,29 @@ void app_cmd_exec(const con_cmd_t *c)
     case CMD_FAULTS:    con_job(p, CON_JOB_FAULTS); break;
     case CMD_IMU:       con_job(p, CON_JOB_IMU); break;
     case CMD_EKF:       con_job(p, CON_JOB_EKF); break;
+    case CMD_VL:        con_job(p, CON_JOB_VL); break;
+    case CMD_VLS:
+#if FEAT_VL
+        if (p != COM_USB) { con_err_state(p, "USB only"); break; }
+        g_app.vls = !g_app.vls;
+        con_printf(p, g_app.vls ? "VLS ON %s\r\n" : "VLS OFF %s\r\n", c->txt);
+#else
+        con_err_state(p, "no VL");
+#endif
+        break;
+    case CMD_LATCAL:
+#if FEAT_VL
+        if (moving) { con_err_state(p, "moving"); break; }
+        if (vl_state(VL_S2) != ST_OK) { con_err_state(p, "S2 absent"); break; }
+        g_app.latcal.on = true;
+        g_app.latcal.port = p;
+        g_app.latcal.n = 0U;
+        g_app.latcal.t0_us = sys_time_us();
+        con_printf(p, "LATCAL S2: 1 s at standstill on flat ground\r\n");
+#else
+        con_err_state(p, "no VL");
+#endif
+        break;
     case CMD_IMUS:
 #if FEAT_IMU
         if (p != COM_USB) { con_err_state(p, "USB only"); break; }   /* 2 kB/s: too much for the radio */
@@ -246,10 +308,12 @@ void app_cmd_exec(const con_cmd_t *c)
     }
 
     case CMD_RESET:
-        if (g_app.mode == APP_FAULT) {
+        if (msn_mode(&g_app.msn) == MSN_FAULT) {
             con_printf(p, app_clear_faults() ? "Faults cleared\r\n" : "ERR state FAULT, cause still present\r\n");
         } else if (moving) {
             con_printf(p, "Busy, send s first\r\n");
+        } else if (msn_mode(&g_app.msn) == MSN_AUTO || msn_mode(&g_app.msn) == MSN_MANUAL) {
+            con_err_state(p, app_mode_name());               /* the counters are msn's s_enc and nav's final-stop frame */
         } else {
             enc_zero();
             g_app.ekf_primed = false;                        /* counts restart at 0: skip one EKF step */
@@ -303,7 +367,7 @@ void app_cmd_exec(const con_cmd_t *c)
             const float r = (c->type == CMD_PWM) ? c->f[1] : c->f[0];
             if (l == 0.0f && r == 0.0f) {                      /* old firmware: 0 = brake */
                 drv_stop(d);
-                g_app.stopping = (g_app.mode == APP_BENCH);
+                g_app.stopping = (msn_mode(&g_app.msn) == MSN_BENCH);
                 con_printf(p, "Open loop duty 0 %%\r\n");
             } else {
                 const st_t s = drv_open(d, l, r);
@@ -349,9 +413,32 @@ void app_cmd_exec(const con_cmd_t *c)
         if (par_set_all(p, 1U, id, v)) { con_printf(p, "OK\r\n"); }
         break;
 
-    case CMD_MODE:
-        if (app_mode_req(c->which, p) != ST_OK) { con_err_state(p, "FAULT"); break; }
-        con_printf(p, c->which == 1U ? "OK BENCH\r\n" : "OK IDLE\r\n");
+    case CMD_MODE: {
+        static const char *const NAME[] = { "IDLE", "BENCH", "MANUAL", "AUTO" };
+        const msn_mode_t m0 = msn_mode(&g_app.msn);
+        bool wait;
+        if (app_mode_req(c->which, p, &wait) != ST_OK) { con_err_state(p, app_mode_name()); break; }
+        if (wait) { g_app.mode_port = p; g_app.mode_wait = true; }
+        else if (c->which == 3U && m0 == MSN_AUTO) { con_printf(p, "OK AUTO resume\r\n"); }
+        else { con_printf(p, "OK %s\r\n", NAME[c->which]); }
+        break;
+    }
+
+    case CMD_DRIVE:                                          /* spec 9: enters MANUAL from IDLE; heartbeat, REQ-MSN-03 */
+        if (msn_mode(&g_app.msn) == MSN_IDLE) {
+            msn_request(&g_app.msn, MSN_REQ_MANUAL);          /* msn clears the command on entry: given after the switch */
+            g_app.man_pending = true;
+            g_app.man_v = c->f[0];
+            g_app.man_w = c->f[1];
+            g_app.mode_port = p;
+            g_app.mode_wait = true;
+        } else if (msn_mode(&g_app.msn) == MSN_MANUAL) {
+            msn_manual(&g_app.msn, c->f[0], c->f[1], sys_ms());
+        } else {
+            con_err_state(p, app_mode_name());
+            break;
+        }
+        con_printf(p, "M %ld mm/s %ld mrad/s\r\n", lroundf(c->f[0] * 1000.0f), lroundf(c->f[1] * 1000.0f));
         break;
 
     case CMD_PSET: {
@@ -383,10 +470,6 @@ void app_cmd_exec(const con_cmd_t *c)
 #else
         con_err_state(p, "Release build");
 #endif
-        break;
-
-    case CMD_UNAVAILABLE:
-        con_printf(p, "ERR state %s, not in this build (MANUAL/AUTO need phases 3 and 6)\r\n", app_mode_name());
         break;
 
     case CMD_NONE:
@@ -428,7 +511,10 @@ void tlm_exec(unsigned port, const proto_frame_t *f)
         tlm_ack(port, f, ST_OK);
         break;
     case PROTO_T_MODE:
-        tlm_ack(port, f, proto_unpack_mode(f->payload, f->len, &m) ? app_mode_req(m, p) : ST_RANGE);
+        {
+            bool wait;
+            tlm_ack(port, f, proto_unpack_mode(f->payload, f->len, &m) ? app_mode_req(m, p, &wait) : ST_RANGE);
+        }
         break;
     case PROTO_T_DRIVE:                                        /* MANUAL only (phase 6): no reply, D-80 */
         (void)proto_unpack_drive(f->payload, f->len, &dr);
@@ -457,7 +543,7 @@ void tlm_exec(unsigned port, const proto_frame_t *f)
         tlm_cap_get(port, f, cg.from, cg.count);
         break;
     case PROTO_T_CLEAR:
-        if (g_app.mode != APP_FAULT && g_app.mode != APP_IDLE) { tlm_ack(port, f, ST_STATE); break; }
+        if (msn_mode(&g_app.msn) != MSN_FAULT && msn_mode(&g_app.msn) != MSN_IDLE) { tlm_ack(port, f, ST_STATE); break; }
         tlm_ack(port, f, app_clear_faults() ? ST_OK : ST_STATE);
         break;
     case PROTO_T_MODE_TEXT:
@@ -472,7 +558,7 @@ void tlm_exec(unsigned port, const proto_frame_t *f)
 /* msn_mode_t numbering (phase 3): IDLE 0, BENCH 1, MANUAL 2, AUTO 3, FAULT 4. */
 static uint8_t tlm_mode(void)
 {
-    return (g_app.mode == APP_FAULT) ? 4U : (g_app.mode == APP_BENCH) ? 1U : 0U;
+    return (uint8_t)msn_mode(&g_app.msn);
 }
 
 /* seg, wp, e_y, gnd, fwd and state stay 0 / unknown / none until nav, gnd and fwd are wired
