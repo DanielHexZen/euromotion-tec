@@ -81,6 +81,47 @@ CAP_SET = {
 }
 
 
+# ---- names (mirror msn.h, gnd.h, sys_fault.h, tlm.h; the selftest compares them with the headers) -----
+
+MODES = ["IDLE", "BENCH", "MANUAL", "AUTO", "FAULT"]
+STATES = ["NONE", "AUTO_INIT", "AUTO_SEG", "AUTO_DRIVE", "AUTO_FINAL", "AUTO_PRETURN", "AUTO_TURN", "AUTO_HOLD",
+          "AUTO_PAUSE", "AUTO_OBST_STOP", "AUTO_OBST_WAIT", "AUTO_RECOVER", "AUTO_STOPPED", "AUTO_FINISHED"]
+REFUSE = ["OK", "COURSE", "FAULT", "BATTERY", "IMU", "SENSORS", "MOVING"]
+GND_SIDE = ["UNKNOWN", "FAR", "NOMINAL", "TOO_CLOSE"]
+FLAGS = ["REFLEX", "INTERLOCK", "STILL", "SLIP", "DEGRADED", "EVADE", "BAT_WARN", "FAULT", "IMU_OK", "VL_OK",
+         "MAN_TIMEOUT", "CAPTURE"]
+EVENTS = ["EV_BOOT", "EV_PARAM", "EV_BAT_WARN", "EV_MODE", "EV_DRV_DONE", "EV_DRV_TIMEOUT", "EV_DEADMAN", "EV_REFLEX",
+          "EV_STATE", "EV_WP_ARRIVED", "EV_WP_DONE", "EV_FINISHED", "EV_MAN_TIMEOUT", "EV_OBSTACLE", "EV_START_REFUSED"]
+FAULTS = {0x01: "F_CLOCK", 0x02: "F_HARDFAULT", 0x03: "F_WDG_RESET", 0x04: "F_STALL_L", 0x05: "F_STALL_R",
+          0x06: "F_RUNAWAY_L", 0x07: "F_RUNAWAY_R", 0x08: "F_TRACK_L", 0x09: "F_TRACK_R", 0x0A: "F_BAT_LOW",
+          0x0B: "F_IMU_TIMEOUT", 0x0C: "F_IMU_SAT", 0x0D: "F_VL_BUS1", 0x0E: "F_VL_BUS2", 0x0F: "F_GND_STALE",
+          0x10: "F_FWD_STALE", 0x11: "F_GND_INTERLOCK", 0x12: "F_EKF", 0x13: "F_NUMERIC", 0x14: "F_OVERRUN",
+          0x15: "F_INIT", 0x16: "F_MAP", 0x17: "F_COM", 0x18: "F_ASSERT", 0x19: "F_CSS", 0x1A: "F_STACK",
+          0x1B: "F_PARAM"}
+
+
+def name_of(table, i):
+    return table[i] if 0 <= i < len(table) else "?%d" % i
+
+
+def event_text(code, arg):
+    """EVENT as text: fault codes below 0x100, sys events from 0x100 (EV_BOOT)."""
+    if code < 0x100:
+        return "%s arg=%d" % (FAULTS.get(code, "F_?0x%02X" % code), arg)
+    ev = name_of(EVENTS, code - 0x100)
+    if ev == "EV_MODE":
+        return "EV_MODE " + name_of(MODES, arg)
+    if ev == "EV_STATE":
+        return "EV_STATE %s -> %s" % (name_of(STATES, (arg >> 8) & 0xFF), name_of(STATES, arg & 0xFF))
+    if ev == "EV_START_REFUSED":
+        return "EV_START_REFUSED " + name_of(REFUSE, arg)
+    return "%s arg=%d" % (ev, arg)
+
+
+def flags_text(flags):
+    return "|".join(n for k, n in enumerate(FLAGS) if flags & (1 << k)) or "-"
+
+
 # ---- CRC, COBS, frames (mirror proto.c) -------------------------------------------------------
 
 def crc16(data):
@@ -350,8 +391,20 @@ def parse_cmd(text, vid):
     return ("frame", vid, UPLINK[name], struct.pack(fmt, *vals) if fmt else b"")
 
 
-def describe(name, fields, vals):
-    """One line for the console: every frame except telemetry and capture data."""
+def describe(name, fields, vals, last=None):
+    """One line for the console: every frame except capture data and telemetry; TELEM_FAST only when mode
+    or state changes (last: dict kept by the caller)."""
+    if name == "event":
+        return "event t=%d %s" % (vals[0], event_text(vals[1], vals[2]))
+    if name == "telem_fast" and last is not None:
+        ms = (vals[1], vals[2])
+        if last.get("ms") == ms:
+            return None
+        last["ms"] = ms
+        g = vals[14]
+        return "mode %s state %s flags %s seg %d wp %d gnd L %s R %s" % (
+            name_of(MODES, vals[1]), name_of(STATES, vals[2]), flags_text(vals[3]), vals[11], vals[12],
+            name_of(GND_SIDE, g & 7), name_of(GND_SIDE, (g >> 3) & 7))
     if name in ("telem_fast", "telem_slow", "cap_data"):
         return None
     return name + " " + " ".join("%s=%s" % (f, v) for f, v in zip(fields, vals))
@@ -381,6 +434,7 @@ def run_serial(args):
         return None
     ser = serial.Serial(args.port, args.baud, timeout=0.005)
     dec, sink, up = Decoder(args.vid), Sink(args.out), Uplink()
+    last = {}
     pending = [("frame", args.vid, T_PARAM_GET, struct.pack("<H", i)) for i in args.param_get]
     pending += [parse_cmd(c, args.vid) for c in args.cmd]
     if args.bin:
@@ -398,7 +452,7 @@ def run_serial(args):
                 for f in dec.feed(data):
                     up.on_frame()
                     m = sink.write(f, now - t0)
-                    line = describe(*m) if m else None
+                    line = describe(*m, last=last) if m else None
                     if line:
                         print("%8.3f %s" % (now - t0, line))
             if next_ping is not None and now >= next_ping:
@@ -451,6 +505,35 @@ def selftest():
             fails.append(what)
 
     check(crc16(b"123456789") == 0x29B1, "crc check value")
+
+    # name tables against the C headers (skipped when the firmware tree is not next to tools/)
+    inc = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Challenge_TestHC", "Core", "Inc")
+    if os.path.isdir(inc):
+        import re
+
+        def body(fname, tname):
+            txt = re.sub(r"/\*.*?\*/", "", open(os.path.join(inc, fname)).read(), flags=re.S)
+            m = re.search(r"typedef enum\s*\{([^}]*)\}\s*" + tname + r"\s*;", txt)
+            return [x.split("=")[0].strip() for x in m.group(1).split(",") if x.strip()] if m else None
+
+        check(body("msn.h", "msn_mode_t") == ["MSN_" + n for n in MODES], "MODES vs msn.h")
+        check(body("msn.h", "msn_state_t")[:-1] == ["MSN_AUTO_NONE"] + ["MSN_" + n for n in STATES[1:]], "STATES vs msn.h")
+        check(body("msn.h", "msn_refuse_t") == ["MSN_START_OK"] + ["MSN_REF_" + n for n in REFUSE[1:]], "REFUSE vs msn.h")
+        check(body("gnd.h", "gnd_side_t") == ["GND_" + n for n in GND_SIDE], "GND_SIDE vs gnd.h")
+        check(body("sys_fault.h", "event_t") == EVENTS, "EVENTS vs sys_fault.h")
+        ft = open(os.path.join(inc, "sys_fault.h")).read()
+        check({int(v, 16): k for k, v in re.findall(r"(F_[A-Z0-9_]+) = (0x[0-9A-F]+)", ft)
+               if k not in ("F_NONE", "F_COUNT")} == FAULTS, "FAULTS vs sys_fault.h")
+        tl = open(os.path.join(inc, "tlm.h")).read()
+        check({int(b): n for n, b in re.findall(r"TLM_F_([A-Z_]+) = 1U << (\d+)", tl)} ==
+              dict(enumerate(FLAGS)), "FLAGS vs tlm.h")
+    check(event_text(0x103, 3) == "EV_MODE AUTO" and event_text(0x108, (3 << 8) | 9) ==
+          "EV_STATE AUTO_DRIVE -> AUTO_OBST_STOP" and event_text(0x0B, 0) == "F_IMU_TIMEOUT arg=0", "event_text")
+    last = {}
+    tf = ["t_ms"] * 16
+    v = [0, 3, 3, 0x0201, 0, 0, 0, 0, 0, 0, 0, 2, 7, 0, (3 << 3) | 1, 255]
+    check(describe("telem_fast", tf, v, last) == "mode AUTO state AUTO_DRIVE flags REFLEX|VL_OK seg 2 wp 7 gnd L FAR R TOO_CLOSE"
+          and describe("telem_fast", tf, v, last) is None, "telem_fast change line")
 
     # COBS known vectors (same list as t_cobs)
     for raw, enc in [(b"\x00", b"\x01\x01"), (b"\x00\x00", b"\x01\x01\x01"), (b"\x00\x11\x00", b"\x01\x02\x11\x01"),

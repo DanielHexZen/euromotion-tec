@@ -516,8 +516,10 @@ void tlm_exec(unsigned port, const proto_frame_t *f)
             tlm_ack(port, f, proto_unpack_mode(f->payload, f->len, &m) ? app_mode_req(m, p, &wait) : ST_RANGE);
         }
         break;
-    case PROTO_T_DRIVE:                                        /* MANUAL only (phase 6): no reply, D-80 */
-        (void)proto_unpack_drive(f->payload, f->len, &dr);
+    case PROTO_T_DRIVE:                                        /* MANUAL only, no reply (§8.4); msn clamps and times out */
+        if (proto_unpack_drive(f->payload, f->len, &dr) && msn_mode(&g_app.msn) == MSN_MANUAL) {
+            msn_manual(&g_app.msn, (float)dr.v * 1.0e-3f, (float)dr.w * 1.0e-3f, sys_ms());   /* REQ-MSN-03 */
+        }
         break;
     case PROTO_T_PARAM_GET:
         if (!proto_unpack_param_get(f->payload, f->len, &id)) { tlm_ack(port, f, ST_RANGE); break; }
@@ -561,8 +563,31 @@ static uint8_t tlm_mode(void)
     return (uint8_t)msn_mode(&g_app.msn);
 }
 
-/* seg, wp, e_y, gnd, fwd and state stay 0 / unknown / none until nav, gnd and fwd are wired
- * into app (phase 3, D-80). */
+/* TELEM_SLOW vl_alive: bit i = sensor i present and its last result younger than vl_timeout. */
+static uint8_t vl_alive_mask(void)
+{
+    uint8_t a = 0U;
+#if FEAT_VL
+    const uint32_t now = sys_time_us(), to = (uint32_t)(par()->vl_timeout * 1.0e6f);
+    for (uint8_t i = 0U; i < VL_N; i++) {
+        const vl_meas_t *v = vl_get(i);
+        if (vl_state(i) == ST_OK && v->seq != 0U && (uint32_t)(now - v->t_us) < to) { a |= (uint8_t)(1U << i); }
+    }
+#endif
+    return a;
+}
+
+/* ID of the next WAYPOINT from the current segment on; 255 = none (D-88). */
+static uint8_t next_wp(const msn_t *m)
+{
+    if (m->course == NULL) { return 255U; }
+    for (uint16_t k = m->seg; k < m->course->n_seg; k++) {
+        if (m->course->seg[k].type == SEG_WAYPOINT) { return m->course->seg[k].g.wp.id; }
+    }
+    return 255U;
+}
+
+/* Phase-3 fields (D-80 item 2, D-88): e_y only in AUTO (nav's last follow), evade stays 0 until evd (phase 6). */
 void tlm_fill_fast(tlm_fast_in_t *in)
 {
     ekf_out_t o;
@@ -577,10 +602,25 @@ void tlm_fill_fast(tlm_fast_in_t *in)
 #if FEAT_IMU
     if (imu_alive())                    { fl |= TLM_F_IMU_OK; }
 #endif
-    *in = (tlm_fast_in_t){ .t_ms = sys_ms(), .mode = tlm_mode(), .flags = fl,
+    const msn_t *m = &g_app.msn;
+    const msn_mode_t mode = msn_mode(m);
+    if (mode == MSN_MANUAL && m->man_to) { fl |= TLM_F_MAN_TIMEOUT; }
+    *in = (tlm_fast_in_t){ .t_ms = sys_ms(), .mode = tlm_mode(), .state = (uint8_t)msn_state(m),
                            .x_m = o.x[0], .y_m = o.x[1], .th_rad = o.x[2],
                            .v_mps = 0.5f * (s.v_mps[0] + s.v_mps[1]), .w_radps = o.w_meas_radps,
-                           .duty_l = g_app.duty[0], .duty_r = g_app.duty[1], .fwd_m = -1.0f };
+                           .duty_l = g_app.duty[0], .duty_r = g_app.duty[1],
+                           .seg = (uint8_t)((m->seg > 255U) ? 255U : m->seg), .wp = next_wp(m),
+                           .e_y_m = (mode == MSN_AUTO) ? nav_debug(&m->nav)->e_y : 0.0f, .fwd_m = -1.0f };
+#if FEAT_VL
+    const uint8_t need = (uint8_t)((1U << VL_F1) | (1U << VL_F2) | (1U << VL_S2));
+    if (fwd_reflex(&g_app.fwd))                 { fl |= TLM_F_REFLEX; }
+    if (gnd_interlock(&g_app.gnd))              { fl |= TLM_F_INTERLOCK; }
+    if ((vl_alive_mask() & need) == need)       { fl |= TLM_F_VL_OK; }
+    in->gnd_l = (uint8_t)gnd_side(&g_app.gnd, GND_LEFT);
+    in->gnd_r = (uint8_t)gnd_side(&g_app.gnd, GND_RIGHT);
+    in->fwd_m = fminf(fwd_range(&g_app.fwd, 0U), fwd_range(&g_app.fwd, 1U));   /* NaN / inf: none */
+#endif
+    in->flags = fl;
 }
 
 void tlm_fill_slow(tlm_slow_in_t *in)
@@ -591,7 +631,7 @@ void tlm_fill_slow(tlm_slow_in_t *in)
     sys_sched_stats_peek(&st);
     uint32_t acc = 0U, rej = 0U;
     for (uint32_t k = 0U; k < EKF_U_N; k++) { acc += o.n_acc[k]; rej += o.n_rej[k]; }
-    uint8_t sens = bat_present() ? 2U : 0U;
+    uint8_t sens = (uint8_t)((bat_present() ? 2U : 0U) | (g_app.msn.course_ok ? 4U : 0U));
     float temp = 0.0f;
 #if FEAT_IMU
     if (imu_alive()) { sens |= 1U; }
@@ -604,5 +644,6 @@ void tlm_fill_slow(tlm_slow_in_t *in)
                            .cpu = (uint8_t)((g_app.cpu_permille + 5U) / 10U),
                            .ovr_ctrl = (uint16_t)((st.overrun[SLOT_CTRL] > 65535U) ? 65535U : st.overrun[SLOT_CTRL]),
                            .ekf_acc = (uint16_t)((acc > 65535U) ? 65535U : acc), .ekf_rej = (uint16_t)((rej > 65535U) ? 65535U : rej),
-                           .stack_free = (uint16_t)((g_app.stack_free > 65535U) ? 65535U : g_app.stack_free), .sens = sens };
+                           .stack_free = (uint16_t)((g_app.stack_free > 65535U) ? 65535U : g_app.stack_free),
+                           .vl_alive = vl_alive_mask(), .sens = sens };
 }

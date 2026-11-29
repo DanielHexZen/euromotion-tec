@@ -2,7 +2,7 @@
 
 Gate for `FIRMWARE_SPEC.md` §15 phase 4: **H11b** (protocol on the bench, D-80) and **H11** (15 min on the radio at 19200 Bd, < 1 % frame loss at ≤ 30 m, link map along the course; on failure repeated at 9600 Bd, D-35), `t_cobs`, `t_proto_msgs`, `t_tlm`, `t_tlm_cap`, `t_link` green. Week-10 milestone in the plan (behind schedule). Vehicle work runs ahead of the phase-3 hardware gates by team decision (D-80); the phase-3 fields follow when the branches meet and repeat H11b.
 
-## Status (2026-11-26)
+## Status (2026-11-29)
 
 Packages 1–6 written (D-76, D-80) on `phase4-telemetry`, which holds phase 2 (`main` merged) but not phase 3. `make -C test` green (`t_all`, `t_link`), `gs_log.py --selftest` ok, ARM build clean in Debug, Release `-O2` and `FEAT_CAPTURE 0`/`FEAT_IMU 0`. **Not flashed, not run on the vehicle.** Next: H11b on the bench.
 
@@ -13,10 +13,11 @@ Packages 1–6 written (D-76, D-80) on `phase4-telemetry`, which holds phase 2 (
 | `tlm` vehicle part (`tlm.c`): binary receivers, replies, radio window, events, `HELLO`, `CAP_DATA` stream | vehicle | **written** (packages 4–6), host test `t_link` against stubbed ports |
 | Port modes (§8.1, REQ-COM-06): `BIN`, `#TEXT`, `MODE_TEXT`; radio starts in `com1_mode` (default `BINARY`) | vehicle | **written**; text to a binary port is dropped (D-80 item 6) |
 | USART1 RX circular DMA, TX DMA (REQ-COM-02/04/05) | vehicle | **written**, read by NDTR in the 1 kHz poll, no IDLE interrupt (D-80 item 4) |
-| Binary commands (§8.4) in `app_cmd.c` | vehicle | **written**: PING, STOP (also 0xFF), MODE IDLE/BENCH, PARAM_GET/SET, CAPTURE, CAP_GET (USB only), CLEAR, MODE_TEXT; MANUAL/AUTO `ST_STATE`, DRIVE ignored (phases 3/6) |
+| Binary commands (§8.4) in `app_cmd.c` | vehicle | **written**: PING, STOP (also 0xFF), MODE IDLE/BENCH/MANUAL/AUTO through `msn` (shared with the console, merge 1.30), PARAM_GET/SET, CAPTURE, CAP_GET (USB only), CLEAR, MODE_TEXT; DRIVE in MANUAL → `msn_manual` (D-88 item 6) |
+| Phase-3 telemetry fields (D-80 item 2) | vehicle | **written** (D-88): `state`, `seg`, `wp`, `e_y`, `gnd`, `fwd`, flags reflex/interlock/VL ok/manual timeout, `vl_alive`, course valid. Open: capture sets 2/3 |
 | Capture (`FEAT_CAPTURE` 1, 48 KB, REQ-TLM-01): sets 0 `WHEEL`, 1 `EST`; console `CAP` | vehicle | **written**; sets 2/3 `ST_NODEV` until phase 3; set 1 `bg` in 1e-5 rad/s (D-80 item 3) |
 | `TELEM_SLOW` `stack_free` (stack painting), `rx_err` (D-80 item 5) | vehicle | **written** |
-| Ground station `tools/gs_log.py` | host | logger (package 3) plus `--bin`, `--cmd` (all uplink commands, `WAIT`, `TEXT`), live print of replies/events, `cap_wheel.csv`/`cap_est.csv`. No link map by distance yet (H11) |
+| Ground station `tools/gs_log.py` | host | logger (package 3) plus `--bin`, `--cmd` (all uplink commands, `WAIT`, `TEXT`), live print of replies, named events and mode/state changes (D-88), `cap_wheel.csv`/`cap_est.csv`. No link map by distance yet (H11) |
 | Radio hardware | vehicle | both HC-12 at 19200 Bd, CH001, P8, vehicle module on 5 V (D-51, D-71) |
 | H11b | vehicle | not started (§4) |
 | H11 | vehicle | not started (§5); needs the link map in `gs_log.py` |
