@@ -8,6 +8,8 @@ Content (§15): `evd` (1-D evasion, §7.20), `fwd` free-space profile with ROI z
 
 Branch `phase6-obstacles` from `phase4-telemetry` (holds phases 2–4, **not** phase 5; phase 5 runs on `phase5-course` in parallel). Packages 1–6 written, host-tested, not flashed. The `app_cmd.c`/`gs_log.py` content of `phase4-telemetry` commit 7f8096d (D-88: `DRIVE` to `msn_manual`, phase-3 telemetry fields) is applied in the working tree because package 5 builds on it; it is the same change, so the merge is clean. `make -C test` green (`t_evd`, `t_fwd_zones`, evasion block in `t_msn`, SIL with the evasion scenario); vehicle sources compile with `arm-none-eabi-gcc` (STM32CubeIDE toolchain) `-Wall -Wextra -Wdouble-promotion`, also with `FEAT_FWD_ZONES 1`. Vehicle track blocked by the open gates of phases 3–5.
 
+On `phase7-integration` `AUTO_EVADE` is switched by parameter 759 `evd_en` (default 0 = wait as phase 3, D-93); `FEAT_FWD_ZONES` stays a build switch.
+
 | Item | Track | State |
 |---|---|---|
 | `evd` pure module, REQ-EVD-01..04 (`evd.c/h`; parameters 750–757, `veh_w` 660, `veh_rear` 661) | host | done, `t_evd` |

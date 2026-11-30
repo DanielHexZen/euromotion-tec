@@ -1,7 +1,7 @@
 # MR2006B Vehicle Firmware — Implementation Specification
 
 > **Status:** Draft for review
-> **Version:** 1.34 (phases 3–6 merged on `phase7-integration`, latest D-92; 2026-11-30)
+> **Version:** 1.35 (phases 3–6 merged on `phase7-integration`, phase switches as parameters, latest D-93; 2026-11-30)
 > **Last Updated:** 2026-11-30 (course week 11 of 16; version 1.0 of 2026-10-14 was written in week 6)
 > **Authors:** Dani (system design, goals), Claude (specification)
 > **Scope:** all code that runs on the NUCLEO-F446RE of the MR2006B vehicle, and the host-side tools the firmware depends on (course generator, unit tests)
@@ -212,6 +212,8 @@ The ULD folder sits inside `Core/Src`, so it is compiled without changing `.cpro
 | `FEAT_VL` | 0 / 1 | 0 = no VL53L1X; ground interlock and reflex disabled, AUTO refuses to start unless `msn_allow_nosensors` is set. |
 | `FEAT_BIN_PROTO` | 0 / 1 | 0 = text console only on both ports (current behaviour). |
 | `FEAT_CAPTURE` | 0 / 1 | RAM capture buffer (48 KB). |
+| `FEAT_FWD_ZONES` | 0 / 1 | 1 = F1/F2 cycle three 8×16 ROI zones (REQ-FWD-02, phase 6); 0 = one 16×16 ROI (D-73). |
+| — | — | Phases 5 and 6 and the binary radio are not build switches but parameters, all off by default: `lat_en` (675), `evd_en` (759), `com1_mode` (901) (D-93). |
 | `WHL_SPEED_EST` | `EST_DIFF` / `EST_MT` | Count difference (current) or sampled M/T method (§7.6.4). |
 | `COURSE` | `COURSE_RECT10` / `COURSE_JARDIN` | Which generated course table is linked. |
 
@@ -1525,7 +1527,7 @@ The protocol is the contract between the firmware and the ground station. Both t
 | Port | Default mode | Switch to binary | Switch to text |
 |---|---|---|---|
 | USART2 (USB) | `TEXT` | console command `BIN` | frame `MODE_TEXT`, or the ASCII line `#TEXT` followed by CR/LF |
-| USART1 (radio) | `TEXT` until phase 4, then `com1_mode` (default `BINARY`) | as above | as above |
+| USART1 (radio) | `com1_mode`: default `TEXT` until H11b has passed, then `BINARY` (D-93) | as above | as above |
 
 The binary receiver additionally scans the raw byte stream for the literal `#TEXT` + CR/LF, so an operator can always get the text console back (REQ-PRO-02).
 
@@ -1856,6 +1858,7 @@ All values are SI. Flag **L** = may change at any time (live), **S** = only whil
 | 672 | `lat_beta` | 0.131 | rad | 0.05–0.25 | S | D | half field of view of the S ROI (4×4 ≈ 15° → 7.5°) `[VERIFY]` UM2510 |
 | 673 | `lat_cls_en` | 1 | bool | 0/1 | L | D | publish the ground class of S1/S2 (capture and console only, REQ-LAT-07) |
 | 674 | `lat_gnd_mask` | 0.5 | m | 0–2 | L | D | S2 is not fed to `gnd` within this distance of a landmark window (D-90) `[MEASURE]` |
+| 675 | `lat_en` | 0 | bool | 0/1 | S | D | phase 5 on: L1 landmark updates (`msn_aid_landmarks`) and S2 masking near landmark windows (`lat_near_window`); 0 = phase-3 behaviour (D-93) |
 | 680 | `lm_x` | 0.0 | m | −0.3–0.3 | S | D | L1 position (D-70) `[MEASURE]`; added to `par_table.h` with `lat` (phase 5) |
 | 681 | `lm_y` | 0.0 | m | −0.3–0.3 | S | D | `[MEASURE]` |
 | 682 | `lm_h` | 0.20 | m | 0.05–0.5 | S | D | height of L1 above the path `[MEASURE]` |
@@ -1885,6 +1888,7 @@ All values are SI. Flag **L** = may change at any time (live), **S** = only whil
 | 756 | `evd_ay` | 0.3 | m/s² | 0.05–1 | L | D | |
 | 757 | `evd_wp_guard` | 1.5 | m | 0–5 | L | D | no evasion near waypoints |
 | 758 | `evd_back_m` | 0 | m | 0–2 | L | D | `AUTO_EVADE` backs off this far with `drv_move` before the lateral move; 0 = §7.21 as written (phase-6 finding 2, D entry open; the SIL evasion scenario sets 0.8) `[DECIDE]` |
+| 759 | `evd_en` | 0 | bool | 0/1 | S | D | phase 6 on: `AUTO_OBST_WAIT` plans and enters `AUTO_EVADE`; 0 = wait and resume as phase 3 (D-93) |
 | 800 | `msn_init_min_s` | 3.0 | s | 1–60 | L | D | |
 | 801 | `msn_init_max_s` | 30 | s | 5–300 | L | D | |
 | 802 | `msn_preturn_s` | 1.0 | s | 0–5 | L | D | ZUPT before turns |
@@ -1901,7 +1905,7 @@ All values are SI. Flag **L** = may change at any time (live), **S** = only whil
 | 813 | `msn_allow_bench_supply` | 0 | bool | 0/1 | S | D | development only |
 | 814 | `msn_wp_hold` | 10.5 | s | 10–30 | S | D | default hold (course may override) |
 | 900 | `com_vid` | 66 (0x42) | – | 1–254 | S | D | vehicle ID |
-| 901 | `com1_mode` | 1 | enum | 0 text / 1 binary | S | D | radio default from phase 4 |
+| 901 | `com1_mode` | 0 | enum | 0 text / 1 binary | S | D | radio mode at boot; 0 until H11b has passed (D-93), then 1 |
 | 902 | `tlm_period_ms` | 100 | ms | 50–1000 | L | D | |
 | 903 | `tlm_air_max_ms` | 55 | ms | 20–90 | L | D | budget for the optional frames (events), §8.3; stays 55 until H11 has verified 19200 Bd (D-34); at 9600 Bd no event fits |
 | 904 | `con_deadman_s` | 2.0 | s | 0.5–10 | L | D | |
@@ -2361,6 +2365,7 @@ Each decision has a short rationale. Each can be reversed; the column "To revers
 | D-90 | **Landmarks are the waste bins only; L1 horizontal and perpendicular to the right (team, 2026-11-29; closes OQ-12 (3), (4) partly).** (1) The only landmarks on the course are the waste bins on the right side of the path, faces about 2 m long, less than 0.5 m from the path line; they are `LM_FACE` with `side = −1`. `LM_POST` stays in the code (REQ-LAT-02) and has no entry on the course. (2) Landmark sensor is **L1**, mounted on top, **horizontal, looking perpendicular to the right** (body −y). `lm_yaw` (683) is retired (never reused); position `lm_x`, `lm_y` (680, 681, body frame, signed, `[MEASURE]`), height `lm_h` (682) below the bin top. §7.15 applies with the view vector `u_s = (0, −1)` from (`lm_x`, `lm_y`); `lat` reads L1 only, S2 is not a landmark sensor any more. REQ-LAT-04 reduces to `r_lat = r·cos φ` (tilt 0), REQ-LAT-05 to `lat_r_max` (no `D_far`), REQ-LAT-06 is unchanged; REQ-LAT-07 stays with S2 in `gnd`. (3) Each bin gives `LAT_HEADING` and `LAT_FACE_RANGE` (cross-track and heading, REQ-LAT-01); otherwise the vehicle runs on dead reckoning plus the S2 edge updates of D-85, which stay on. (4) **S2 masking:** within `lat_gnd_mask` (674, 0.5 m `[MEASURE]`) of a usable landmark window, S2 samples are not given to `gnd` (no class, no interlock, no edge event), because a bin face beside the vehicle reads `EDGE_UP` and would trip the interlock of D-84. (5) L1 distance mode and ROI stay `[DECIDE]` (OQ-12 (4)); the bins must lie within `lat_r_max` and be taller than `lm_h` plus the spot radius | the bins are long, near and solid, so one horizontal fit gives cross-track and heading, the two errors the SIL shows (D-86); a horizontal L1 needs no new geometry; the tilted S2 sees a face only within about 0.26 m and then as a ground step | L1 at 45° with a new face-fit geometry (OQ-12 (3)) |
 | D-91 | **First vehicle readings of the phase-3 sensors (bench 2026-11-29, on `6f69484`): per-unit range offset, measured `lat_h`, sunlight on S2.** (1) F1 and F2 are mounted identically; against a box at 20/30/40/50 cm F1 read −2/−1/+2/−13 mm, F2 −19/−18/−16/−24 mm, a constant F2 deficit of about 17 mm (the common −1 to −2 cm at 50 cm is taken as a reference error). A per-unit offset is added in `vl.c` to every reported range: 607 `vl_off_f1`, 608 `vl_off_f2` (0.017 m), 609 `vl_off_s2`; live parameters, the ULD offset register is not used (a software add needs no re-init). No L1 offset before phase 5 uses L1. (2) `lat_h` of S2 measured 86–87 mm: default 0.0865 m. At 15° the beam axis meets the path at 0.323 m (was 0.261 m), footprint 20.9–65.7 cm (was 16.9–53.2 cm), flat slant range 334 mm (was 270 mm); the §7.13.4 table stays as the 7 cm design case. The S2 placement of D-85 becomes `lat_y + D_obs` = 0.175 + 0.323 ≈ 0.50 m from the path line (was 0.436 m); still the team's decision before H12. (3) Indoors with sunlight S2 reports status 2 (signal fail, `sig` 176–848 kcps against ≈ 15 000 for F1/F2) almost continuously; shading the sensor from above with a hand gives valid ranges. F1/F2 sit inside the body and see no direct light. The cure is mechanical: hoods over S2 and L1 that clear ±15.5° around the beam axis, i.e. the emitter cone (≈ ±13.5°, independent of the ROI) plus 2°, stricter than θ ± β of REQ-VL-09, which covers only the 4×4 receiver field; a longer timing budget (600 `vl_tb_ms`) is the fallback. H9 outdoors at noon decides | F2 alone fails the ±2 cm bench check, the offset is a constant; the old `lat_h` classified flat floor as `DROP` | ULD `VL53L1X_SetOffset` at init (needs a re-init per change); offsets 0 |
 | D-92 | **EKF pose in the auto-print for the course drive (team, 2026-11-30).** `a` prints, after the status line, `POSE t <ms> x <mm> y <mm> th <deg>` (`con_print_pose`, from the same EKF snapshot as `EKF`) every 250 ms on every port that has auto-print on. With it a drive with `D`/`W` along the course, laptop on USB, gives a pose trace (encoders + gyro, no aiding in `BENCH`); `tools/track_plot.py` turns the log into a plot (matplotlib), a leg list and YAML `legs:` lines. Operator notes in the log are console lines starting with `#` (unknown command, never parsed as one). Procedure and field items in `docs/COURSE_SURVEY.md`; `tools/course_jardin.yaml` is the skeleton for the survey values | the phase-4 telemetry carries the pose, but is not commissioned and the radio loses characters outdoors; one console line over USB needs no new transport | a separate stream command; telemetry `TELEM_FAST` with `gs_log.py` once H11 has passed |
+| D-93 | **Phase switches as parameters on `phase7-integration` (team, 2026-11-30; deviation from the `CLAUDE.md` rule "behind its `FEAT_*` switch").** One flash image carries phases 3–6; the phases are switched on per parameter after their hardware gate instead of per build. All three are `S` parameters (stationary only) and 0 by default, so after boot the vehicle behaves as phase 3. (1) 759 `evd_en`: with 0 `AUTO_OBST_WAIT` neither plans nor enters `AUTO_EVADE` (waits, resumes when the reflex clears, as phase 3); a plan left from `evd_en` 1 is dropped, an evasion already under way only returns to the path. (2) 675 `lat_en`: `FEAT_LAT` is removed, `lat` is always compiled and fed; with 0 `msn_aid_landmarks` makes no update and `lat_near_window` is false (no S2 masking). `test/replay` sets it to 1. (3) 901 `com1_mode` default 0 (radio `TEXT`) until H11b has passed (§8.1 said `BINARY` from phase 4). Build switches stay `FEAT_IMU`, `FEAT_VL`, `FEAT_CAPTURE`, `FEAT_FWD_ZONES` (0). Tests: `t_msn` (`evade_off`), `t_lm_aid`, `t_lat_tilt`, `t_link`; the SIL runs rect10 and the box wait with all off (phase-3 numbers) and the evasion and landmark runs with their switch on | one tested image instead of one build per phase; switching a phase off on the field is a parameter, not a reflash; the binary radio is not commissioned (H11b) | `FEAT_LAT`/`FEAT_EVD` build switches, one image per phase |
 
 ---
 
@@ -2479,3 +2484,4 @@ If the calibration firmware is used (D-31, D-47), its results map as follows; wi
 | 1.32 | 2026-11-29 | Dani / Claude | D-89: capture sets 2 `NAV` and 3 `VL` (S2 class in nibble 0, signal/ambient in 1/8 kcps), `cap_nav.csv`/`cap_vl.csv` in `gs_log.py` |
 | 1.33 | 2026-11-29 | Dani / Claude | D-90: waste bins as the only landmarks, L1 horizontal perpendicular right, S2 masking near landmark windows; `lm_yaw` retired, `lat_gnd_mask` (674) new (`phase5-course`) |
 | 1.34 | 2026-11-30 | Dani / Claude | Merge of `phase3-sensors` (D-91, D-92), `phase5-course` (D-90) and `phase6-obstacles` into `phase7-integration`; no new decision. D-90 … D-92 numbered as on their branches. §10.4 rows 604–606, 638, 758 of phase 6 added (their D entries are still open) |
+| 1.35 | 2026-11-30 | Dani / Claude | D-93: phase switches as parameters (`evd_en` 759, `lat_en` 675, `com1_mode` default 0), `FEAT_LAT` removed, `FEAT_FWD_ZONES` in §3.4 |

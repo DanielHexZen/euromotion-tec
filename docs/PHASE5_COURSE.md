@@ -8,6 +8,8 @@ Content (§15): course survey → `course_jardin.yaml`, `lat` (face, post), land
 
 Branch `phase5-course` from `phase4-telemetry` (holds phases 2–4). Host-track packages 1–5 written and green (`make -C test`, incl. the SIL); nothing flashed, `lat` is wired into `app.c` behind `FEAT_LAT` (default 0, D-90; not flashed; vehicle track stays gated behind the phase-3 gates H9, H9b, H10). The backlash call is in `app.c` `ekf_step` (default 0 = unchanged, not compiled on the host).
 
+On `phase7-integration` `FEAT_LAT` is replaced by parameter 675 `lat_en` (default 0, D-93): `lat` is always compiled, the switch is set at standstill.
+
 | Item | Track | State |
 |---|---|---|
 | `lat` face fit `LM_FACE` (§7.15, REQ-LAT-01) | host | **done** `lat.c`, `t_lat` |
