@@ -1,5 +1,4 @@
 /* msn.h — modes and mission state machine (spec §7.21, REQ-MSN-01..06). Pure.
- * AUTO without evasion: AUTO_EVADE and the evd planning in AUTO_OBST_WAIT arrive with phase 6.
  * msn_step() does not call drv: it fills msn_out_t and the caller applies it, with msn_apply() for the drv
  * calls (one mapping for app and SIL); reset_pose and fault stay with the caller. */
 #ifndef MSN_H
@@ -7,6 +6,8 @@
 
 #include "drv.h"
 #include "ekf.h"
+#include "evd.h"
+#include "fwd.h"
 #include "gnd.h"
 #include "lat.h"
 #include "map.h"
@@ -20,7 +21,7 @@ typedef enum {
     MSN_AUTO_NONE,                 /* not in AUTO */
     MSN_AUTO_INIT, MSN_AUTO_SEG, MSN_AUTO_DRIVE, MSN_AUTO_FINAL, MSN_AUTO_PRETURN, MSN_AUTO_TURN,
     MSN_AUTO_HOLD, MSN_AUTO_PAUSE, MSN_AUTO_OBST_STOP, MSN_AUTO_OBST_WAIT, MSN_AUTO_RECOVER,
-    MSN_AUTO_STOPPED, MSN_AUTO_FINISHED, MSN_AUTO_N
+    MSN_AUTO_STOPPED, MSN_AUTO_FINISHED, MSN_AUTO_EVADE, MSN_AUTO_N
 } msn_state_t;
 
 /* first unmet AUTO start condition (REQ-MSN-02) */
@@ -45,6 +46,8 @@ typedef struct {
     drv_mode_t  drv_mode;          /* drv_status().mode                                         */
     float       v_whl[2];          /* measured wheel speeds, drv_status().v_mps                 */
     float       fwd_r_m, fwd_d_stop_m;   /* nearest filtered forward range (NAN unknown), d_stop */
+    fwd_pt_t    obst[FWD_PTS_MAX]; /* fwd_obstacles() (REQ-FWD-02), for evd_plan in AUTO_OBST_WAIT */
+    uint8_t     n_obst;
 } msn_in_t;
 
 typedef enum { MSN_EV_STATE = 1, MSN_EV_MODE, MSN_EV_WP_ARRIVED, MSN_EV_WP_DONE, MSN_EV_FINISHED,
@@ -85,9 +88,10 @@ typedef struct {
     const course_t *course;    /* map_course(); tests may point it elsewhere before msn_step    */
     bool        course_ok;
     uint16_t    seg;
-    uint8_t     rec_cnt, rec_ph;
+    uint8_t     rec_cnt, rec_ph, ev_ph;
     float       rec_dir;
     nav_t       nav;
+    evd_t       evd;           /* evasion (§7.20); reset at every segment change and AUTO start */
     nav_cmd_t   fin;
     uint32_t    t0, t_tmr, t_run0, t_prev_ms, still_t, last_ev, acc_prev, man_t;
     bool        have_t, still_on, tmr_on, turn_enc, degraded, man_valid, man_to, disable_pending, il_prev;

@@ -1810,6 +1810,9 @@ All values are SI. Flag **L** = may change at any time (live), **S** = only whil
 | 601 | `vl_imp_ms` | 20 | ms | 20–200 | S | D | inter-measurement `[VERIFY]` ≥ TB rule |
 | 602 | `vl_poll_ms` | 5 | ms | 2–20 | S | D | |
 | 603 | `vl_timeout` | 0.2 | s | 0.05–1 | L | D | stale |
+| 604 | `vl_zone_l` | 167 | SPAD | 0–255 | S | D | ULD centre SPAD of the left 8×16 ROI zone of F1/F2 (REQ-FWD-02, `FEAT_FWD_ZONES`); phase-6 proposal, D entry open (`PHASE6_OBSTACLES.md`) `[VERIFY]` |
+| 605 | `vl_zone_c` | 199 | SPAD | 0–255 | S | D | centre zone, idem `[VERIFY]` |
+| 606 | `vl_zone_r` | 231 | SPAD | 0–255 | S | D | right zone, idem `[VERIFY]` |
 | 607 | `vl_off_f1` | 0 | m | −0.05–0.05 | L | D | range offset of F1, added to every reported range (D-91) `[MEASURE]` |
 | 608 | `vl_off_f2` | 0.017 | m | −0.05–0.05 | L | D | range offset of F2 (D-91): bench 2026-11-29 read 16–19 mm short at 20–40 cm, F1 within 2 mm `[MEASURE]` |
 | 609 | `vl_off_s2` | 0 | m | −0.05–0.05 | L | D | range offset of S2 (D-91) `[MEASURE]` |
@@ -1834,6 +1837,7 @@ All values are SI. Flag **L** = may change at any time (live), **S** = only whil
 | 635 | `fwd_slow_range` | 1.0 | m | 0.3–2 | L | D | |
 | 636 | `fwd_v_slow` | 0.25 | m/s | 0.05–0.45 | L | D | |
 | 637 | `fwd_reflex_bench` | 0 | bool | 0/1 | L | D | reflex brakes forward moves in `BENCH` (D-83, H10) |
+| 638 | `fwd_zone_ang` | 0.118 | rad | 0.02–0.3 | S | D | bearing of the left/right ROI zone off the boresight (REQ-FWD-02); phase-6 proposal, D entry open `[VERIFY]` |
 | 650 | `lat_x` | 0.0 | m | −0.3–0.3 | S | D | `[MEASURE]` |
 | 651 | `lat_y` | 0.175 | m | 0–0.3 | S | D | `[MEASURE]` |
 | 652 | `lat_r_min` | 0.05 | m | 0.04–0.5 | L | D | |
@@ -1880,6 +1884,7 @@ All values are SI. Flag **L** = may change at any time (live), **S** = only whil
 | 755 | `evd_vy_back` | 0.08 | m/s | 0.02–0.3 | L | D | |
 | 756 | `evd_ay` | 0.3 | m/s² | 0.05–1 | L | D | |
 | 757 | `evd_wp_guard` | 1.5 | m | 0–5 | L | D | no evasion near waypoints |
+| 758 | `evd_back_m` | 0 | m | 0–2 | L | D | `AUTO_EVADE` backs off this far with `drv_move` before the lateral move; 0 = §7.21 as written (phase-6 finding 2, D entry open; the SIL evasion scenario sets 0.8) `[DECIDE]` |
 | 800 | `msn_init_min_s` | 3.0 | s | 1–60 | L | D | |
 | 801 | `msn_init_max_s` | 30 | s | 5–300 | L | D | |
 | 802 | `msn_preturn_s` | 1.0 | s | 0–5 | L | D | ZUPT before turns |
@@ -2473,4 +2478,4 @@ If the calibration firmware is used (D-31, D-47), its results map as follows; wi
 | 1.31 | 2026-11-29 | Dani / Claude | D-88: phase-3 fields in `TELEM_FAST`/`TELEM_SLOW` (`wp` 255 = none), names and mode/state lines in `gs_log.py` |
 | 1.32 | 2026-11-29 | Dani / Claude | D-89: capture sets 2 `NAV` and 3 `VL` (S2 class in nibble 0, signal/ambient in 1/8 kcps), `cap_nav.csv`/`cap_vl.csv` in `gs_log.py` |
 | 1.33 | 2026-11-29 | Dani / Claude | D-90: waste bins as the only landmarks, L1 horizontal perpendicular right, S2 masking near landmark windows; `lm_yaw` retired, `lat_gnd_mask` (674) new (`phase5-course`) |
-| 1.34 | 2026-11-30 | Dani / Claude | Merge of `phase3-sensors` (D-91, D-92), `phase5-course` (D-90) and `phase6-obstacles` into `phase7-integration`; no new decision. D-90 … D-92 numbered as on their branches |
+| 1.34 | 2026-11-30 | Dani / Claude | Merge of `phase3-sensors` (D-91, D-92), `phase5-course` (D-90) and `phase6-obstacles` into `phase7-integration`; no new decision. D-90 … D-92 numbered as on their branches. §10.4 rows 604–606, 638, 758 of phase 6 added (their D entries are still open) |

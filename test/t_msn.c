@@ -2,6 +2,7 @@
 
 #include "msn.h"
 #include "par.h"
+#include "proto.h"
 #include "test.h"
 
 #define DT_MS 20U
@@ -80,6 +81,7 @@ static void world(h_t *h)
     in->est.flags = EKF_STILL;
     switch (msn_state(&h->m)) {
     case MSN_AUTO_DRIVE:
+    case MSN_AUTO_EVADE:
         if (h->out.cmd == MC_VEL) {
             in->est.x[0] += h->out.v * cosf(in->est.x[2]) * dt;
             in->est.x[1] += h->out.v * sinf(in->est.x[2]) * dt;
@@ -876,6 +878,211 @@ static void manual_and_bench(void)
     CHECK(h.out.cmd == MC_BRAKE);
 }
 
+/* The DRIVE frame as app_cmd.c hands it to msn: payload -> v mm/s, w mrad/s -> m/s, rad/s (§8.4), 5 Hz heartbeat */
+static void drive_frame(void)
+{
+    h_t h;
+    h_init(&h);
+    msn_request(&h.m, MSN_REQ_MANUAL);
+    step(&h);
+    uint8_t p[5];
+    proto_drive_t d = { 300, -500, 0U }, r;
+    CHECK(proto_pack_drive(&d, p) == 5U && proto_unpack_drive(p, 5U, &r));
+    msn_manual(&h.m, (float)r.v * 1.0e-3f, (float)r.w * 1.0e-3f, h.in.t_ms);
+    step(&h);
+    CHECK(h.out.cmd == MC_VEL);
+    CHECK_NEAR(h.out.v, 0.3, 1e-6); CHECK_NEAR(h.out.w, -0.5, 1e-6);
+    for (int k = 0; k < 100; k++) {                              /* 2 s at 50 Hz, a DRIVE every 0.2 s: no timeout */
+        if (k % 10 == 0) { msn_manual(&h.m, 0.3f, -0.5f, h.in.t_ms); }
+        step(&h);
+        CHECK(h.out.cmd == MC_VEL);
+    }
+    CHECK(h.n_ev[MSN_EV_MAN_TIMEOUT] == 0U);
+    d = (proto_drive_t){ 900, 4000, 0U };                        /* clamped to 0.40 m/s and 1.5 rad/s */
+    CHECK(proto_pack_drive(&d, p) == 5U && proto_unpack_drive(p, 5U, &r));
+    msn_manual(&h.m, (float)r.v * 1.0e-3f, (float)r.w * 1.0e-3f, h.in.t_ms);
+    step(&h);
+    CHECK_NEAR(h.out.v, 0.4, 1e-6); CHECK_NEAR(h.out.w, 1.5, 1e-6);
+    steps(&h, 27);                                               /* heartbeat lost: more than 0.5 s -> stop, once */
+    CHECK(h.n_ev[MSN_EV_MAN_TIMEOUT] == 1U && cmd(&h, MC_STOP) && msn_mode(&h.m) == MSN_MANUAL);
+    msn_manual(&h.m, 0.2f, 0.0f, h.in.t_ms);                     /* the next DRIVE resumes */
+    step(&h);
+    CHECK(h.out.cmd == MC_VEL);
+    CHECK_NEAR(h.out.v, 0.2, 1e-6);
+}
+
+/* ---- phase 6: AUTO_OBST_WAIT plans, AUTO_EVADE passes the obstacle ---- */
+static seg_t g_seg[16];
+static course_t g_course;
+
+/* rect10 with a 1.0 m corridor on both sides: the 0.60 m of leg 1 leaves no room for any evasion (margins 0.375 m) */
+static void wide_course(h_t *h, uint8_t extra_flags)
+{
+    const course_t *c = map_course();
+    memcpy(g_seg, c->seg, c->n_seg * sizeof g_seg[0]);
+    g_seg[0].w_left = g_seg[0].w_right = 1.0f;
+    g_seg[0].flags |= extra_flags;
+    g_course = *c;
+    g_course.seg = g_seg;
+    h->m.course = &g_course;
+    h->m.course_ok = (map_validate(&g_course) == ST_OK);
+}
+
+/* World-fixed obstacle: a face at x = g_ox spanning y = g_ylo..g_yhi. Points within +-20 deg and 0.9 m of the
+ * body x axis are reported in the body frame (the sensors); the reflex is set while one is closer than 0.7 m
+ * from the axle (0.5 m from the sensors) and stays latched until none is (fwd clears after 0.5 s: ignored). */
+static float g_ox, g_ylo, g_yhi;
+
+static void owld(h_t *h)
+{
+    world(h);
+    const float c = cosf(h->in.est.x[2]), sn = sinf(h->in.est.x[2]);
+    uint8_t n = 0U;
+    bool near = false;
+    for (uint8_t i = 0U; i < 2U; i++) {
+        const float dx = g_ox - h->in.est.x[0], dy = ((i == 0U) ? g_ylo : g_yhi) - h->in.est.x[1];
+        const float bx = c * dx + sn * dy, by = -sn * dx + c * dy;
+        if (bx > 0.1f && bx < 0.9f && fabsf(atan2f(by, bx)) < 0.35f) {
+            h->in.obst[n++] = (fwd_pt_t){ atan2f(by, bx), hypotf(bx, by) };
+            if (bx < 0.7f) { near = true; }
+        }
+    }
+    h->in.n_obst = n;
+    h->in.reflex = near;
+}
+
+static void owld_steps(h_t *h, int n) { for (int i = 0; i < n; i++) { owld(h); step(h); } }
+
+/* drive 100 ticks, then the obstacle 0.6 m ahead of the axle trips the reflex; stopped in OBST_WAIT */
+static void to_wait(h_t *h, float y_lo, float y_hi, uint8_t extra_flags)
+{
+    h_init(h);
+    wide_course(h, extra_flags);
+    to_drive(h);
+    steps_w(h, 100);
+    h->in.v_limit = 0.25f;
+    h->in.gnd_r = GND_FAR;                                       /* S2 on the path; left stays UNKNOWN (D-70) */
+    g_ox = h->in.est.x[0] + 0.6f;
+    g_ylo = y_lo;
+    g_yhi = y_hi;
+    clr(h);
+    owld(h);
+    step(h);
+    CHECK(msn_state(&h->m) == MSN_AUTO_OBST_STOP);
+    h->in.est.flags = EKF_STILL;
+    owld_steps(h, 5);
+    CHECK(msn_state(&h->m) == MSN_AUTO_OBST_WAIT);
+}
+
+static void evade(void)
+{
+    h_t h;
+    to_wait(&h, 0.0f, 0.0f, 0U);
+
+    REQ("REQ-MSN-01, REQ-EVD-01: OBST_WAIT plans each tick, EVADE only after msn_obst_wait_s (3 s)");
+    owld_steps(&h, 120);                                            /* 2.4 s */
+    CHECK(msn_state(&h.m) == MSN_AUTO_OBST_WAIT && !seen(&h, MSN_AUTO_EVADE));
+    CHECK(h.m.evd.st == EVD_PLANNED && h.m.evd.y_cmd < -0.3f);   /* right only: left is UNKNOWN */
+    owld_steps(&h, 60);
+    CHECK(seen(&h, MSN_AUTO_EVADE));
+
+    REQ("REQ-MSN-01, REQ-EVD-02: EVADE drives at v <= fwd_v_slow with y_off from evd, returns to DRIVE when evd is inactive");
+    /* the reflex is set on entry and while the box is still in view; D-6xx proposal: EVADE ignores the latch */
+    float ymin = 0.0f, vmax = 0.0f;
+    bool in_ev = false, bad = false;
+    for (int i = 0; i < 1500 && !(in_ev && msn_state(&h.m) == MSN_AUTO_DRIVE); i++) {
+        owld(&h);
+        step(&h);
+        if (msn_state(&h.m) == MSN_AUTO_EVADE) {
+            in_ev = true;
+            ymin = fminf(ymin, h.out.y_off);
+            vmax = fmaxf(vmax, h.out.v);
+        }
+        bad = bad || seen(&h, MSN_AUTO_RECOVER);
+    }
+    CHECK(in_ev && msn_state(&h.m) == MSN_AUTO_DRIVE && !evd_active(&h.m.evd));
+    CHECK(ymin < -0.3f && vmax <= par()->fwd_v_slow + 1e-6f && !bad);
+    owld_steps(&h, 100);
+    CHECK_NEAR(h.out.y_off, 0.0, 0.02);
+
+    REQ("REQ-MSN-05, REQ-EVD-02: in EVADE a point inside the swept width closer than d_stop holds v at 0 (nav keeps turning), OBST_STOP after 60 deg");
+    to_wait(&h, 0.0f, 0.0f, 0U);
+    for (int i = 0; i < 400 && msn_state(&h.m) != MSN_AUTO_EVADE; i++) { owld_steps(&h, 1); }
+    owld_steps(&h, 30);
+    CHECK(msn_state(&h.m) == MSN_AUTO_EVADE && h.out.y_off < -0.02f && h.in.n_obst > 0U);
+    h.in.fwd_d_stop_m = 5.0f;                                    /* a point ahead is inside d_stop */
+    owld(&h);
+    step(&h);
+    CHECK(msn_state(&h.m) == MSN_AUTO_EVADE && h.out.cmd == MC_VEL && h.out.v == 0.0f);
+    h.in.est.x[2] = -1.2f;                                       /* turned by more than 60 deg and still blocked */
+    owld(&h);
+    h.in.fwd_d_stop_m = 5.0f;
+    h.in.n_obst = 1U;
+    h.in.obst[0] = (fwd_pt_t){ 0.0f, 0.5f };
+    step(&h);
+    CHECK(msn_state(&h.m) == MSN_AUTO_OBST_STOP && h.out.cmd == MC_BRAKE);
+    CHECK(evd_active(&h.m.evd) && h.m.evd.y_off < -0.02f);       /* not reset */
+    h.in.fwd_d_stop_m = 0.0f;
+    g_ox = 100.0f;                                               /* obstacle gone: reflex clear, DRIVE goes on, evd keeps stepping */
+    owld_steps(&h, 6);
+    CHECK(msn_state(&h.m) == MSN_AUTO_DRIVE);
+    owld_steps(&h, 1500);
+    CHECK(!evd_active(&h.m.evd) && !seen(&h, MSN_AUTO_RECOVER));
+
+    REQ("REQ-MSN-05: in EVADE the interlock goes to RECOVER");
+    to_wait(&h, 0.0f, 0.0f, 0U);
+    owld_steps(&h, 200);
+    CHECK(msn_state(&h.m) == MSN_AUTO_EVADE);
+    h.in.interlock = true;
+    owld(&h);
+    step(&h);
+    CHECK(msn_state(&h.m) == MSN_AUTO_RECOVER);
+
+    REQ("REQ-MSN-01, REQ-EVD-02, D-6xx proposal: with evd_back_m the vehicle backs off first, then evades");
+    to_wait(&h, 0.0f, 0.0f, 0U);
+    CHECK(par_set(758, 0.6f) == ST_OK);
+    for (int i = 0; i < 400 && msn_state(&h.m) != MSN_AUTO_EVADE; i++) { owld_steps(&h, 1); }
+    CHECK(msn_state(&h.m) == MSN_AUTO_EVADE);
+    CHECK(cmd(&h, MC_MOVE));                                     /* the back-off, issued in the entry tick */
+    owld_steps(&h, 20);
+    CHECK(msn_state(&h.m) == MSN_AUTO_EVADE && h.out.cmd == MC_NONE && h.m.evd.y_off == 0.0f);   /* waits for drv */
+    h.in.drv_ev = DRV_EV_DONE;
+    step(&h);
+    owld_steps(&h, 20);
+    CHECK(h.out.cmd == MC_VEL && h.m.evd.y_off < 0.0f);          /* the evasion starts */
+    CHECK(par_set(758, 0.0f) == ST_OK);
+
+    REQ("REQ-EVD-03: NO_EVADE segment, no obstacle point, or no free value: OBST_WAIT keeps waiting");
+    to_wait(&h, 0.0f, 0.0f, SEG_F_NO_EVADE);
+    owld_steps(&h, 600);
+    CHECK(msn_state(&h.m) == MSN_AUTO_OBST_WAIT && h.m.evd.st == EVD_GUARD && !seen(&h, MSN_AUTO_EVADE));
+    to_wait(&h, 0.0f, 0.0f, 0U);
+    for (int i = 0; i < 600; i++) {                              /* points across the whole corridor */
+        world(&h);
+        h.in.reflex = true;
+        h.in.obst[0] = (fwd_pt_t){ atan2f(-0.9f, 0.6f), hypotf(0.6f, 0.9f) };
+        h.in.obst[1] = (fwd_pt_t){ atan2f(0.9f, 0.6f), hypotf(0.6f, 0.9f) };
+        h.in.n_obst = 2U;
+        step(&h);
+    }
+    CHECK(msn_state(&h.m) == MSN_AUTO_OBST_WAIT && h.m.evd.st == EVD_BLOCKED && !seen(&h, MSN_AUTO_EVADE));
+    to_wait(&h, 0.0f, 0.0f, 0U);
+    for (int i = 0; i < 600; i++) { world(&h); h.in.reflex = true; h.in.n_obst = 0U; step(&h); }   /* reflex, no point */
+    CHECK(msn_state(&h.m) == MSN_AUTO_OBST_WAIT && h.m.evd.st == EVD_NONE);
+    h.in.reflex = false;
+    step(&h);
+    CHECK(msn_state(&h.m) == MSN_AUTO_DRIVE);
+
+    REQ("REQ-EVD-02, D-70: a left side that is UNKNOWN is never used; with the right at its edge there is no plan");
+    to_wait(&h, 0.1f, 0.1f, 0U);                                 /* left of the path: the free value right of it is -0.275 */
+    owld_steps(&h, 200);
+    CHECK(seen(&h, MSN_AUTO_EVADE) && h.m.evd.y_cmd < -0.2f);
+    to_wait(&h, 0.0f, 0.0f, 0U);
+    h.in.gnd_r = GND_NOMINAL;
+    owld_steps(&h, 300);
+    CHECK(msn_state(&h.m) == MSN_AUTO_OBST_WAIT && h.m.evd.st == EVD_BLOCKED);
+}
+
 void t_msn(void)
 {
     REQ("REQ-MSN-01: mode table (IDLE/BENCH/MANUAL/FAULT), STOP, fault reactions R2/R3, CLEAR");
@@ -910,4 +1117,8 @@ void t_msn(void)
     faults_in_auto();
     REQ("REQ-MSN-03, REQ-GND-02: MANUAL clamps, reflex, interlock, heartbeat; BENCH interlock parameter");
     manual_and_bench();
+    REQ("REQ-MSN-03, §8.4: DRIVE payload to msn_manual in m/s and rad/s, heartbeat keeps MANUAL, 0.5 s silence stops");
+    drive_frame();
+    REQ("REQ-MSN-01/05/06, REQ-EVD-01..04: OBST_WAIT -> EVADE -> DRIVE, safety precedence, guards, right-only");
+    evade();
 }

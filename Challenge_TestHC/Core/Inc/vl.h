@@ -18,6 +18,7 @@ typedef struct {
     float    ambient_kcps;
     uint32_t t_us;          /* t_meas, REQ-VL-03            */
     uint16_t seq;
+    uint8_t  zone;          /* F1/F2: FWD_Z_* of the ROI that produced it (0 = single ROI), REQ-FWD-02 */
 } vl_meas_t;
 
 const vl_meas_t *vl_get(uint8_t id);

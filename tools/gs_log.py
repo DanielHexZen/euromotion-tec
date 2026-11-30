@@ -4,7 +4,7 @@
 Reads the binary protocol of spec 8.2/8.4 from a serial port (USB VCP or HC-12 radio) or from a
 recorded binary file, decodes frames with the firmware's rules (COBS, CRC-16/CCITT-FALSE little-endian,
 vid filter, <= 101 raw bytes), writes one CSV per message type and prints frame-loss statistics from the
-`seq` gaps. It sends uplink commands (--cmd, --ping, --param-get) with the uplink rule of spec 8.3, prints
+`seq` gaps. It sends uplink commands (--cmd, --ping, --param-get, --drive) with the uplink rule of spec 8.3, prints
 every reply, event and HELLO as it arrives, and decodes capture records (CAP_DATA of sets 0 and 1) into
 cap_wheel.csv / cap_est.csv / cap_nav.csv / cap_vl.csv (H11b, PHASE4_TELEMETRY.md).
 
@@ -25,10 +25,13 @@ as the first byte after >= 30 ms of silence (frames inside a vehicle burst follo
 The frame must fit the 30 ms uplink airtime (28 bytes at 9600 Bd, 57 at 19200 Bd).
 
   gs_log.py --port /dev/tty.usbserial-X [--baud 19200] [--vid 66] [--out DIR] [--duration S]
-            [--bin] [--ping SEC] [--param-get ID ...] [--cmd CMD ...]
+            [--bin] [--ping SEC] [--param-get ID ...] [--cmd CMD ...] [--drive MM_S,MRAD_S]
   CMD, sent in order, one per vehicle period: PING, STOP, STOPALL (vid 0xFF), CLEAR, MODE=<0..3>,
   PGET=<id>, PSET=<id>:<value>, CAPTURE=<set>,<decim>,<0.1 s>, CAPGET=<from>,<count>, DRIVE=<mm/s>,<mrad/s>,
   MODETEXT, TEXT (the raw line "#TEXT"), WAIT=<s>.  --bin first sends the console line "BIN" (USB starts in TEXT).
+  --drive V,W repeats DRIVE(v mm/s, w mrad/s) as the MANUAL heartbeat every 0.2 s (REQ-MSN-03: the vehicle stops
+  0.5 s after the last one; H13: stop the logger or the radio and it must stop within 0.6 s). Needs MODE=2 first
+  (--cmd MODE=2); Ctrl-C ends the heartbeat. DRIVE=<v>,<w> in --cmd sends it once.
   gs_log.py --file capture.bin [--vid 66] [--out DIR]
   gs_log.py --selftest
 
@@ -89,7 +92,7 @@ CAP_SET = {
 
 MODES = ["IDLE", "BENCH", "MANUAL", "AUTO", "FAULT"]
 STATES = ["NONE", "AUTO_INIT", "AUTO_SEG", "AUTO_DRIVE", "AUTO_FINAL", "AUTO_PRETURN", "AUTO_TURN", "AUTO_HOLD",
-          "AUTO_PAUSE", "AUTO_OBST_STOP", "AUTO_OBST_WAIT", "AUTO_RECOVER", "AUTO_STOPPED", "AUTO_FINISHED"]
+          "AUTO_PAUSE", "AUTO_OBST_STOP", "AUTO_OBST_WAIT", "AUTO_RECOVER", "AUTO_STOPPED", "AUTO_FINISHED", "AUTO_EVADE"]
 REFUSE = ["OK", "COURSE", "FAULT", "BATTERY", "IMU", "SENSORS", "MOVING"]
 GND_SIDE = ["UNKNOWN", "FAR", "NOMINAL", "TOO_CLOSE"]
 FLAGS = ["REFLEX", "INTERLOCK", "STILL", "SLIP", "DEGRADED", "EVADE", "BAT_WARN", "FAULT", "IMU_OK", "VL_OK",
@@ -395,6 +398,28 @@ def parse_cmd(text, vid):
     return ("frame", vid, UPLINK[name], struct.pack(fmt, *vals) if fmt else b"")
 
 
+class Heartbeat:
+    """DRIVE(v, w) repeated every `period` s (spec 8.4, REQ-MSN-03: msn_man_timeout 0.5 s). The uplink rule still
+    decides the instant, so the real gap is at most period + one vehicle period (0.3 s)."""
+
+    def __init__(self, vid, v_mmps, w_mradps, period=0.2):
+        self.vid, self.period, self.last = vid, period, None
+        self.payload = struct.pack("<hhB", v_mmps, w_mradps, 0)
+
+    def due(self, now):
+        return self.last is None or now - self.last >= self.period
+
+
+def hb_tx(now, up, hb, seq, baud):
+    """The heartbeat frame if it is due and the uplink rule of 8.3 lets it go now, else None."""
+    fr = encode_frame(hb.vid, UPLINK["DRIVE"], seq, hb.payload)
+    if hb.due(now) and up.ready(now, len(fr) * 10.0 / baud):
+        hb.last = now
+        up.mark_sent()
+        return fr
+    return None
+
+
 def describe(name, fields, vals, last=None):
     """One line for the console: every frame except capture data and telemetry; TELEM_FAST only when mode
     or state changes (last: dict kept by the caller)."""
@@ -441,6 +466,7 @@ def run_serial(args):
     last = {}
     pending = [("frame", args.vid, T_PARAM_GET, struct.pack("<H", i)) for i in args.param_get]
     pending += [parse_cmd(c, args.vid) for c in args.cmd]
+    hb = Heartbeat(args.vid, *args.drive) if args.drive else None
     if args.bin:
         ser.write(b"BIN\r\n")
     tx_seq = 0
@@ -462,7 +488,11 @@ def run_serial(args):
             if next_ping is not None and now >= next_ping:
                 pending.append(("frame", args.vid, T_PING, b""))
                 next_ping = now + args.ping
-            if pending and now >= wait_until:
+            fr = hb_tx(now, up, hb, tx_seq, args.baud) if hb is not None else None
+            if fr is not None:
+                tx_seq = (tx_seq + 1) & 0xFF
+                ser.write(fr)
+            elif pending and now >= wait_until:
                 c = pending[0]
                 if c[0] == "wait":
                     pending.pop(0)
@@ -659,6 +689,26 @@ def selftest():
     up.on_frame()
     check(up.ready(0.110, air), "next period opens again")
     check(uplink_max_bytes(9600) == 28 and uplink_max_bytes(19200) == 57, "uplink size limit")
+
+    # MANUAL heartbeat (REQ-MSN-03, H13): vehicle bursts every 100 ms, the PC answers inside its window
+    hb, up, sent, seq = Heartbeat(0x42, 300, -500), Uplink(), [], 0
+    for k in range(100):                                              # 10 s
+        t0 = 0.1 * k
+        if not 30 <= k < 40:                                          # 1 s without vehicle frames: nothing may go
+            up.on_bytes(t0)
+            up.on_frame()
+        for j in range(1, 20):
+            fr = hb_tx(t0 + 0.005 * j, up, hb, seq, 19200)
+            if fr is not None:
+                sent.append((t0 + 0.005 * j, fr))
+                seq = (seq + 1) & 0xFF
+    check(not any(3.0 < t < 4.0 for t, _ in sent), "no heartbeat without a vehicle frame in the period")
+    gaps = [b[0] - a[0] for a, b in zip(sent, sent[1:]) if not (a[0] < 3.0 <= b[0] or 3.0 <= a[0] < 4.0)]
+    check(len(sent) >= 30 and max(gaps) <= 0.3 + 1e-9 and min(gaps) >= 0.2 - 1e-9, "heartbeat 0.2 s, at most 0.3 s apart (>= 2 Hz)")
+    dec = Decoder(0x42)
+    got = dec.feed(sent[0][1])
+    check(len(got) == 1 and got[0][1] == 0x23 and struct.unpack("<hhB", got[0][3]) == (300, -500, 0), "heartbeat is DRIVE(300, -500)")
+    check(len(sent[0][1]) <= uplink_max_bytes(9600), "DRIVE fits 9600 Bd")
     check(len(encode_frame(0x42, T_PING, 0)) == 7 and len(encode_frame(0x42, T_PARAM_GET, 0, b"\x87\x03")) == 9,
           "uplink frames fit")
 
@@ -734,6 +784,8 @@ def main():
     p.add_argument("--cmd", action="append", default=[], metavar="CMD",
                    help="uplink command, repeatable, sent in order (see the list above)")
     p.add_argument("--bin", action="store_true", help='send the console line "BIN" first (USB port starts in TEXT)')
+    p.add_argument("--drive", metavar="V,W", type=lambda t: tuple(int(x, 0) for x in t.split(",")),
+                   help="MANUAL heartbeat: DRIVE(V mm/s, W mrad/s) every 0.2 s until Ctrl-C (REQ-MSN-03)")
     args = p.parse_args()
     if args.selftest:
         return selftest()
@@ -747,6 +799,9 @@ def main():
         cmds = [parse_cmd(c, args.vid) for c in args.cmd]
     except (ValueError, struct.error) as e:
         print(e, file=sys.stderr)
+        return 1
+    if args.drive and (len(args.drive) != 2 or any(not -32768 <= x <= 32767 for x in args.drive)):
+        print("--drive needs V,W as 16-bit integers", file=sys.stderr)
         return 1
     if any(c[0] == "frame" and len(encode_frame(c[1], c[2], 0, c[3])) > uplink_max_bytes(args.baud) for c in cmds):
         print("uplink frame longer than the 30 ms limit at this baud rate", file=sys.stderr)

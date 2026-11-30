@@ -1,4 +1,4 @@
-/* msn.c — spec §7.21 (REQ-MSN-01..06, REQ-GND-02/04 reactions, REQ-FWD-01 staleness). */
+/* msn.c — spec §7.21 (REQ-MSN-01..06, REQ-GND-02/04 reactions, REQ-FWD-01 staleness, AUTO_EVADE with REQ-EVD-01..04). */
 #include "msn.h"
 
 #include <string.h>
@@ -65,6 +65,7 @@ static void next_seg(msn_t *m)
 {
     if ((uint16_t)(m->seg + 1U) < m->course->n_seg) { m->seg++; }
     m->rec_cnt = 0U;
+    evd_init(&m->evd);                               /* an evasion ends on its segment (evd_plan guard) */
 }
 
 static const seg_t *cur(const msn_t *m) { return &m->course->seg[m->seg]; }
@@ -85,9 +86,10 @@ static void with_ey_limit(const msn_t *m, const msn_in_t *raw, msn_in_t *in)
     if (sg->type != SEG_LINE && sg->type != SEG_ARC) { return; }
     map_frame_t f;
     map_seg_frame(sg, raw->est.x[0], raw->est.x[1], raw->est.x[2], &f);
-    if (!(fabsf(f.e_y) > par()->gnd_ey_max)) { return; }
+    const float ey = f.e_y - m->evd.y_off;           /* against the path as shifted by an evasion in progress */
+    if (!(fabsf(ey) > par()->gnd_ey_max)) { return; }
     in->interlock = true;
-    if (f.e_y > 0.0f) { in->gnd_l = GND_TOO_CLOSE; } else { in->gnd_r = GND_TOO_CLOSE; }
+    if (ey > 0.0f) { in->gnd_l = GND_TOO_CLOSE; } else { in->gnd_r = GND_TOO_CLOSE; }
 }
 
 /* REQ-MSN-05 after the fault reaction: interlock, then reflex. Returns the state to go to, or the
@@ -125,6 +127,10 @@ static void en_seg(msn_t *m, const msn_in_t *in, msn_out_t *o)
 {
     (void)o;
     nav_begin_segment(&m->nav, cur(m), &in->est, in->s_enc);
+    if (m->seg > 0U) {                               /* REQ-EVD-03: this segment starts at a waypoint */
+        const seg_type_t pt = m->course->seg[m->seg - 1U].type;
+        m->evd.wp_before = (pt == SEG_WAYPOINT || pt == SEG_TURN || pt == SEG_PAUSE);
+    }
 }
 
 static msn_state_t cy_seg(msn_t *m, const msn_in_t *in, msn_out_t *o)
@@ -142,16 +148,52 @@ static msn_state_t cy_seg(msn_t *m, const msn_in_t *in, msn_out_t *o)
     }
 }
 
-static msn_state_t cy_drive(msn_t *m, const msn_in_t *in, msn_out_t *o)
+/* AUTO_EVADE and the reflex. The spec table exits EVADE on "reflex", but EVADE is entered with the reflex still
+ * latched (OBST_WAIT needs it set, fwd clears it only after both sensors are free for 0.5 s) and the latch stays
+ * while the box is beside the sensors, so the literal rule ends the evasion in its first tick; and the vehicle
+ * stands only ~0.2 m in front of the box, so it cannot move forward before it has turned. Replacement
+ * (D-6xx proposal): in EVADE the latched reflex is ignored. While an obstacle point lies inside the swept width
+ * (|y| < veh_w/2) closer than the current d_stop, measured from the sensors, forward speed is held at 0 and
+ * nav keeps steering (it turns towards the offset path in place); if that has turned the vehicle by more than
+ * MSN_EVADE_PSI_MAX without clearing the point, stop (OBST_STOP). [DECIDE] MSN_EVADE_PSI_MAX. */
+#define MSN_EVADE_PSI_MAX 1.05f     /* rad (60 deg) */
+
+static bool front_blocked(const msn_in_t *in)
 {
     const par_t *p = par();
-    const msn_state_t sf = safety(m, in, true);
+    const float corner = hypotf(p->fwd_x, 0.5f * p->veh_w) - p->fwd_x;     /* a front corner swings this far ahead when turning */
+    for (uint8_t i = 0U; i < in->n_obst && i < FWD_PTS_MAX; i++) {
+        const float x = in->obst[i].range * cosf(in->obst[i].bearing) - p->fwd_x;
+        const float y = in->obst[i].range * sinf(in->obst[i].bearing);
+        if (x < in->fwd_d_stop_m + corner && fabsf(y) < 0.5f * p->veh_w + p->evd_margin) { return true; }
+    }
+    return false;
+}
+
+/* AUTO_DRIVE and AUTO_EVADE (§7.21.3): nav_follow with the lateral offset of the recovery bias and of evd.
+ * evd_step runs in both, so an evasion that a reflex interrupted still returns to the path in DRIVE. */
+static msn_state_t follow(msn_t *m, const msn_in_t *in, msn_out_t *o, bool evading)
+{
+    const par_t *p = par();
+    const msn_state_t sf = !evading ? safety(m, in, true) : (in->interlock ? MSN_AUTO_RECOVER : m->st);
     if (sf != m->st) { return sf; }
     if (m->bias != 0.0f && in->s_enc >= m->bias_end) { m->bias = 0.0f; }
+    map_frame_t f;
+    map_seg_frame(cur(m), in->est.x[0], in->est.x[1], in->est.x[2], &f);
+    const float y_ev = evd_step(&m->evd, &f, in->gnd_l, in->gnd_r, m->dt);
+    if (evading && evd_state(&m->evd) == EVD_BLOCKED) { return MSN_AUTO_OBST_STOP; }   /* edge froze y_off inside the band */
     float vl = in->v_limit;
     if (m->degraded) { vl = fminf(vl, p->msn_v_degraded); }
-    const nav_cmd_t c = nav_follow(&m->nav, &in->est, vl, m->bias, m->dt);
-    o->y_off = m->bias;
+    if (evading) {
+        vl = fminf(vl, p->fwd_v_slow);
+        if (front_blocked(in)) {
+            if (fabsf(f.e_psi) > MSN_EVADE_PSI_MAX) { return MSN_AUTO_OBST_STOP; }
+            vl = 0.0f;
+        }
+    }
+    const float y = m->bias + y_ev;
+    const nav_cmd_t c = nav_follow(&m->nav, &in->est, vl, y, m->dt);
+    o->y_off = y;
     switch (c.type) {
     case NAV_VEL:
         o->cmd = MC_VEL;
@@ -168,6 +210,38 @@ static msn_state_t cy_drive(msn_t *m, const msn_in_t *in, msn_out_t *o)
     case NAV_NONE:
     default:
         break;
+    }
+    if (evading && !evd_active(&m->evd)) { return MSN_AUTO_DRIVE; }
+    return m->st;
+}
+
+static msn_state_t cy_drive(msn_t *m, const msn_in_t *in, msn_out_t *o) { return follow(m, in, o, false); }
+
+/* Phase 0 (only with evd_back_m > 0, D-6xx proposal): the reflex stops the vehicle ~0.2 m in front of the obstacle,
+ * too close for the lateral profile of REQ-EVD-02 (0.15 m/s sideways at 0.25 m/s ahead needs ~0.8 m for 0.5 m), so
+ * it backs off first, like RECOVER. Phase 1: wait for the move. Phase 2: the evasion of the spec. */
+static void en_evade(msn_t *m, const msn_in_t *in, msn_out_t *o)
+{
+    (void)o;
+    nav_begin_segment(&m->nav, cur(m), &in->est, in->s_enc);     /* restart from rest, as DRIVE after a stop */
+    m->ev_ph = (par()->evd_back_m > 0.0f) ? 0U : 2U;
+}
+
+static msn_state_t cy_evade(msn_t *m, const msn_in_t *in, msn_out_t *o)
+{
+    if (m->ev_ph == 2U) { return follow(m, in, o, true); }
+    if (in->interlock) { return MSN_AUTO_RECOVER; }
+    const par_t *p = par();
+    if (m->ev_ph == 0U && still(in)) {
+        o->cmd = MC_MOVE;
+        o->D = -p->evd_back_m;
+        o->v = p->drv_v_nom;
+        o->t_acc = p->drv_t_acc;
+        o->t_dec = p->drv_t_dec;
+        m->ev_ph = 1U;
+    } else if (m->ev_ph == 1U && drv_done(in)) {
+        nav_begin_segment(&m->nav, cur(m), &in->est, in->s_enc);
+        m->ev_ph = 2U;
     }
     return m->st;
 }
@@ -296,11 +370,20 @@ static void en_obst_wait(msn_t *m, const msn_in_t *in, msn_out_t *o)
     m->last_ev = in->t_ms;
 }
 
-/* The 0.5 s clear time of the spec table is the one inside fwd (REQ-FWD-01), not added twice. Evasion
- * (phase 6): after msn_obst_wait_s with a free plan this goes to AUTO_EVADE; today it only waits. */
+/* The 0.5 s clear time of the spec table is the one inside fwd (REQ-FWD-01), not added twice. Each tick the
+ * evasion is planned (REQ-EVD-01); after msn_obst_wait_s with a free plan this goes to AUTO_EVADE.
+ * OPEN DECISION (PHASE6_OBSTACLES.md section 3, D-70): the left side is always GND_UNKNOWN, so the edge
+ * freeze of REQ-EVD-02 cannot work there. Smallest safe behaviour: evd treats a side that is not GND_FAR as
+ * "no evasion towards it" (evd_set_ground), which leaves right-only evasion. Not decided silently: a D entry
+ * has to choose between this, the EKF bound gnd_ey_max on the left, and a left sensor. */
 static msn_state_t cy_obst_wait(msn_t *m, const msn_in_t *in, msn_out_t *o)
 {
     if (!in->reflex) { return MSN_AUTO_SEG; }        /* re-plan the segment (DRIVE, or FINAL with the new distance) */
+    map_frame_t f;
+    map_seg_frame(cur(m), in->est.x[0], in->est.x[1], in->est.x[2], &f);
+    evd_set_ground(&m->evd, in->gnd_l, in->gnd_r);
+    const evd_state_t pl = evd_plan(&m->evd, in->obst, in->n_obst, &in->est, cur(m), &f);
+    if (pl == EVD_PLANNED && el_s(in->t_ms, m->t0) >= par()->msn_obst_wait_s) { return MSN_AUTO_EVADE; }
     if (el_s(in->t_ms, m->last_ev) >= MSN_OBST_EV_S) {
         m->last_ev = in->t_ms;
         emit(o, MSN_EV_OBST_WAIT, (int32_t)el_s(in->t_ms, m->t0), 0, 0.0f, 0.0f, 0.0f);
@@ -377,6 +460,7 @@ static const state_ops_t OPS[MSN_AUTO_N] = {
     [MSN_AUTO_RECOVER]   = { en_recover,   cy_recover },
     [MSN_AUTO_STOPPED]   = { en_stopped,   cy_stay },
     [MSN_AUTO_FINISHED]  = { en_finished,  cy_finished },
+    [MSN_AUTO_EVADE]     = { en_evade,     cy_evade },
 };
 
 static void goto_state(msn_t *m, msn_state_t nx, const msn_in_t *in, msn_out_t *o)
@@ -479,6 +563,7 @@ static void handle_req(msn_t *m, const msn_in_t *in, msn_out_t *o)
             m->seg = 0U;
             m->rec_cnt = 0U;
             m->bias = 0.0f;
+            evd_init(&m->evd);
             m->disable_pending = false;
             set_mode(m, MSN_AUTO, o);
             goto_state(m, MSN_AUTO_INIT, in, o);

@@ -41,6 +41,8 @@ void t_lm_aid(void);
 void t_backlash(void);
 void t_enc_est(void);
 void t_replay(void);
+void t_evd(void);
+void t_fwd_zones(void);
 
 int main(void)
 {
@@ -76,6 +78,8 @@ int main(void)
         { "t_backlash", t_backlash },
         { "t_enc_est", t_enc_est },
         { "t_replay", t_replay },
+        { "t_evd", t_evd },
+        { "t_fwd_zones", t_fwd_zones },
     };
     for (unsigned i = 0; i < sizeof T / sizeof T[0]; i++) {
         printf("%s\n", T[i].name);

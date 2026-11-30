@@ -38,6 +38,8 @@ extern const course_t course_rect10;
 #define TRUE_WP_MAX 0.20          /* D-86, m */
 #define MAX_SEG     16U
 #define MAX_LM      16U
+#define EVD_BACK_M   0.8f         /* evd_back_m of the evasion scenario, m ([DECIDE], default 0) */
+#define BOX_EVADE_HW 0.10         /* half width of the box of the evasion scenario, m */
 
 typedef struct {                 /* the world the filter does not know */
     double scale_err;             /* true m per count / modelled m per count - 1 */
@@ -52,6 +54,7 @@ typedef struct {                 /* the world the filter does not know */
 } world_t;
 
 typedef struct { bool on; double x0, x1, y0, y1; } box_t;
+enum { OBS_NONE, OBS_WAIT, OBS_EVADE };   /* box scenarios: removed after a 15 s wait / passed by evasion (phase 6) */
 
 typedef struct {
     int      id;
@@ -79,7 +82,9 @@ typedef struct {
     /* results */
     wp_res_t    wp[8];
     int         n_wp;
-    int         n_recover, n_obstacle, n_fault;
+    int         n_recover, n_obstacle, n_fault, n_evade, n_contact;
+    bool        zones, in_evade;
+    double      y_off_min, min_clr;
     bool        finished, was_auto;
     double      t_fin_s, max_ey, min_gap;
     uint32_t    n_edge_ev;
@@ -179,12 +184,13 @@ static vl_meas_t l1_sample(sil_t *s, uint32_t t_us)
                         .signal_kcps = 10.0f, .t_us = t_us };
 }
 
-/* Forward sensor at body (0.20, +-0.08) looking along +x: range to the box, or "nothing in range". */
-static vl_meas_t f_sample(sil_t *s, double side, uint32_t t_us)
+/* Forward sensor at body (0.20, +-0.08) looking along +x, rotated by `bearing` (the zone, REQ-FWD-02): range to
+ * the box along that ray, or "nothing in range". */
+static vl_meas_t f_sample(sil_t *s, double side, double bearing, uint32_t t_us)
 {
     const double ox = s->x + cos(s->th) * 0.20 - sin(s->th) * side * 0.08;
     const double oy = s->y + sin(s->th) * 0.20 + cos(s->th) * side * 0.08;
-    const double dx = cos(s->th), dy = sin(s->th);
+    const double dx = cos(s->th + bearing), dy = sin(s->th + bearing);
     double t_hit = 4.0;
     if (s->box.on) {
         double t0 = 0.0, t1 = 4.0;
@@ -225,6 +231,7 @@ static void log_events(sil_t *s, const msn_out_t *o)
                    (int)gnd_class(&s->gnd, VL_S2), (int)gnd_interlock(&s->gnd));
         }
         if (e->code == MSN_EV_OBSTACLE) { s->n_obstacle++; }
+        if (e->code == MSN_EV_STATE && e->b == (int32_t)MSN_AUTO_EVADE) { s->n_evade++; }
         if (e->code == MSN_EV_WP_ARRIVED && s->n_wp < 8) {
             const seg_t *p = wp_prev(s);
             const double wx = (double)p->g.line.x1, wy = (double)p->g.line.y1;
@@ -267,9 +274,17 @@ static void tick(sil_t *s)
         const vl_meas_t m_l1 = l1_sample(s, t_us);
         lat_on_meas(&s->lat, VL_L1, &m_l1, s_enc, 0.0f);
     }
-    const vl_meas_t m1 = f_sample(s, +1.0, t_us), m3 = f_sample(s, -1.0, t_us);
-    fwd_on_meas(&s->fwd, VL_F1, &m1, 0U);
-    fwd_on_meas(&s->fwd, VL_F2, &m3, 0U);
+    if (s->zones) {                                              /* one zone per tick, left, centre, right: every 60 ms */
+        const uint8_t z = (uint8_t)(FWD_Z_L + s->k % 3U);
+        const double b = (z == FWD_Z_L) ? (double)q->fwd_zone_ang : ((z == FWD_Z_C) ? 0.0 : -(double)q->fwd_zone_ang);
+        const vl_meas_t m1 = f_sample(s, +1.0, b, t_us), m3 = f_sample(s, -1.0, b, t_us);
+        fwd_on_meas(&s->fwd, VL_F1, &m1, z);
+        fwd_on_meas(&s->fwd, VL_F2, &m3, z);
+    } else {
+        const vl_meas_t m1 = f_sample(s, +1.0, 0.0, t_us), m3 = f_sample(s, -1.0, 0.0, t_us);
+        fwd_on_meas(&s->fwd, VL_F1, &m1, 0U);
+        fwd_on_meas(&s->fwd, VL_F2, &m3, 0U);
+    }
     const uint32_t ev0 = s->ekf.n_acc[EKF_U_EDGE] + s->ekf.n_rej[EKF_U_EDGE];
     (void)msn_aid_edges(&s->msn, &s->gnd, &s->ekf);
     s->n_edge_ev += s->ekf.n_acc[EKF_U_EDGE] + s->ekf.n_rej[EKF_U_EDGE] - ev0;
@@ -290,6 +305,8 @@ static void tick(sil_t *s)
     in.reflex = fwd_reflex(&s->fwd);
     in.fwd_stale = fwd_stale(&s->fwd);
     in.v_limit = fwd_v_limit(&s->fwd);
+    in.fwd_d_stop_m = s->fwd.d_stop;
+    in.n_obst = fwd_obstacles(&s->fwd, in.obst, FWD_PTS_MAX);
     in.drv_ev = s->ev_prev;
     in.u_bat_v = 12.0f;
     in.fault_reaction = R0;
@@ -300,6 +317,8 @@ static void tick(sil_t *s)
     if (o.fault != F_NONE) { s->n_fault++; printf("  FAULT code 0x%02X at %.1f s\n", (unsigned)o.fault, (double)s->k * DT_S); }
     log_events(s, &o);
     (void)msn_apply(&o, &s->drv);
+    s->in_evade = (msn_mode(&s->msn) == MSN_AUTO && msn_state(&s->msn) == MSN_AUTO_EVADE);
+    if (s->in_evade) { s->y_off_min = fmin(s->y_off_min, (double)o.y_off); }
     if (msn_mode(&s->msn) == MSN_AUTO) {
         s->was_auto = true;
         if (msn_state(&s->msn) == MSN_AUTO_DRIVE) {
@@ -324,6 +343,18 @@ static void tick(sil_t *s)
     s->dth_acc += dth;
     s->pl[0] = s->plant.w[0].x;
     s->pl[1] = s->plant.w[1].x;
+    if (s->box.on) {                                              /* contact: a point of the footprint (0.35 x 0.40 m) inside the box */
+        for (int i = 0; i <= 10; i++) {
+            for (int j = 0; j <= 10; j++) {
+                if (i % 10 != 0 && j % 10 != 0) { continue; }
+                const double bx = -0.20 + 0.40 * i / 10.0, by = -0.175 + 0.35 * j / 10.0;
+                const double px = s->x + cos(s->th) * bx - sin(s->th) * by, py = s->y + sin(s->th) * bx + cos(s->th) * by;
+                const double ddx = fmax(fmax(s->box.x0 - px, px - s->box.x1), 0.0), ddy = fmax(fmax(s->box.y0 - py, py - s->box.y1), 0.0);
+                s->min_clr = fmin(s->min_clr, hypot(ddx, ddy));
+                if (px > s->box.x0 && px < s->box.x1 && py > s->box.y0 && py < s->box.y1) { s->n_contact++; i = j = 11; }
+            }
+        }
+    }
     if (s->box.on) {                                              /* clearance of the front edge to the box face */
         const double gap = s->box.x0 - (s->x + 0.20);
         if (fabs(s->y - 0.5 * (s->box.y0 + s->box.y1)) < 0.5 * (s->box.y1 - s->box.y0) + 0.18) { s->min_gap = fmin(s->min_gap, gap); }
@@ -360,7 +391,7 @@ static void sil_init(sil_t *s, const world_t *w, uint32_t seed)
     par_set_stationary(true);
     s->w = *w;
     s->rng = seed;
-    s->min_gap = 1.0e9;
+    s->min_gap = s->min_clr = 1.0e9;
     drv_init(&s->drv);
     sim_init(&s->plant, 1.0, 1.0);
     s->plant.mpc *= 1.0 + w->scale_err;
@@ -385,13 +416,22 @@ static void sil_init(sil_t *s, const world_t *w, uint32_t seed)
     s->msn.course_ok = (map_validate(&s->course) == ST_OK);
 }
 
-/* Returns true if the run passes D-86. obstacle: box on leg 1, removed after the vehicle has waited 15 s. */
-static bool run(const char *name, const world_t *w, uint32_t seed, bool obstacle)
+/* Returns true if the run passes D-86. OBS_WAIT: box on leg 1 (0.6 m corridor, no room to evade, evd BLOCKED),
+ * removed after the vehicle has waited 15 s. OBS_EVADE (phase 6): leg 1 widened to 1.0 m, zones cycling, a box of
+ * half width box_hw that stays; it has to be passed by evasion without contact. */
+static bool run(const char *name, const world_t *w, uint32_t seed, int obs, double box_hw)
 {
     static sil_t storage;
     sil_t *s = &storage;
+    const bool obstacle = (obs != OBS_NONE);
     sil_init(s, w, seed);
-    if (obstacle) { s->box = (box_t){ .on = true, .x0 = 5.0, .x1 = 5.3, .y0 = -0.3, .y1 = 0.3 }; }
+    if (obs == OBS_WAIT) { s->box = (box_t){ .on = true, .x0 = 5.0, .x1 = 5.3, .y0 = -0.3, .y1 = 0.3 }; }
+    if (obs == OBS_EVADE) {
+        s->zones = true;
+        (void)par_set(758, EVD_BACK_M);
+        s->seg[0].w_left = s->seg[0].w_right = 1.0f;
+        s->box = (box_t){ .on = true, .x0 = 5.0, .x1 = 5.3, .y0 = -box_hw, .y1 = box_hw };
+    }
     printf("%s (seed %lu)\n", name, (unsigned long)seed);
     if (!s->msn.course_ok) { printf("  course invalid: %s\n", map_validate_why()); return false; }
     uint32_t t_wait0 = 0U;
@@ -399,7 +439,7 @@ static bool run(const char *name, const world_t *w, uint32_t seed, bool obstacle
     while (s->k < k_max) {
         if (s->k == 300U) { msn_request(&s->msn, MSN_REQ_AUTO); }
         tick(s);
-        if (obstacle && s->box.on && msn_state(&s->msn) == MSN_AUTO_OBST_WAIT) {
+        if (obs == OBS_WAIT && s->box.on && msn_state(&s->msn) == MSN_AUTO_OBST_WAIT) {
             if (t_wait0 == 0U) { t_wait0 = s->k; }
             if (s->k - t_wait0 >= 15U * 50U) { s->box.on = false; }
         }
@@ -425,10 +465,16 @@ static bool run(const char *name, const world_t *w, uint32_t seed, bool obstacle
                (unsigned long)eo.n_rej[EKF_U_HEADING], (unsigned long)eo.n_rej[EKF_U_FACE], (unsigned long)eo.n_rej[EKF_U_POINT]);
         ok = ok && eo.n_acc[EKF_U_HEADING] > 0U && eo.n_acc[EKF_U_FACE] > 0U;
     }
-    if (obstacle) {
+    if (obs == OBS_WAIT) {
         printf("  obstacle: %d stops, closest gap front edge to box face %.1f cm\n", s->n_obstacle, s->min_gap * 100.0);
-        ok = ok && s->n_obstacle >= 1 && s->min_gap > 0.05;
+        ok = ok && s->n_obstacle >= 1 && s->min_gap > 0.05 && s->n_evade == 0;
     }
+    if (obs == OBS_EVADE) {
+        printf("  obstacle: %d stops, %d evasions, y_off min %.2f m, footprint contacts %d, closest footprint to box %.1f cm\n",
+               s->n_obstacle, s->n_evade, s->y_off_min, s->n_contact, s->min_clr * 100.0);
+        ok = ok && s->n_evade >= 1 && s->y_off_min < -0.2 && s->n_contact == 0 && s->min_clr > 0.03;
+    }
+    (void)obstacle;
     printf("  %s: %s\n", name, ok ? "PASS" : "FAIL");
     return ok;
 }
@@ -441,12 +487,13 @@ int main(int argc, char **argv)
     printf("REQ-TST-02: SIL rect10 (D-86: finished, no interlock trip, true waypoint error < %.0f cm)\n",
            TRUE_WP_MAX * 100.0);
     const uint32_t seed = (argc > 1) ? (uint32_t)strtoul(argv[1], NULL, 10) : 12345U;     /* optional: other noise realisation */
-    bool ok = run("rect10", &w, seed, false);
-    ok = run("rect10 with a box on leg 1", &w, seed + 41976U, true) && ok;
+    bool ok = run("rect10", &w, seed, OBS_NONE, 0.0);
+    ok = run("rect10 with a box on leg 1", &w, seed + 41976U, OBS_WAIT, 0.0) && ok;
+    ok = run("rect10 with a box on leg 1 passed by evasion", &w, seed + 7U, OBS_EVADE, BOX_EVADE_HW) && ok;
     world_t wl = w;
     wl.landmarks = true;
     wl.lm_err = 0.005;
-    ok = run("rect10 with landmarks", &wl, seed, false) && ok;
+    ok = run("rect10 with landmarks", &wl, seed, OBS_NONE, 0.0) && ok;
     printf("SIL %s\n", ok ? "PASS" : "FAIL");
     return ok ? 0 : 1;
 }

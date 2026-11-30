@@ -98,6 +98,10 @@
     X(601, vl_imp_ms,        20.0f,     "ms",      20.0f,   200.0f, PAR_S) \
     X(602, vl_poll_ms,       5.0f,      "ms",      2.0f,    20.0f,  PAR_S) \
     X(603, vl_timeout,       0.2f,      "s",       0.05f,   1.0f,   PAR_L) \
+    /* phase 6 ROI zones of F1/F2 (D-6xx proposal): ULD centre SPAD of the 8 x 16 ROI, [VERIFY] on the vehicle */ \
+    X(604, vl_zone_l,        167.0f,    "SPAD",    0.0f,    255.0f, PAR_S) \
+    X(605, vl_zone_c,        199.0f,    "SPAD",    0.0f,    255.0f, PAR_S) \
+    X(606, vl_zone_r,        231.0f,    "SPAD",    0.0f,    255.0f, PAR_S) \
     X(607, vl_off_f1,        0.0f,      "m",       -0.05f,  0.05f,  PAR_L) \
     X(608, vl_off_f2,        0.017f,    "m",       -0.05f,  0.05f,  PAR_L) \
     X(609, vl_off_s2,        0.0f,      "m",       -0.05f,  0.05f,  PAR_L) \
@@ -110,12 +114,15 @@
     X(620, gnd_interlock_bench, 0.0f,   "bool",    0.0f,    1.0f,   PAR_L) \
     X(621, gnd_ey_max,       0.15f,     "m",       0.05f,   0.5f,   PAR_L) \
     X(622, gnd_edge_d,       0.0f,      "m",       0.0f,    0.6f,   PAR_L) \
+    X(630, fwd_x,            0.20f,     "m",       0.0f,    0.4f,   PAR_S) /* [MEASURE] */ \
+    X(631, fwd_y,            0.08f,     "m",       0.0f,    0.2f,   PAR_S) /* [MEASURE] */ \
     X(632, fwd_t_lat,        0.10f,     "s",       0.02f,   0.5f,   PAR_L) \
     X(633, fwd_a_brake,      0.5f,      "m/s2",    0.1f,    3.0f,   PAR_L) \
     X(634, fwd_margin,       0.15f,     "m",       0.05f,   0.5f,   PAR_L) \
     X(635, fwd_slow_range,   1.0f,      "m",       0.3f,    2.0f,   PAR_L) \
     X(636, fwd_v_slow,       0.25f,     "m/s",     0.05f,   0.45f,  PAR_L) \
     X(637, fwd_reflex_bench, 0.0f,      "bool",    0.0f,    1.0f,   PAR_L) \
+    X(638, fwd_zone_ang,     0.118f,    "rad",     0.02f,   0.3f,   PAR_S) /* zone bearing off the boresight, [VERIFY] D-6xx proposal */ \
     X(650, lat_x,            0.0f,      "m",       -0.3f,   0.3f,   PAR_S) \
     X(651, lat_y,            0.175f,    "m",       0.0f,    0.3f,   PAR_S) \
     X(652, lat_r_min,        0.05f,     "m",       0.04f,   0.5f,   PAR_L) \
@@ -126,6 +133,8 @@
     X(657, lat_rms_max,      0.03f,     "m",       0.005f,  0.1f,   PAR_L) \
     X(658, lat_notch_depth,  0.15f,     "m",       0.05f,   1.0f,   PAR_L) \
     X(659, lat_sig_face_min, 8.7e-4f,   "rad",     0.0f,    0.01f,  PAR_L) \
+    X(660, veh_w,            0.35f,     "m",       0.2f,    0.5f,   PAR_S) /* [MEASURE] */ \
+    X(661, veh_rear,         0.20f,     "m",       0.05f,   0.4f,   PAR_S) \
     X(670, lat_tilt,         0.262f,    "rad",     0.0f,    0.7f,   PAR_S) \
     X(671, lat_h,            0.0865f,    "m",       0.03f,   0.4f,   PAR_S) \
     X(672, lat_beta,         0.131f,    "rad",     0.05f,   0.25f,  PAR_S) \
@@ -133,7 +142,7 @@
     X(680, lm_x,             0.0f,      "m",       -0.3f,   0.3f,   PAR_S) \
     X(681, lm_y,             0.0f,      "m",       -0.3f,   0.3f,   PAR_S) \
     X(682, lm_h,             0.20f,     "m",       0.05f,   0.5f,   PAR_S) \
-    /* 10.5 guidance and mission (evd and the unread msn IDs join with phase 6) */ \
+    /* 10.5 guidance, evasion and mission */ \
     X(700, nav_wn,           1.5f,      "rad/s",   0.3f,    3.0f,   PAR_L) \
     X(701, nav_zeta,         0.7f,      "-",       0.3f,    1.5f,   PAR_L) \
     X(702, nav_v_min,        0.05f,     "m/s",     0.01f,   0.2f,   PAR_L) \
@@ -145,9 +154,19 @@
     X(708, nav_turn_ta,      0.4f,      "s",       0.1f,    2.0f,   PAR_L) \
     X(709, nav_turn_k,       2.0f,      "1/s",     0.0f,    10.0f,  PAR_L) \
     X(710, nav_turn_tol,     0.0035f,   "rad",     0.0005f, 0.05f,  PAR_L) \
+    X(750, evd_margin,       0.10f,     "m",       0.0f,    0.5f,   PAR_L) \
+    X(751, evd_obs_extra,    0.10f,     "m",       0.0f,    0.5f,   PAR_L) \
+    X(752, evd_edge_margin,  0.05f,     "m",       0.0f,    0.3f,   PAR_L) \
+    X(753, evd_obs_depth,    0.5f,      "m",       0.1f,    2.0f,   PAR_L) \
+    X(754, evd_vy_out,       0.15f,     "m/s",     0.02f,   0.3f,   PAR_L) \
+    X(755, evd_vy_back,      0.08f,     "m/s",     0.02f,   0.3f,   PAR_L) \
+    X(756, evd_ay,           0.3f,      "m/s2",    0.05f,   1.0f,   PAR_L) \
+    X(757, evd_wp_guard,     1.5f,      "m",       0.0f,    5.0f,   PAR_L) \
+    X(758, evd_back_m,       0.0f,      "m",       0.0f,    2.0f,   PAR_L) /* back-off before EVADE, [DECIDE] D-6xx proposal; 0 = spec as written */ \
     X(800, msn_init_min_s,   3.0f,      "s",       1.0f,    60.0f,  PAR_L) \
     X(801, msn_init_max_s,   30.0f,     "s",       5.0f,    300.0f, PAR_L) \
     X(802, msn_preturn_s,    1.0f,      "s",       0.0f,    5.0f,   PAR_L) \
+    X(803, msn_obst_wait_s,  3.0f,      "s",       0.0f,    60.0f,  PAR_L) \
     X(804, msn_rec_back_m,   0.10f,     "m",       0.02f,   0.5f,   PAR_L) \
     X(805, msn_rec_bias_m,   0.05f,     "m",       0.0f,    0.2f,   PAR_L) \
     X(806, msn_noref_dist,   30.0f,     "m",       5.0f,    200.0f, PAR_L) \
