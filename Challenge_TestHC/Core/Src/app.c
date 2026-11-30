@@ -493,6 +493,7 @@ static void app_tlm(void)
         if (con_autoprint((com_port_t)i) && sys_ms() - t_print[i] >= 250U) {
             t_print[i] = sys_ms();
             app_print_status((com_port_t)i);
+            con_print_pose((com_port_t)i, t_print[i]);
         }
     }
 }

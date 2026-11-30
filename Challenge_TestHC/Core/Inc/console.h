@@ -91,6 +91,8 @@ bool con_vl_snapshot(uint32_t i, con_vl_t *s);
 void con_err_state(com_port_t p, const char *mode);
 void con_err_range_par(com_port_t p, const par_desc_t *d);
 void con_print_status(com_port_t p, const con_status_t *s);
+/* Auto-print pose line from the EKF snapshot: "POSE t <ms> x <mm> y <mm> th <deg>" (D-92). */
+void con_print_pose(com_port_t p, uint32_t t_ms);
 void con_print_move(com_port_t p, float dist_m, float v_mps, float t_s);
 void con_print_done(com_port_t p, bool timeout, const float d_m[2], float sync_m, float t_s);
 void con_print_param(com_port_t p, const par_desc_t *d, float v);
