@@ -1,0 +1,23 @@
+# Jardín de las Carreras — course table input for tools/course_gen.py (spec §7.18.5, REQ-MAP-04).
+# SKELETON: every value marked TODO comes from the survey (docs/COURSE_SURVEY.md, F-1 … F-15).
+# Frame: origin at the chalk start cross, x along the start chalk line, y to the left, metres, degrees.
+# The leg list can be started from `tools/track_plot.py <drive log>` (YAML legs output), then
+# corrected with the tape survey, which is authoritative.
+name: jardin
+start: {x: 0.0, y: 0.0, theta_deg: 0.0}
+defaults: {v_max: 0.30, w_left: 0.60, w_right: 0.60,
+           bnd_left: none, bnd_right: none, ref_side: none}
+legs:                                   # executed in order
+  - line:     {to: [TODO, TODO]}        # leg 1: start → … (F-11, F-12)
+  - waypoint: {id: 1, hold_s: 10.5}
+  - turn:     {to_deg: TODO}
+  - line:     {to: [TODO, TODO]}
+  - waypoint: {id: 2, hold_s: 10.5}
+  - turn:     {to_deg: TODO}
+  - line:     {to: [TODO, TODO]}
+  - waypoint: {id: 3, hold_s: 10.5}
+  - turn:     {to_deg: TODO}
+  - line:     {to: [0.0, 0.0]}          # back to the start
+  - finish:   {}
+landmarks:                              # D-90: waste bins only, right side, faces (F-10)
+  - {type: face, leg: TODO, side: right, from: TODO, to: TODO, p: [TODO, TODO], dir_deg: TODO, sigma: 0.02}

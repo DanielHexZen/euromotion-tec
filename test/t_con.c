@@ -158,6 +158,9 @@ void t_con(void)
     CHECK(says("EKF x 1234.5 y -500.0 mm th 90.00 deg bg 0.000 deg/s s 1.0003 STILL"));
     CHECK(says("sigma x 2.0 y 0.0 mm"));
     CHECK(says("ZUPT acc 12 rej 0 nis 1.02") && says("point acc 0 rej 0 nis 0.00"));
+    clear_out();
+    con_print_pose(COM_USB, 123456U);
+    CHECK(says("POSE t 123456 x 1235 y -500 th 90.00"));                  /* D-92, autoprint */
 
     REQ("REQ-CON-04: unknown, range and syntax errors");
     c = line("IMUX");    CHECK(c.type == CMD_NONE && says("ERR unknown, ? for help"));

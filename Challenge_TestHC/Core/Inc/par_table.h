@@ -95,6 +95,9 @@
     X(601, vl_imp_ms,        20.0f,     "ms",      20.0f,   200.0f, PAR_S) \
     X(602, vl_poll_ms,       5.0f,      "ms",      2.0f,    20.0f,  PAR_S) \
     X(603, vl_timeout,       0.2f,      "s",       0.05f,   1.0f,   PAR_L) \
+    X(607, vl_off_f1,        0.0f,      "m",       -0.05f,  0.05f,  PAR_L) \
+    X(608, vl_off_f2,        0.017f,    "m",       -0.05f,  0.05f,  PAR_L) \
+    X(609, vl_off_s2,        0.0f,      "m",       -0.05f,  0.05f,  PAR_L) \
     X(614, gnd_d_drop,       0.03f,     "m",       0.01f,   0.1f,   PAR_L) \
     X(615, gnd_d_up,         0.02f,     "m",       0.01f,   0.1f,   PAR_L) \
     X(616, gnd_sd_grass,     0.008f,    "m",       0.001f,  0.05f,  PAR_L) \
@@ -113,7 +116,7 @@
     X(650, lat_x,            0.0f,      "m",       -0.3f,   0.3f,   PAR_S) \
     X(651, lat_y,            0.175f,    "m",       0.0f,    0.3f,   PAR_S) \
     X(670, lat_tilt,         0.262f,    "rad",     0.0f,    0.7f,   PAR_S) \
-    X(671, lat_h,            0.07f,     "m",       0.03f,   0.4f,   PAR_S) \
+    X(671, lat_h,            0.0865f,    "m",       0.03f,   0.4f,   PAR_S) \
     /* 10.5 guidance and mission (evd and the unread msn IDs join with phase 6) */ \
     X(700, nav_wn,           1.5f,      "rad/s",   0.3f,    3.0f,   PAR_L) \
     X(701, nav_zeta,         0.7f,      "-",       0.3f,    1.5f,   PAR_L) \

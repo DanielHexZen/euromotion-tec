@@ -408,6 +408,17 @@ bool con_poll(con_cmd_t *cmd)
 /* ---- replies in legacy units ---------------------------------------------------------- */
 static long mm(float m)  { return lroundf(m * 1000.0f); }
 
+void con_print_pose(com_port_t p, uint32_t t_ms)
+{
+    con_ekf_t s;
+    con_ekf_snapshot(&s);
+    char a[14], b[14], c[14];
+    f_(a, sizeof a, s.x_m * 1000.0f, 0);
+    f_(b, sizeof b, s.y_m * 1000.0f, 0);
+    f_(c, sizeof c, s.th_rad * RAD2DEG_F, 2);
+    con_printf(p, "POSE t %lu x %s y %s th %s\r\n", (unsigned long)t_ms, a, b, c);
+}
+
 void con_print_status(com_port_t p, const con_status_t *s)
 {
     char xl[16], xr[16];
