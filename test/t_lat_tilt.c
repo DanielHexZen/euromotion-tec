@@ -1,15 +1,16 @@
 /* t_lat_tilt — S2 tilt geometry of spec §7.13.4 against a ray cast (REQ-LAT-04..07, REQ-VL-08).
- * What exists today is the S2 ground classifier in gnd (REQ-LAT-07, h = r·sin(theta + roll), h0 = lat_h)
- * and the closed-form geometry; the rest belongs to `lat` (phase 5, no code yet): REQ-LAT-04
- * `lat_on_meas` r_lat conversion, REQ-LAT-05 reach clamp of lat_r_max, REQ-LAT-06 notch threshold
- * min(lat_notch_depth, 0.5 r_bg), and REQ-VL-08 `VL_CFG` tilt per sensor (vl.c has no tilt field). */
+ * The S2 ground classifier in gnd (REQ-LAT-07, h = r·sin(theta + roll), h0 = lat_h) and the closed-form
+ * geometry come first. With D-90 the landmark sensor is the horizontal L1: REQ-LAT-04 reduces to r_lat = r·cos(roll)
+ * (checked through lat_on_meas), and S2 is masked from gnd near a bin window (REQ-GND-02).
+ * REQ-VL-08 `VL_CFG` tilt per sensor is not covered (vl.c has no tilt field). */
 #include <math.h>
 
 #include "gnd.h"
 #include "par.h"
+#include "t_lat.h"
 #include "test.h"
 
-#define BETA_RAD 0.1309f          /* lat_beta 7.5 deg, spec 7.13.4 [VERIFY] UM2510; no parameter yet */
+#define BETA_RAD 0.1309f          /* lat_beta 7.5 deg of the 7.13.4 table; the parameter 672 holds 0.131 */
 
 /* Ray cast in double. Sensor at (0, 0, h0), S2 view (0, -cos th, -sin th) rotated about the body x axis
  * by the roll phi (positive lifts +y). Plane: ground at height zg, or wall (vertical) at y = -D. */
@@ -101,6 +102,45 @@ void t_lat_tilt(void)
             const double z_unc = h0 - (double)feed(&g, f.r, 0.0f, 6U);
             CHECK_NEAR(fabs(z_unc), (h0 / tan(th)) * fabs(phi) * 1.0, 0.25 * (h0 / tan(th)) * fabs(phi) + 1.0e-4);
         }
+    }
+
+    REQ("REQ-LAT-04, D-90: L1 horizontal beam, wall 30 cm to the right, roll -2/0/+2 deg: r = D / cos(roll), r_lat = D within 2 mm");
+    for (int b = 0; b < 3; b++) {
+        const double phi = ROLL_DEG[b] * M_PI / 180.0;
+        const lm_t face = { .type = LM_FACE, .side = -1, .s_from = 1.0f, .s_to = 3.1f, .px = 0.0f,
+                            .py = par()->lm_y - 0.30f, .tx = 1.0f, .ty = 0.0f, .sigma = 0.005f };
+        latrig_t r;
+        lat_out_t o;
+        rig_init(&r, &face, 1U);
+        for (int i = 0; i < 250; i++) { rig_raw(&r, 1.0f + 0.008f * (float)i, (float)(0.30 / cos(phi)), (float)phi, 0.0f, 0.0f, true); }
+        rig_step(&r, 3.4f, 0.30f, 0.0f);
+        CHECK(rig_drain(&r, LAT_FACE_RANGE, &o) == 1);
+        CHECK_NEAR(o.v[0], 0.30, 0.002);
+    }
+
+    REQ("REQ-GND-02, D-90: S2 is masked within lat_gnd_mask of a bin window; unmasked, the bin face trips the interlock");
+    for (int masked = 0; masked < 2; masked++) {
+        const lm_t bin = { .type = LM_FACE, .side = -1, .s_from = 1.0f, .s_to = 3.1f, .px = 0.0f,
+                           .py = par()->lm_y - 0.30f, .tx = 1.0f, .ty = 0.0f, .sigma = 0.005f };
+        latrig_t r;
+        gnd_t g;
+        rig_init(&r, &bin, 1U);
+        gnd_init(&g);
+        lat_bind_gnd(&r.l, &g);
+        const double th = (double)par()->lat_tilt;
+        const hit_t path = cast(h0, th, 0.0, false, 0.0);
+        const hit_t face = cast(h0, th, 0.0, true, 0.30 - (double)par()->lat_y);   /* bin face seen by S2 */
+        bool tripped = false;
+        for (float s = 0.0f; s < 5.0f; s += 0.006f) {
+            const lat_ctx_t c = { .s_seg_m = s, .drive = true };
+            lat_set_ctx(&r.l, &c);
+            const bool on_bin = s >= 0.8f && s <= 3.3f;                            /* physical extent: window +- 0.2 m */
+            const vl_meas_t m = { .range_m = (float)(on_bin ? face.r : path.r), .status = VL_ST_VALID,
+                                  .signal_kcps = 10.0f, .t_us = (uint32_t)(s * (1.0e6f / 0.3f)) };
+            if (!masked || !lat_near_window(&r.l, par()->lat_gnd_mask)) { gnd_on_meas(&g, VL_S2, &m, 0.0f, 0.0f); }
+            tripped = tripped || gnd_interlock(&g);
+        }
+        CHECK(tripped == (masked == 0));
     }
 
     (void)par_set(670U, 0.262f);

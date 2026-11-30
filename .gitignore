@@ -108,4 +108,6 @@ test/t_link
 test/t_all.dSYM/
 test/sim_vehicle
 test/sim_vehicle.dSYM/
+test/replay
+test/replay.dSYM/
 Challenge_TestHC/Core/Inc/build_info.h

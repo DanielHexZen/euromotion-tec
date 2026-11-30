@@ -8,7 +8,14 @@
  * Course: the geometry of course_rect10 with the reference boundary at the S2 placement lat_y + D_obs
  * instead of the D-15 value 0.20 m (D-85: at 0.20 m the boundary lies inside the sensor's blind zone).
  * Pass (D-86): course finished, no interlock trip and no fault at nominal tracking, every true waypoint
- * error < 20 cm. The 5 cm / 15 cm limits of §14.2 stay [VERIFY] (D-44); the errors are printed. */
+ * error < 20 cm. The 5 cm / 15 cm limits of §14.2 stay [VERIFY] (D-44); the errors are printed.
+ *
+ * Landmark run (phase 5, REQ-LAT-01, D-90): the course copy of that run carries a waste bin beside every leg
+ * (SIL assumptions: face 2 m long, 0.30 m right of the path line, true position 5 mm off the survey).
+ * L1 is a horizontal ray from (lm_x, lm_y) to body -y against the bin faces. S2 stays a ground ray, but a bin
+ * nearer than its ground hit is what it sees; its samples are withheld from gnd within lat_gnd_mask of a
+ * window (lat_near_window): the face reads EDGE_UP and would trip the interlock. course_rect10.c is not
+ * changed. */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -18,6 +25,7 @@
 #include "ekf.h"
 #include "fwd.h"
 #include "gnd.h"
+#include "lat.h"
 #include "map.h"
 #include "msn.h"
 #include "par.h"
@@ -29,6 +37,7 @@ extern const course_t course_rect10;
 #define DT_S        0.02
 #define TRUE_WP_MAX 0.20          /* D-86, m */
 #define MAX_SEG     16U
+#define MAX_LM      16U
 
 typedef struct {                 /* the world the filter does not know */
     double scale_err;             /* true m per count / modelled m per count - 1 */
@@ -38,6 +47,8 @@ typedef struct {                 /* the world the filter does not know */
     double bnd_err;               /* true boundary placement error, m */
     double s2_noise_path, s2_noise_grass, s2_hyst;   /* m of range, m of range, m of footprint position */
     double f_noise;               /* forward range noise, m */
+    bool   landmarks;             /* course copy with a bin per leg */
+    double lm_err;                /* true landmark position minus survey, m, perpendicular to the leg (outward) */
 } world_t;
 
 typedef struct { bool on; double x0, x1, y0, y1; } box_t;
@@ -57,6 +68,8 @@ typedef struct {
     world_t     w;
     box_t       box;
     seg_t       seg[MAX_SEG];
+    lm_t        lm[MAX_LM];
+    lat_t       lat;
     course_t    course;
     double      x, y, th, pl[2], dth_acc;           /* true pose of the axle centre, wheel travel, yaw since last tick */
     int32_t     c0[2];
@@ -70,6 +83,7 @@ typedef struct {
     bool        finished, was_auto;
     double      t_fin_s, max_ey, min_gap;
     uint32_t    n_edge_ev;
+    double      s_enc;
 } sil_t;
 
 static double uni(sil_t *s)
@@ -102,6 +116,34 @@ static double s2_depth(const sil_t *s, double fx, double fy)
     return best;
 }
 
+/* Horizontal distance along the unit ray o + d v to the nearest landmark (face: infinite line within its
+ * physical extent; post: circle), HUGE_VAL if none. True geometry = survey + lm_err outward. */
+static double lm_hit(const sil_t *s, double ox, double oy, double vx, double vy)
+{
+    double best = HUGE_VAL;
+    for (uint16_t i = 0U; i < s->course.n_seg; i++) {
+        const seg_t *sg = &s->course.seg[i];
+        for (uint16_t k = sg->lm_first; sg->type == SEG_LINE && k < sg->lm_first + sg->lm_count; k++) {
+            const lm_t *m = &s->course.lm[k];
+            const double nx = -(double)m->ty, ny = (double)m->tx;                 /* left normal of the leg */
+            const double px = (double)m->px - nx * s->w.lm_err, py = (double)m->py - ny * s->w.lm_err;   /* outward = right */
+            if (m->type == LM_FACE) {
+                const double den = vx * nx + vy * ny;
+                if (fabs(den) < 1e-6) { continue; }
+                const double d = ((px - ox) * nx + (py - oy) * ny) / den;
+                const double hx = ox + d * vx - px, hy = oy + d * vy - py, along = hx * (double)m->tx + hy * (double)m->ty;
+                const double lo = (double)m->s_from - 0.2, hi = (double)m->s_to + 0.2;
+                if (d > 0.0 && along >= lo && along <= hi && d < best) { best = d; }
+            } else {
+                const double cx = px - ox, cy = py - oy, b = cx * vx + cy * vy, c = cx * cx + cy * cy - (double)m->r_post * (double)m->r_post;
+                const double disc = b * b - c;
+                if (disc >= 0.0 && b > 0.0) { const double d = b - sqrt(disc); if (d > 0.0 && d < best) { best = d; } }
+            }
+        }
+    }
+    return best;
+}
+
 static vl_meas_t s2_sample(sil_t *s, uint32_t t_us)
 {
     const par_t *q = par();
@@ -112,8 +154,29 @@ static vl_meas_t s2_sample(sil_t *s, uint32_t t_us)
     if (!s->s2_grass && d > s->w.s2_hyst) { s->s2_grass = true; }
     else if (s->s2_grass && d < -s->w.s2_hyst) { s->s2_grass = false; }
     const double r_flat = h0 / sin(tilt);
+    if (s->w.landmarks) {                                   /* a landmark nearer than the ground hit is what S2 sees */
+        const double ox = s->x + cos(s->th) * (double)q->lat_x + sin(s->th) * (double)q->lat_y;
+        const double oy = s->y + sin(s->th) * (double)q->lat_x - cos(s->th) * (double)q->lat_y;
+        const double dh = lm_hit(s, ox, oy, sin(s->th), -cos(s->th));
+        if (dh < h0 / tan(tilt)) {
+            return (vl_meas_t){ .range_m = (float)(dh / cos(tilt) + s->w.s2_noise_path * gauss(s)), .status = VL_ST_VALID,
+                                .signal_kcps = 10.0f, .t_us = t_us };
+        }
+    }
     const double r = r_flat + (s->s2_grass ? s->w.s2_noise_grass : s->w.s2_noise_path) * gauss(s);
     return (vl_meas_t){ .range_m = (float)r, .status = VL_ST_VALID, .signal_kcps = 10.0f, .t_us = t_us };
+}
+
+/* L1: horizontal ray from (lm_x, lm_y) to body -y; no bin in reach = no valid result (landmark run only). */
+static vl_meas_t l1_sample(sil_t *s, uint32_t t_us)
+{
+    const par_t *q = par();
+    const double bx = (double)q->lm_x, by = (double)q->lm_y;
+    const double ox = s->x + cos(s->th) * bx - sin(s->th) * by, oy = s->y + sin(s->th) * bx + cos(s->th) * by;
+    const double dh = lm_hit(s, ox, oy, sin(s->th), -cos(s->th));
+    if (dh > (double)q->lat_r_max) { return (vl_meas_t){ .status = VL_ST_SIGNAL_FAIL, .t_us = t_us }; }
+    return (vl_meas_t){ .range_m = (float)(dh + s->w.s2_noise_path * gauss(s)), .status = VL_ST_VALID,
+                        .signal_kcps = 10.0f, .t_us = t_us };
 }
 
 /* Forward sensor at body (0.20, +-0.08) looking along +x: range to the box, or "nothing in range". */
@@ -180,6 +243,7 @@ static void tick(sil_t *s)
     const int32_t cnt[2] = { sim_counts(&s->plant, 0), sim_counts(&s->plant, 1) };
     const float sc[2] = { q->odo_scale_l, q->odo_scale_r };
     const drv_status_t before = drv_status(&s->drv);
+    const float s_enc = 0.5f * ((float)cnt[0] * q->odo_m_per_cnt * sc[0] + (float)cnt[1] * q->odo_m_per_cnt * sc[1]);
 
     /* 1. EKF: encoder differences and the gyro over the period (the yaw integral between the stamps) */
     if (s->primed) {
@@ -198,13 +262,18 @@ static void tick(sil_t *s)
 
     /* 2. sensors, edge updates, gnd, fwd */
     const vl_meas_t m2 = s2_sample(s, t_us);
-    gnd_on_meas(&s->gnd, VL_S2, &m2, 0.0f, 0.0f);
+    if (!lat_near_window(&s->lat, q->lat_gnd_mask)) { gnd_on_meas(&s->gnd, VL_S2, &m2, 0.0f, 0.0f); }
+    if (s->w.landmarks) {
+        const vl_meas_t m_l1 = l1_sample(s, t_us);
+        lat_on_meas(&s->lat, VL_L1, &m_l1, s_enc, 0.0f);
+    }
     const vl_meas_t m1 = f_sample(s, +1.0, t_us), m3 = f_sample(s, -1.0, t_us);
     fwd_on_meas(&s->fwd, VL_F1, &m1, 0U);
     fwd_on_meas(&s->fwd, VL_F2, &m3, 0U);
     const uint32_t ev0 = s->ekf.n_acc[EKF_U_EDGE] + s->ekf.n_rej[EKF_U_EDGE];
     (void)msn_aid_edges(&s->msn, &s->gnd, &s->ekf);
     s->n_edge_ev += s->ekf.n_acc[EKF_U_EDGE] + s->ekf.n_rej[EKF_U_EDGE] - ev0;
+    (void)msn_aid_landmarks(&s->msn, &s->lat, &s->ekf);
     gnd_step(&s->gnd, t_us);
     fwd_step(&s->fwd, 0.5f * (before.v_mps[0] + before.v_mps[1]), t_us);
 
@@ -214,7 +283,7 @@ static void tick(sil_t *s)
     in.t_ms = t_us / 1000U;
     ekf_get(&s->ekf, &in.est);
     in.sig_perp = msn_sig_perp(&s->msn, &in.est);
-    in.s_enc = 0.5f * ((float)cnt[0] * q->odo_m_per_cnt * sc[0] + (float)cnt[1] * q->odo_m_per_cnt * sc[1]);
+    in.s_enc = s_enc;
     in.gnd_l = gnd_side(&s->gnd, GND_LEFT);
     in.gnd_r = gnd_side(&s->gnd, GND_RIGHT);
     in.interlock = gnd_interlock(&s->gnd);
@@ -262,6 +331,28 @@ static void tick(sil_t *s)
     s->k++;
 }
 
+/* A waste bin on the right of every LINE of the course copy: face 4.0..6.0 m along the leg (window 4.2..5.8 m,
+ * inside the face with the position error as margin), 0.30 m from the path line (D-90). */
+static void add_landmarks(sil_t *s)
+{
+    const double y = 0.30;
+    uint16_t n = 0U;
+    for (uint16_t i = 0U; i < s->course.n_seg; i++) {
+        seg_t *sg = &s->seg[i];
+        if (sg->type != SEG_LINE) { continue; }
+        const double L = (double)map_seg_len(sg);
+        const double tx = ((double)sg->g.line.x1 - (double)sg->g.line.x0) / L, ty = ((double)sg->g.line.y1 - (double)sg->g.line.y0) / L;
+        const double nx = -ty, ny = tx, x0 = (double)sg->g.line.x0, y0 = (double)sg->g.line.y0;
+        sg->lm_first = n;
+        sg->lm_count = 1U;
+        s->lm[n++] = (lm_t){ .type = LM_FACE, .side = -1, .s_from = 4.2f, .s_to = 5.8f,
+                             .px = (float)(x0 - nx * y), .py = (float)(y0 - ny * y),
+                             .tx = (float)tx, .ty = (float)ty, .sigma = 0.005f };
+    }
+    s->course.lm = s->lm;
+    s->course.n_lm = n;
+}
+
 static void sil_init(sil_t *s, const world_t *w, uint32_t seed)
 {
     memset(s, 0, sizeof *s);
@@ -286,6 +377,9 @@ static void sil_init(sil_t *s, const world_t *w, uint32_t seed)
         if (s->seg[i].bnd_right != BND_NONE) { s->seg[i].w_right = -sy; }
     }
     s->course.seg = s->seg;
+    lat_init(&s->lat);
+    lat_bind_gnd(&s->lat, &s->gnd);
+    if (w->landmarks) { add_landmarks(s); }
     msn_init(&s->msn);
     s->msn.course = &s->course;
     s->msn.course_ok = (map_validate(&s->course) == ST_OK);
@@ -316,6 +410,7 @@ static bool run(const char *name, const world_t *w, uint32_t seed, bool obstacle
         printf("  WP%d  estimate error %5.1f cm   true error %5.1f cm\n", s->wp[i].id, s->wp[i].est_err * 100.0,
                s->wp[i].true_err * 100.0);
         ok = ok && s->wp[i].true_err < TRUE_WP_MAX;
+        if (w->landmarks) { ok = ok && s->wp[i].est_err < 0.05 && s->wp[i].true_err < 0.15; }   /* §14.2 limits [VERIFY] */
     }
     ok = ok && s->n_wp == 3;
     ekf_out_t eo;
@@ -324,6 +419,12 @@ static bool run(const char *name, const world_t *w, uint32_t seed, bool obstacle
            s->x, s->y, s->t_fin_s, s->max_ey * 100.0, s->n_recover, s->n_fault);
     printf("  edge updates: %lu accepted, %lu rejected (of %lu events)\n",
            (unsigned long)eo.n_acc[EKF_U_EDGE], (unsigned long)eo.n_rej[EKF_U_EDGE], (unsigned long)s->n_edge_ev);
+    if (w->landmarks) {
+        printf("  landmark updates: heading %lu, face %lu, point %lu accepted; %lu, %lu, %lu rejected\n",
+               (unsigned long)eo.n_acc[EKF_U_HEADING], (unsigned long)eo.n_acc[EKF_U_FACE], (unsigned long)eo.n_acc[EKF_U_POINT],
+               (unsigned long)eo.n_rej[EKF_U_HEADING], (unsigned long)eo.n_rej[EKF_U_FACE], (unsigned long)eo.n_rej[EKF_U_POINT]);
+        ok = ok && eo.n_acc[EKF_U_HEADING] > 0U && eo.n_acc[EKF_U_FACE] > 0U;
+    }
     if (obstacle) {
         printf("  obstacle: %d stops, closest gap front edge to box face %.1f cm\n", s->n_obstacle, s->min_gap * 100.0);
         ok = ok && s->n_obstacle >= 1 && s->min_gap > 0.05;
@@ -342,6 +443,10 @@ int main(int argc, char **argv)
     const uint32_t seed = (argc > 1) ? (uint32_t)strtoul(argv[1], NULL, 10) : 12345U;     /* optional: other noise realisation */
     bool ok = run("rect10", &w, seed, false);
     ok = run("rect10 with a box on leg 1", &w, seed + 41976U, true) && ok;
+    world_t wl = w;
+    wl.landmarks = true;
+    wl.lm_err = 0.005;
+    ok = run("rect10 with landmarks", &wl, seed, false) && ok;
     printf("SIL %s\n", ok ? "PASS" : "FAIL");
     return ok ? 0 : 1;
 }

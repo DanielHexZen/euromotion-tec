@@ -51,6 +51,9 @@
     X(201, odo_scale_l,      1.00084f,  "-",       0.95f,   1.05f,  PAR_S) \
     X(202, odo_scale_r,      0.99916f,  "-",       0.95f,   1.05f,  PAR_S) \
     X(203, odo_wheelbase,    0.21926f,  "m",       0.15f,   0.35f,  PAR_S) \
+    X(204, odo_backlash_l,   0.0f,      "counts",  0.0f,    200.0f, PAR_S) \
+    X(205, odo_backlash_r,   0.0f,      "counts",  0.0f,    200.0f, PAR_S) \
+    X(206, enc_mt_zero_s,    0.1f,      "s",       0.02f,   1.0f,   PAR_L) \
     X(300, bat_ratio,        5.7f,      "-",       4.0f,    8.0f,   PAR_S) \
     X(301, bat_tau,          0.2f,      "s",       0.05f,   5.0f,   PAR_L) \
     X(302, bat_warn_v,       10.5f,     "V",       9.5f,    12.0f,  PAR_L) \
@@ -115,8 +118,21 @@
     X(637, fwd_reflex_bench, 0.0f,      "bool",    0.0f,    1.0f,   PAR_L) \
     X(650, lat_x,            0.0f,      "m",       -0.3f,   0.3f,   PAR_S) \
     X(651, lat_y,            0.175f,    "m",       0.0f,    0.3f,   PAR_S) \
+    X(652, lat_r_min,        0.05f,     "m",       0.04f,   0.5f,   PAR_L) \
+    X(653, lat_r_max,        1.2f,      "m",       0.3f,    3.0f,   PAR_L) \
+    X(654, lat_n_min,        50.0f,     "-",       10.0f,   400.0f, PAR_L) \
+    X(655, lat_n_max,        400.0f,    "-",       50.0f,   1000.0f,PAR_S) \
+    X(656, lat_span_min,     1.0f,      "m",       0.3f,    5.0f,   PAR_L) \
+    X(657, lat_rms_max,      0.03f,     "m",       0.005f,  0.1f,   PAR_L) \
+    X(658, lat_notch_depth,  0.15f,     "m",       0.05f,   1.0f,   PAR_L) \
+    X(659, lat_sig_face_min, 8.7e-4f,   "rad",     0.0f,    0.01f,  PAR_L) \
     X(670, lat_tilt,         0.262f,    "rad",     0.0f,    0.7f,   PAR_S) \
     X(671, lat_h,            0.0865f,    "m",       0.03f,   0.4f,   PAR_S) \
+    X(672, lat_beta,         0.131f,    "rad",     0.05f,   0.25f,  PAR_S) \
+    X(674, lat_gnd_mask,     0.5f,      "m",       0.0f,    2.0f,   PAR_L) \
+    X(680, lm_x,             0.0f,      "m",       -0.3f,   0.3f,   PAR_S) \
+    X(681, lm_y,             0.0f,      "m",       -0.3f,   0.3f,   PAR_S) \
+    X(682, lm_h,             0.20f,     "m",       0.05f,   0.5f,   PAR_S) \
     /* 10.5 guidance and mission (evd and the unread msn IDs join with phase 6) */ \
     X(700, nav_wn,           1.5f,      "rad/s",   0.3f,    3.0f,   PAR_L) \
     X(701, nav_zeta,         0.7f,      "-",       0.3f,    1.5f,   PAR_L) \

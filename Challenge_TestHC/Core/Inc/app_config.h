@@ -14,6 +14,10 @@
 #define FEAT_VL 1            /* 1 = VL53L1X on I2C2 (phase 3, D-70): gnd, fwd, msn */
 #endif
 
+#ifndef FEAT_LAT
+#define FEAT_LAT 0           /* 1 = L1 bin faces into the EKF, S2 masked near bins (phase 5, D-90); needs FEAT_VL */
+#endif
+
 #ifndef FEAT_CAPTURE
 #define FEAT_CAPTURE 1      /* 1 = 48 KB capture buffer, CAPTURE / CAP_GET (phase 4, REQ-TLM-01); 0 = ACK ST_NODEV */
 #endif

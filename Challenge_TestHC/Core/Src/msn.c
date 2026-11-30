@@ -632,6 +632,43 @@ uint8_t msn_aid_edges(const msn_t *m, gnd_t *g, ekf_t *e)
     return n;
 }
 
+uint8_t msn_aid_landmarks(const msn_t *m, lat_t *l, ekf_t *e)
+{
+    const course_t *c = m->course;
+    const seg_t *sg = &c->seg[m->seg];
+    if (l->seg != sg) { lat_begin_segment(l, sg, c->lm, c->n_lm); }
+    lat_ctx_t cx = { .theta_rad = e->x[2], .y_off_m = m->bias,
+                     .drive = (m->mode == MSN_AUTO) && (m->st == MSN_AUTO_DRIVE || m->st == MSN_AUTO_FINAL) };
+    if (sg->type == SEG_LINE) {
+        map_frame_t f;
+        map_seg_frame(sg, e->x[0], e->x[1], e->x[2], &f);
+        cx.s_seg_m = f.s;
+    }
+    lat_set_ctx(l, &cx);
+    const par_t *q = par();
+    uint8_t n = 0U;
+    lat_out_t o;
+    while (lat_pop(l, &o)) {
+        const lm_t *lm = &c->lm[o.lm];
+        const float side = (float)lm->side;
+        ekf_back_t bk;
+        st_t st;
+        if (o.kind == LAT_HEADING) {
+            st = ekf_update_heading(e, o.v[0], o.var);
+        } else if (ekf_back_at(e, o.t_us, &bk) != ST_OK) {
+            continue;
+        } else if (o.kind == LAT_FACE_RANGE) {
+            const ekf_line_t ln = { .nx = side * lm->ty, .ny = -side * lm->tx,           /* into the path */
+                                    .d = side * (lm->ty * lm->px - lm->tx * lm->py) };
+            st = ekf_update_face_range(e, &ln, q->lm_x, q->lm_y, 0.0f, side, o.v[0], o.var, &bk);
+        } else {
+            st = ekf_update_point(e, lm->px, lm->py, o.v[0], o.v[1], o.var, &bk);
+        }
+        if (st == ST_OK) { n++; }
+    }
+    return n;
+}
+
 float msn_sig_perp(const msn_t *m, const ekf_out_t *est)
 {
     const seg_t *sg = cur(m);

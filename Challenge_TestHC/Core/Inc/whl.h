@@ -49,4 +49,27 @@ void whl_step(whl_t *w, const whl_in_t *in, whl_out_t *out);   /* pure, any cont
 /* dt outside [0.5, 2] x nominal -> nominal (REQ-WHL-05). */
 float whl_dt_guard(float dt_s, bool *glitch);
 
+/* ---- speed estimators (spec 7.6.4) ----------------------------------------------------------------- */
+/* EST_DIFF, REQ-ENC-05: v <- v + alpha (dx / dt - v) with dx the wheel travel over the control period. drv uses
+ * it for the wheel speed. */
+float whl_speed_diff(float v_prev, float dx_m, float dt_s, float alpha);
+
+/* EST_MT, REQ-ENC-05: history of the 1 kHz snapshots (count, TIM2 time) of one wheel. Not wired into drv:
+ * the control step has only the 50 Hz pair today; the 1 kHz ISR would call whl_mt_push(). */
+#define WHL_MT_N 32U                        /* >= the control period in snapshots */
+typedef struct {
+    int32_t  cnt[WHL_MT_N];
+    uint32_t t_us[WHL_MT_N];
+    uint8_t  head, n;                       /* next write slot, entries held */
+    uint32_t t_chg_us;                      /* snapshot time of the last count change */
+    int8_t   dir;                           /* sign of that change, 0 = none seen yet */
+} whl_mt_t;
+
+void  whl_mt_init(whl_mt_t *h);
+void  whl_mt_push(whl_mt_t *h, int32_t cnt, uint32_t t_us);
+/* Speed at the newest snapshot over the window (the control period): first-to-last count change inside it
+ * when there are two or more, else m_per_cnt / (time since the last change) with its sign (an upper
+ * bound that decays), 0 once that time exceeds enc_mt_zero_s. */
+float whl_mt_speed(const whl_mt_t *h, float m_per_cnt, float window_s);
+
 #endif

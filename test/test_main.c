@@ -36,6 +36,11 @@ void t_nav_turn(void);
 void t_msn(void);
 void t_lat_tilt(void);
 void t_edge_aid(void);
+void t_lat(void);
+void t_lm_aid(void);
+void t_backlash(void);
+void t_enc_est(void);
+void t_replay(void);
 
 int main(void)
 {
@@ -66,6 +71,11 @@ int main(void)
         { "t_msn", t_msn },
         { "t_lat_tilt", t_lat_tilt },
         { "t_edge_aid", t_edge_aid },
+        { "t_lat", t_lat },
+        { "t_lm_aid", t_lm_aid },
+        { "t_backlash", t_backlash },
+        { "t_enc_est", t_enc_est },
+        { "t_replay", t_replay },
     };
     for (unsigned i = 0; i < sizeof T / sizeof T[0]; i++) {
         printf("%s\n", T[i].name);
