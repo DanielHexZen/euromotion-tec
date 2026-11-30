@@ -301,10 +301,8 @@ void app_init(const app_hw_t *hw)
     ekf_init(&g_app.ekf);
 #if FEAT_VL
     gnd_init(&g_app.gnd);
-#if FEAT_LAT
     lat_init(&g_app.lat);
     lat_bind_gnd(&g_app.lat, &g_app.gnd);
-#endif
     fwd_init(&g_app.fwd);
     (void)vl_init(hw->i2c2);                       /* step 9: one line per sensor = wiring check */
     for (uint8_t i = 0U; i < VL_N; i++) { step(9, vl_name(i), vl_state(i), F_NONE); }
@@ -381,9 +379,7 @@ static void app_fast(void)
         if (m->seq == g_app.vl_seq[id]) { continue; }
         g_app.vl_seq[id] = m->seq;
         if (id == VL_S2) {                                   /* REQ-LAT-07 via gnd (D-70) */
-#if FEAT_LAT
-            if (!lat_near_window(&g_app.lat, par()->lat_gnd_mask))   /* a bin face reads EDGE_UP (D-90) */
-#endif
+            if (!lat_near_window(&g_app.lat, par()->lat_gnd_mask))   /* a bin face reads EDGE_UP (D-90); false with lat_en 0 */
             { gnd_on_meas(&g_app.gnd, VL_S2, m, att_roll(&g_app.att), att_pitch(&g_app.att)); }
             vl_s2_tools(m);
         } else if (id == VL_F1 || id == VL_F2) {             /* REQ-FWD-01 */
@@ -553,15 +549,13 @@ static void app_ctrl(void)
     ekf_step(&r);
 #if FEAT_VL
     (void)msn_aid_edges(&g_app.msn, &g_app.gnd, &g_app.ekf);       /* queued S2 edge events (D-85) */
-#if FEAT_LAT
     const vl_meas_t *l1 = vl_get(VL_L1);                           /* D-90: bin faces, after the edge updates (§5.3) */
     static uint16_t l1_seq;                                        /* own copy: S_FAST consumes vl_seq for capture */
     if (l1->seq != l1_seq) {
         l1_seq = l1->seq;
         lat_on_meas(&g_app.lat, VL_L1, l1, s_enc_of(&r), att_roll(&g_app.att));
     }
-    (void)msn_aid_landmarks(&g_app.msn, &g_app.lat, &g_app.ekf);
-#endif
+    (void)msn_aid_landmarks(&g_app.msn, &g_app.lat, &g_app.ekf);     /* no-op with lat_en 0 (D-93) */
     gnd_step(&g_app.gnd, r.t_us);
 #endif
     const drv_meas_t m = { .cnt = { r.cnt[0], r.cnt[1] }, .t_us = r.t_us, .u_bat_v = bat_v() };

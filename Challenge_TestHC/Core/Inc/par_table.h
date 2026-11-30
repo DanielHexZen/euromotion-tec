@@ -139,6 +139,7 @@
     X(671, lat_h,            0.0865f,    "m",       0.03f,   0.4f,   PAR_S) \
     X(672, lat_beta,         0.131f,    "rad",     0.05f,   0.25f,  PAR_S) \
     X(674, lat_gnd_mask,     0.5f,      "m",       0.0f,    2.0f,   PAR_L) \
+    X(675, lat_en,           0.0f,      "bool",    0.0f,    1.0f,   PAR_S) /* D-93: L1 landmarks and S2 masking (phase 5) */ \
     X(680, lm_x,             0.0f,      "m",       -0.3f,   0.3f,   PAR_S) \
     X(681, lm_y,             0.0f,      "m",       -0.3f,   0.3f,   PAR_S) \
     X(682, lm_h,             0.20f,     "m",       0.05f,   0.5f,   PAR_S) \
@@ -163,6 +164,7 @@
     X(756, evd_ay,           0.3f,      "m/s2",    0.05f,   1.0f,   PAR_L) \
     X(757, evd_wp_guard,     1.5f,      "m",       0.0f,    5.0f,   PAR_L) \
     X(758, evd_back_m,       0.0f,      "m",       0.0f,    2.0f,   PAR_L) /* back-off before EVADE, [DECIDE] D-6xx proposal; 0 = spec as written */ \
+    X(759, evd_en,           0.0f,      "bool",    0.0f,    1.0f,   PAR_S) /* D-93: AUTO_EVADE (phase 6); 0 = wait in OBST_WAIT as phase 3 */ \
     X(800, msn_init_min_s,   3.0f,      "s",       1.0f,    60.0f,  PAR_L) \
     X(801, msn_init_max_s,   30.0f,     "s",       5.0f,    300.0f, PAR_L) \
     X(802, msn_preturn_s,    1.0f,      "s",       0.0f,    5.0f,   PAR_L) \
@@ -180,7 +182,7 @@
     X(814, msn_wp_hold,      10.5f,     "s",       10.0f,   30.0f,  PAR_S) \
     /* 10.5 communication */ \
     X(900, com_vid,          66.0f,     "-",       1.0f,    254.0f, PAR_S) \
-    X(901, com1_mode,        1.0f,      "enum",    0.0f,    1.0f,   PAR_S) \
+    X(901, com1_mode,        0.0f,      "enum",    0.0f,    1.0f,   PAR_S) /* D-93: 0 text until H11b, then 1 binary */ \
     X(902, tlm_period_ms,    100.0f,    "ms",      50.0f,   1000.0f,PAR_L) \
     X(903, tlm_air_max_ms,   55.0f,     "ms",      20.0f,   90.0f,  PAR_L) \
     X(904, con_deadman_s,    2.0f,      "s",       0.5f,    10.0f,  PAR_L) \

@@ -379,11 +379,15 @@ static void en_obst_wait(msn_t *m, const msn_in_t *in, msn_out_t *o)
 static msn_state_t cy_obst_wait(msn_t *m, const msn_in_t *in, msn_out_t *o)
 {
     if (!in->reflex) { return MSN_AUTO_SEG; }        /* re-plan the segment (DRIVE, or FINAL with the new distance) */
-    map_frame_t f;
-    map_seg_frame(cur(m), in->est.x[0], in->est.x[1], in->est.x[2], &f);
-    evd_set_ground(&m->evd, in->gnd_l, in->gnd_r);
-    const evd_state_t pl = evd_plan(&m->evd, in->obst, in->n_obst, &in->est, cur(m), &f);
-    if (pl == EVD_PLANNED && el_s(in->t_ms, m->t0) >= par()->msn_obst_wait_s) { return MSN_AUTO_EVADE; }
+    if (par()->evd_en < 0.5f) {                      /* D-93: wait as phase 3; drop a plan left from evd_en 1 */
+        if (fabsf(m->evd.y_off) < 0.01f) { evd_init(&m->evd); } else { m->evd.y_cmd = 0.0f; }   /* started: back only */
+    } else {
+        map_frame_t f;
+        map_seg_frame(cur(m), in->est.x[0], in->est.x[1], in->est.x[2], &f);
+        evd_set_ground(&m->evd, in->gnd_l, in->gnd_r);
+        const evd_state_t pl = evd_plan(&m->evd, in->obst, in->n_obst, &in->est, cur(m), &f);
+        if (pl == EVD_PLANNED && el_s(in->t_ms, m->t0) >= par()->msn_obst_wait_s) { return MSN_AUTO_EVADE; }
+    }
     if (el_s(in->t_ms, m->last_ev) >= MSN_OBST_EV_S) {
         m->last_ev = in->t_ms;
         emit(o, MSN_EV_OBST_WAIT, (int32_t)el_s(in->t_ms, m->t0), 0, 0.0f, 0.0f, 0.0f);
@@ -719,6 +723,7 @@ uint8_t msn_aid_edges(const msn_t *m, gnd_t *g, ekf_t *e)
 
 uint8_t msn_aid_landmarks(const msn_t *m, lat_t *l, ekf_t *e)
 {
+    if (par()->lat_en < 0.5f) { return 0U; }         /* D-93: no landmark updates; lat gets no segment, so no S2 mask */
     const course_t *c = m->course;
     const seg_t *sg = &c->seg[m->seg];
     if (l->seg != sg) { lat_begin_segment(l, sg, c->lm, c->n_lm); }

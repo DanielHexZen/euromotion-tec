@@ -14,10 +14,6 @@
 #define FEAT_VL 1            /* 1 = VL53L1X on I2C2 (phase 3, D-70): gnd, fwd, msn */
 #endif
 
-#ifndef FEAT_LAT
-#define FEAT_LAT 0           /* 1 = L1 bin faces into the EKF, S2 masked near bins (phase 5, D-90); needs FEAT_VL */
-#endif
-
 #ifndef FEAT_FWD_ZONES
 #define FEAT_FWD_ZONES 0     /* 1 = F1/F2 cycle three ROI zones 8 x 16 (phase 6, REQ-FWD-02); 0 = one 16 x 16 ROI (D-73). Needs H-check of the
                               * ROI write at run time and of the zone lag, vl.c */

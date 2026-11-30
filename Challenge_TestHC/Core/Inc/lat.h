@@ -75,5 +75,5 @@ uint8_t lat_ground_class(const lat_t *l, uint8_t id);
  * near S2 is not ground: the caller passes lat_gnd_mask and does not feed S2 to gnd then, or the face reads
  * EDGE_UP and trips the interlock (D-84, D-90). margin_m covers the position error and the physical extent
  * beyond the window. */
-bool lat_near_window(const lat_t *l, float margin_m);
+bool lat_near_window(const lat_t *l, float margin_m);   /* false with lat_en 0 (D-93) */
 #endif

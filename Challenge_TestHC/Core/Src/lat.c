@@ -37,6 +37,7 @@ uint8_t lat_ground_class(const lat_t *l, uint8_t id)
 
 bool lat_near_window(const lat_t *l, float margin_m)
 {
+    if (par()->lat_en < 0.5f) { return false; }       /* D-93: no S2 masking (also with windows left from lat_en 1) */
     for (uint8_t k = 0U; k < l->n; k++) {
         const lm_t *m = &l->lm[l->e[k].idx];
         if (l->e[k].usable && l->ctx.s_seg_m >= m->s_from - margin_m && l->ctx.s_seg_m <= m->s_to + margin_m) { return true; }

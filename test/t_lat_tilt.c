@@ -118,7 +118,8 @@ void t_lat_tilt(void)
         CHECK_NEAR(o.v[0], 0.30, 0.002);
     }
 
-    REQ("REQ-GND-02, D-90: S2 is masked within lat_gnd_mask of a bin window; unmasked, the bin face trips the interlock");
+    REQ("REQ-GND-02, D-90, D-93: with lat_en 1 S2 is masked within lat_gnd_mask of a bin window; unmasked, the bin face trips the interlock");
+    CHECK(par_set(675U, 1.0f) == ST_OK);
     for (int masked = 0; masked < 2; masked++) {
         const lm_t bin = { .type = LM_FACE, .side = -1, .s_from = 1.0f, .s_to = 3.1f, .px = 0.0f,
                            .py = par()->lm_y - 0.30f, .tx = 1.0f, .ty = 0.0f, .sigma = 0.005f };
@@ -141,6 +142,13 @@ void t_lat_tilt(void)
             tripped = tripped || gnd_interlock(&g);
         }
         CHECK(tripped == (masked == 0));
+        if (masked) {                                                          /* D-93: lat_en 0 never masks */
+            const lat_ctx_t c = { .s_seg_m = 2.0f, .drive = true };
+            lat_set_ctx(&r.l, &c);
+            CHECK(lat_near_window(&r.l, par()->lat_gnd_mask));
+            CHECK(par_set(675U, 0.0f) == ST_OK);
+            CHECK(!lat_near_window(&r.l, par()->lat_gnd_mask));
+        }
     }
 
     (void)par_set(670U, 0.262f);

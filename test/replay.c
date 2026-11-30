@@ -104,6 +104,8 @@ int main(int argc, char **argv)
     FILE *f = fopen(argv[1], "r");
     if (f == NULL) { perror(argv[1]); return 2; }
     (void)par_init();
+    par_set_stationary(true);
+    (void)par_set(675U, 1.0f);                     /* lat_en (D-93): replay evaluates the landmarks whatever the vehicle had */
     replay_res_t r;
     const int n = replay_run(f, map_course(), &r);
     (void)fclose(f);

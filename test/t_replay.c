@@ -42,6 +42,7 @@ void t_replay(void)
 {
     (void)par_init();
     par_set_stationary(true);
+    CHECK(par_set(675U, 1.0f) == ST_OK);                                 /* lat_en (D-93) */
     replay_res_t a, b;
 
     REQ("REQ-TST-03: replay of a synthetic log through ekf, gnd and lat; landmarks pull the heading in");

@@ -954,9 +954,12 @@ static void owld(h_t *h)
 static void owld_steps(h_t *h, int n) { for (int i = 0; i < n; i++) { owld(h); step(h); } }
 
 /* drive 100 ticks, then the obstacle 0.6 m ahead of the axle trips the reflex; stopped in OBST_WAIT */
+static float g_evd_en = 1.0f;                                    /* 759 evd_en for to_wait (D-93, default 0) */
+
 static void to_wait(h_t *h, float y_lo, float y_hi, uint8_t extra_flags)
 {
     h_init(h);
+    CHECK(par_set(759, g_evd_en) == ST_OK);
     wide_course(h, extra_flags);
     to_drive(h);
     steps_w(h, 100);
@@ -972,6 +975,32 @@ static void to_wait(h_t *h, float y_lo, float y_hi, uint8_t extra_flags)
     h->in.est.flags = EKF_STILL;
     owld_steps(h, 5);
     CHECK(msn_state(&h->m) == MSN_AUTO_OBST_WAIT);
+}
+
+/* D-93: evd_en 0 (the default) waits in OBST_WAIT as phase 3 and resumes when the reflex clears, no offset */
+static void evade_off(void)
+{
+    h_t h;
+    g_evd_en = 0.0f;
+    to_wait(&h, 0.0f, 0.0f, 0U);
+    CHECK(par()->evd_en == 0.0f);
+    owld_steps(&h, 300);                                            /* 6 s, twice msn_obst_wait_s */
+    CHECK(msn_state(&h.m) == MSN_AUTO_OBST_WAIT && !seen(&h, MSN_AUTO_EVADE));
+    CHECK(h.m.evd.st == EVD_NONE && !evd_active(&h.m.evd));
+    g_ox = h.in.est.x[0] + 5.0f;                                    /* obstacle gone: reflex clears */
+    bool off = true;
+    for (int i = 0; i < 100; i++) { owld_steps(&h, 1); off = off && h.out.y_off == 0.0f && !evd_active(&h.m.evd); }
+    CHECK(msn_state(&h.m) == MSN_AUTO_DRIVE && off && !seen(&h, MSN_AUTO_EVADE));
+
+    g_evd_en = 1.0f;                                                /* a plan made with evd_en 1, switched off while waiting */
+    to_wait(&h, 0.0f, 0.0f, 0U);
+    owld_steps(&h, 60);
+    CHECK(h.m.evd.st == EVD_PLANNED);
+    CHECK(par_set(759, 0.0f) == ST_OK);
+    owld_steps(&h, 1);
+    CHECK(h.m.evd.st == EVD_NONE && !evd_active(&h.m.evd));
+    owld_steps(&h, 300);
+    CHECK(msn_state(&h.m) == MSN_AUTO_OBST_WAIT && !seen(&h, MSN_AUTO_EVADE));
 }
 
 static void evade(void)
@@ -1119,6 +1148,8 @@ void t_msn(void)
     manual_and_bench();
     REQ("REQ-MSN-03, §8.4: DRIVE payload to msn_manual in m/s and rad/s, heartbeat keeps MANUAL, 0.5 s silence stops");
     drive_frame();
-    REQ("REQ-MSN-01/05/06, REQ-EVD-01..04: OBST_WAIT -> EVADE -> DRIVE, safety precedence, guards, right-only");
+    REQ("REQ-MSN-05, REQ-EVD-01, D-93: evd_en 0 (default) never enters EVADE, waits and resumes as phase 3");
+    evade_off();
+    REQ("REQ-MSN-01/05/06, REQ-EVD-01..04: OBST_WAIT -> EVADE -> DRIVE, safety precedence, guards, right-only (evd_en 1)");
     evade();
 }

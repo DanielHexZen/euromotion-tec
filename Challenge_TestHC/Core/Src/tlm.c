@@ -166,7 +166,7 @@ void tlm_init(uint32_t radio_baud)
 #else
     tlm_cap_init(&s_cap, NULL, 0U);
 #endif
-    if (par()->com1_mode > 0.5f) {                 /* §8.1: radio default BINARY from phase 4 */
+    if (par()->com1_mode > 0.5f) {                 /* §8.1: BINARY radio; default 0 = TEXT until H11b (D-93) */
         com_set_mode(COM_RADIO, COM_BINARY);
         T[TLM_PORT_RADIO].pend.kind = TLM_REPLY_HELLO;   /* boot HELLO in the first window */
     }

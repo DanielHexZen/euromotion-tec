@@ -88,7 +88,17 @@ int main(void)
     (void)par_init();
     got_t g;
 
+    REQ("§8.1, REQ-COM-06, D-93: com1_mode 0 (default until H11b) leaves the radio in TEXT at init, no binary frame");
+    g_now = 1000U;
+    CHECK(par()->com1_mode == 0.0f);
+    tlm_init(19200U);
+    CHECK(g_mode[COM_RADIO] == COM_TEXT && g_mode[COM_USB] == COM_TEXT);
+    run(500);
+    CHECK(g_tx_n[COM_RADIO] == 0U && g_tx_n[COM_USB] == 0U);
+
     REQ("§8.1, REQ-COM-06: com1_mode 1 puts the radio in BINARY at init; boot HELLO in the first window, no telemetry");
+    par_set_stationary(true);
+    CHECK(par_set(901U, 1.0f) == ST_OK);
     g_now = 1000U;
     tlm_init(19200U);
     proto_hello_t h = { .proto_ver = 1U, .fw_minor = 4U };

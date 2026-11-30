@@ -29,9 +29,13 @@ static void build_course(void)
 typedef struct { ekfsim_t s; msn_t m; lat_t l; float s_enc; } lmaid_t;
 
 /* truth: y = 0, heading 0, 0.3 m/s from x = 0. The EKF believes (+dx, +dy, +dth). */
+static float g_lat_en = 1.0f;                                   /* 675 lat_en after sim_init's par_init (D-93) */
+
 static void setup(lmaid_t *r, float dx, float dy, float dth)
 {
     sim_init(&r->s);
+    par_set_stationary(true);
+    (void)par_set(675U, g_lat_en);
     ekf_reset_pose(&r->s.e, dx, dy, dth);
     r->s.e.P[0][0] = r->s.e.P[1][1] = 0.0025f;
     r->s.e.P[3][3] = 1.0e-8f;                                   /* gyro bias known: the test has no ZUPT */
@@ -62,6 +66,17 @@ void t_lm_aid(void)
     (void)par_init();
     par_set_stationary(true);
     build_course();
+
+    REQ("REQ-LAT-01, D-93: lat_en 0 (default): the same bin gives no landmark update, the heading error stays");
+    {
+        g_lat_en = 0.0f;
+        setup(&r, 0.0f, 0.0f, 0.5f * DEG2RAD_F);
+        uint32_t n0 = 0U;
+        for (int i = 0; i < 900; i++) { n0 += tick(&r, (r.s_enc >= 1.5f && r.s_enc <= 8.5f) ? 0.2f : ground()); }
+        CHECK(n0 == 0U && r.s.e.n_acc[EKF_U_HEADING] == 0U && r.s.e.n_acc[EKF_U_FACE] == 0U);
+        CHECK(fabsf(r.s.e.x[2]) > 0.4f * DEG2RAD_F);
+        g_lat_en = 1.0f;                                                 /* lat_en 1 for the rest */
+    }
 
     REQ("REQ-LAT-01, REQ-EKF-05: a face pulls a 0.5 deg heading error and the cross-track error to the truth");
     setup(&r, 0.0f, 0.0f, 0.5f * DEG2RAD_F);

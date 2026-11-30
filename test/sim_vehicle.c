@@ -428,10 +428,12 @@ static bool run(const char *name, const world_t *w, uint32_t seed, int obs, doub
     if (obs == OBS_WAIT) { s->box = (box_t){ .on = true, .x0 = 5.0, .x1 = 5.3, .y0 = -0.3, .y1 = 0.3 }; }
     if (obs == OBS_EVADE) {
         s->zones = true;
+        (void)par_set(759, 1.0f);                                 /* evd_en (D-93): evasion on */
         (void)par_set(758, EVD_BACK_M);
         s->seg[0].w_left = s->seg[0].w_right = 1.0f;
         s->box = (box_t){ .on = true, .x0 = 5.0, .x1 = 5.3, .y0 = -box_hw, .y1 = box_hw };
     }
+    if (w->landmarks) { (void)par_set(675, 1.0f); }             /* lat_en (D-93): landmarks and S2 masking on */
     printf("%s (seed %lu)\n", name, (unsigned long)seed);
     if (!s->msn.course_ok) { printf("  course invalid: %s\n", map_validate_why()); return false; }
     uint32_t t_wait0 = 0U;

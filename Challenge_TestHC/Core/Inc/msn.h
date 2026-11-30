@@ -123,7 +123,7 @@ uint8_t msn_aid_edges(const msn_t *m, gnd_t *g, ekf_t *e);
  * to the sample time. The samples of the tick are fed to lat_on_meas before this call, so the context is
  * one tick old for them. Returns the number of accepted updates; these also reset the REQ-MSN-04 counter
  * (msn_step sums the accepted EKF updates). */
-uint8_t msn_aid_landmarks(const msn_t *m, lat_t *l, ekf_t *e);
+uint8_t msn_aid_landmarks(const msn_t *m, lat_t *l, ekf_t *e);   /* returns 0 with lat_en 0 (D-93) */
 msn_mode_t  msn_mode(const msn_t *m);
 msn_state_t msn_state(const msn_t *m);
 
