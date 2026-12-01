@@ -1,23 +1,30 @@
-# Jardín de las Carreras — course table input for tools/course_gen.py (spec §7.18.5, REQ-MAP-04).
-# SKELETON: every value marked TODO comes from the survey (docs/COURSE_SURVEY.md, F-1 … F-15).
+# Jardín de las Carreras — course table for tools/course_gen.py (spec §7.18.5, REQ-MAP-04).
 # Frame: origin at the chalk start cross, x along the start chalk line, y to the left, metres, degrees.
-# The leg list can be started from `tools/track_plot.py <drive log>` (YAML legs output), then
-# corrected with the tape survey, which is authoritative.
+# Tape survey 2026-11-30 (docs/COURSE_SURVEY.md): leg lengths taped, corner angles NOMINAL (not measured).
+# OPEN before this generates (course_gen refuses until the circuit closes within 1 mm, REQ-MAP-03):
+#   - with the nominal angles the circuit misses the start by 4.97 m (dx +3.67, dy -3.35):
+#     a length or a 90° corner is off; measure the corners (3-4-5) or trilaterate them from the cross.
+#   - leg 6: survey sheet says 168000 mm, read here as 16.80 m. Confirm.
+#   - was the tape run along the path line or along an edge? (placement rule §7.18.3, D-15/D-85)
+#   - waypoints 1..3 not set yet; boundaries and ref_side not set (all none) until the edges are surveyed.
 name: jardin
 start: {x: 0.0, y: 0.0, theta_deg: 0.0}
 defaults: {v_max: 0.30, w_left: 0.60, w_right: 0.60,
            bnd_left: none, bnd_right: none, ref_side: none}
-legs:                                   # executed in order
-  - line:     {to: [TODO, TODO]}        # leg 1: start → … (F-11, F-12)
-  - waypoint: {id: 1, hold_s: 10.5}
-  - turn:     {to_deg: TODO}
-  - line:     {to: [TODO, TODO]}
-  - waypoint: {id: 2, hold_s: 10.5}
-  - turn:     {to_deg: TODO}
-  - line:     {to: [TODO, TODO]}
-  - waypoint: {id: 3, hold_s: 10.5}
-  - turn:     {to_deg: TODO}
-  - line:     {to: [0.0, 0.0]}          # back to the start
+legs:
+  - line:     {len: 16.450}               # leg 1: start cross along the chalk line
+  - turn:     {by_deg: -45}               # 45° CW (nominal)
+  - line:     {len: 13.475}               # leg 2
+  - turn:     {by_deg: -90}               # 90° CW (nominal)
+  - line:     {len: 33.840}               # leg 3: kerb from ~9-10 m; bins 18.80-20.20 m (not flush, gaps)
+  - turn:     {by_deg: -90}               # 90° CW (nominal)
+  - line:     {len: 32.025}               # leg 4: slope; bins2 side face 28.60-29.13 m (edge at the bottom, S2 sees it); bins2 long front not surveyed
+  - turn:     {by_deg: -90}               # 90° CW (nominal); planned: two 45° turns with a chamfer line [DECIDE length]
+  - line:     {len: 10.555}               # leg 5
+  - turn:     {by_deg: -45}               # 45° CW (nominal)
+  - line:     {len: 16.800}               # leg 6: back to the start cross (sheet: 168000 mm)
   - finish:   {}
-landmarks:                              # D-90: waste bins only, right side, faces (F-10)
-  - {type: face, leg: TODO, side: right, from: TODO, to: TODO, p: [TODO, TODO], dir_deg: TODO, sigma: 0.02}
+# landmarks: D-90 waste bins, right side (F-10). Positions of the faces from the path still missing;
+# lat_en 675 stays 0 until they are in.
+# - {type: face, leg: 5, side: right, from: 18.8, to: 20.2, p: [TODO, TODO], dir_deg: TODO, sigma: 0.02}
+# - {type: face, leg: 7, side: right, from: 28.6, to: 29.13, p: [TODO, TODO], dir_deg: TODO, sigma: 0.02}

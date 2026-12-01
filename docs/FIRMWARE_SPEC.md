@@ -1,7 +1,7 @@
 # MR2006B Vehicle Firmware — Implementation Specification
 
 > **Status:** Draft for review
-> **Version:** 1.35 (phases 3–6 merged on `phase7-integration`, phase switches as parameters, latest D-93; 2026-11-30)
+> **Version:** 1.36 (phases 3–6 merged on `phase7-integration`, phase switches as parameters, latest D-93; course generator; 2026-12-01)
 > **Last Updated:** 2026-11-30 (course week 11 of 16; version 1.0 of 2026-10-14 was written in week 6)
 > **Authors:** Dani (system design, goals), Claude (specification)
 > **Scope:** all code that runs on the NUCLEO-F446RE of the MR2006B vehicle, and the host-side tools the firmware depends on (course generator, unit tests)
@@ -1328,7 +1328,7 @@ landmarks:
   - {type: post, leg: 4, side: right, from: 6.0, to: 8.0, p: [10.6, 7.1], r: 0.05, sigma: 0.03}
 ```
 
-The generator computes segment geometry, sets `STOP_AT_END` automatically before `waypoint`, `turn` and `finish`, applies the placement rule, runs the same validation as `map_validate`, and writes the git hash of the YAML into `gen_hash`. **The Jardín course cannot be generated before the survey** (open items F-1 … F-14). Until then `course_rect10.yaml` is the only course (§15).
+The generator computes segment geometry, sets `STOP_AT_END` automatically before `waypoint`, `turn` and `finish`, applies the placement rule, runs the same validation as `map_validate`, and writes the git hash of the YAML into `gen_hash`. A line may instead give `len` (along the current heading) and a turn `by_deg` (relative, + CCW), the form a tape survey delivers. `tools/course_gen.py --selftest` regenerates `course_rect10.c` from `tools/course_rect10.yaml` and fails if the committed file differs. **The Jardín course cannot be generated before the survey closes** (open items F-1 … F-14; tape survey of 2026-11-30 misses the start by 4.97 m with nominal corner angles, `tools/course_jardin.yaml`). Until then `course_rect10` is the only course (§15).
 
 ### 7.19 `nav` — guidance (pure) `[PHASE 3]`
 
@@ -2485,3 +2485,4 @@ If the calibration firmware is used (D-31, D-47), its results map as follows; wi
 | 1.33 | 2026-11-29 | Dani / Claude | D-90: waste bins as the only landmarks, L1 horizontal perpendicular right, S2 masking near landmark windows; `lm_yaw` retired, `lat_gnd_mask` (674) new (`phase5-course`) |
 | 1.34 | 2026-11-30 | Dani / Claude | Merge of `phase3-sensors` (D-91, D-92), `phase5-course` (D-90) and `phase6-obstacles` into `phase7-integration`; no new decision. D-90 … D-92 numbered as on their branches. §10.4 rows 604–606, 638, 758 of phase 6 added (their D entries are still open) |
 | 1.35 | 2026-11-30 | Dani / Claude | D-93: phase switches as parameters (`evd_en` 759, `lat_en` 675, `com1_mode` default 0), `FEAT_LAT` removed, `FEAT_FWD_ZONES` in §3.4 |
+| 1.36 | 2026-12-01 | Dani / Claude | §7.18.5: `course_gen.py` written (`len`/`by_deg` legs), `course_rect10.c` generated; Jardín tape survey entered, circuit not closed |
