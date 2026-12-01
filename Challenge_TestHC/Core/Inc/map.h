@@ -46,6 +46,7 @@ typedef struct {
 
 typedef struct { float s, L, e_y, e_psi, kappa, tx, ty, nx, ny; } map_frame_t;
 
+extern const course_t course_rect10, course_jardin;   /* generated, tools/course_gen.py */
 const course_t *map_course(void);
 /* ST_OK or ST_RANGE; map_validate_why() names the first violated rule of the last call. */
 st_t map_validate(const course_t *c);

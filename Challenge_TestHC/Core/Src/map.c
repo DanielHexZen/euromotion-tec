@@ -9,11 +9,14 @@
 #define MAP_TURN_TOL   (0.1f * DEG2RAD_F)
 #define MAP_W_MIN_M    0.25f
 
-extern const course_t course_rect10;
+/* The vehicle flies the Jardín course; the host tests build with -DMAP_COURSE=course_rect10. */
+#ifndef MAP_COURSE
+#define MAP_COURSE course_jardin
+#endif
 
 static const char *s_why = "";
 
-const course_t *map_course(void) { return &course_rect10; }
+const course_t *map_course(void) { return &MAP_COURSE; }
 const char *map_validate_why(void) { return s_why; }
 
 static bool geo(const seg_t *s) { return s->type == SEG_LINE || s->type == SEG_ARC; }

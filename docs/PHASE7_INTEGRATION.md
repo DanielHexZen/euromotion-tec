@@ -25,7 +25,7 @@ Open from the merged branches: phase-6 D entries for `vl_zone_*` 604–606, `fwd
 | Merge `phase3-sensors`, `phase5-course`, `phase6-obstacles`; phase switches as parameters (D-93) | host | **done** 2026-11-30 (package 1) |
 | Release build `-O2` clean, timing of §12 measured in Release (`I`) | vehicle | ARM Release build was clean on `phase4-telemetry` (`PHASE4_TELEMETRY.md`); not run on the vehicle |
 | H16: H3 and H12 with `-O2` | vehicle | open, **due week 13** |
-| SIL on `course_jardin` (REQ-TST-02, D-86 criterion) | host | open; needs the survey of phase 5 (OQ-3) |
+| SIL on `course_jardin` (REQ-TST-02, D-86 criterion) | host | course generated from the tape survey (D-94), vehicle default; SIL finishes with all switches off, true cross-track up to 0.72 m without aiding; waypoints, boundaries, landmarks still open |
 | Offline optimisation tool (scale, wheelbase, landmark offsets from recorded runs) | host | open (package 4) |
 | H14 | vehicle | open, week 15 |
 | H15 | vehicle | open, week 16 |

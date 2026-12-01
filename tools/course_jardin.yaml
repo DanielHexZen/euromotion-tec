@@ -1,14 +1,15 @@
 # Jardín de las Carreras — course table for tools/course_gen.py (spec §7.18.5, REQ-MAP-04).
 # Frame: origin at the chalk start cross, x along the start chalk line, y to the left, metres, degrees.
-# Tape survey 2026-11-30 (docs/COURSE_SURVEY.md): leg lengths taped, corner angles NOMINAL (not measured).
-# OPEN before this generates (course_gen refuses until the circuit closes within 1 mm, REQ-MAP-03):
-#   - with the nominal angles the circuit misses the start by 4.97 m (dx +3.67, dy -3.35):
-#     a length or a 90° corner is off; measure the corners (3-4-5) or trilaterate them from the cross.
-#   - leg 4 = 37.025 m (sheet 32.025) closes to 0.23 m: likely misread, check (Maps / count paving slabs).
-#   - tape followed the paving joints (legs 2-5 along joints, 1 and 6 diagonal across); the driven path
-#     may leave the joints after the caster test, then the path legs are drawn over this frame.
-#   - was the tape run along the path line or along an edge? (placement rule §7.18.3, D-15/D-85)
-#   - waypoints 1..3 not set yet; boundaries and ref_side not set (all none) until the edges are surveyed.
+# Tape survey 2026-11-30 (docs/COURSE_SURVEY.md) along the paving joints: legs 2-5 follow a joint, legs 1
+# and 6 run diagonally from joint corner to joint corner. Lengths taped; corners nominal except 3->4.
+# Closure (REQ-MAP-03): the sheet's 32.025 m for leg 4 was a misread (Google Maps: ~37 m). With leg 4 and
+# the 3->4 corner free the circuit closes exactly at 36.784 m and 89.48 deg [VERIFY]: the paving at the end
+# of section 3 is an added piece, a small angle there is plausible. Nominal 37.025 m / 90 deg would miss by 0.23 m.
+# OPEN:
+#   - the driven path may leave the joints after the caster test (in the joints or across them); then the
+#     path legs are drawn over this frame.
+#   - waypoints 1..3 not set; boundaries and ref_side all none until the edges are surveyed (D-15/D-85).
+#   - last 90 deg corner as two 45 deg turns: needs the chamfer length [DECIDE].
 name: jardin
 start: {x: 0.0, y: 0.0, theta_deg: 0.0}
 defaults: {v_max: 0.30, w_left: 0.60, w_right: 0.60,
@@ -19,8 +20,8 @@ legs:
   - line:     {len: 13.475}               # leg 2
   - turn:     {by_deg: -90}               # 90° CW (nominal)
   - line:     {len: 33.840}               # leg 3: kerb from ~9-10 m; bins 18.80-20.20 m (not flush, gaps)
-  - turn:     {by_deg: -90}               # 90° CW (nominal)
-  - line:     {len: 32.025}               # leg 4: slope; bins2 side face 28.60-29.13 m (edge at the bottom, S2 sees it); bins2 long front not surveyed
+  - turn:     {by_deg: -89.4815}          # 90° CW, closure fit 89.48° [VERIFY]
+  - line:     {len: 36.7843}              # leg 4: closure fit, Maps ~37 m [VERIFY]; slope; bins2 side face 28.60-29.13 m (edge at the bottom, S2 sees it); bins2 long front not surveyed
   - turn:     {by_deg: -90}               # 90° CW (nominal); planned: two 45° turns with a chamfer line [DECIDE length]
   - line:     {len: 10.555}               # leg 5
   - turn:     {by_deg: -45}               # 45° CW (nominal)

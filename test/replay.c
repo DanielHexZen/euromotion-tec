@@ -1,6 +1,6 @@
 /* replay.c — replay a recorded log through ekf, gnd and lat on the host (spec §14.4, REQ-TST-03), to tune
  * thresholds offline. Library function replay_run(); the command line tool is built with -DREPLAY_MAIN
- * (`make -C test replay`, then `./replay tools/data/<date>/log.txt`, course = map_course()).
+ * (`make -C test replay`, then `./replay tools/data/<date>/log.txt`, course = course_jardin, or rect10 as second argument).
  *
  * Log format, plain text, one record per line, fields separated by blanks, '#' starts a comment line,
  * blank lines are ignored. Times are the TIM2 microseconds of the vehicle, counts the accumulated wheel-forward
@@ -100,14 +100,15 @@ int replay_run(FILE *f, const course_t *c, replay_res_t *res)
 #ifdef REPLAY_MAIN
 int main(int argc, char **argv)
 {
-    if (argc != 2) { fprintf(stderr, "usage: replay LOG\n"); return 2; }
+    if (argc < 2 || argc > 3) { fprintf(stderr, "usage: replay LOG [rect10]   (default: course_jardin, as flown)\n"); return 2; }
+    const course_t *c = (argc == 3 && strcmp(argv[2], "rect10") == 0) ? &course_rect10 : &course_jardin;
     FILE *f = fopen(argv[1], "r");
     if (f == NULL) { perror(argv[1]); return 2; }
     (void)par_init();
     par_set_stationary(true);
     (void)par_set(675U, 1.0f);                     /* lat_en (D-93): replay evaluates the landmarks whatever the vehicle had */
     replay_res_t r;
-    const int n = replay_run(f, map_course(), &r);
+    const int n = replay_run(f, c, &r);
     (void)fclose(f);
     if (n < 0) { fprintf(stderr, "%s:%d: cannot parse\n", argv[1], -n); return 1; }
     printf("%d lines: %u ODO, %u VL, %u SEG\n", n, r.n_odo, r.n_vl, r.n_seg);

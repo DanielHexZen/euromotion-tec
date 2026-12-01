@@ -1,4 +1,4 @@
-/* sim_vehicle.c — software-in-the-loop on course_rect10 (spec §14.2, REQ-TST-02, D-86).
+/* sim_vehicle.c — software-in-the-loop on course_rect10 and course_jardin (spec §14.2, REQ-TST-02, D-86).
  * The pure modules run in the S_CTRL order of §5.3 (ekf -> edge updates -> gnd_step -> fwd_step -> msn_step
  * -> drv_step) against a vehicle model: first-order wheels with friction (sim_plant), encoder
  * quantisation, a unicycle pose from the true wheel travel, a gyro with bias, scale error and noise,
@@ -30,8 +30,6 @@
 #include "msn.h"
 #include "par.h"
 #include "sim_plant.h"
-
-extern const course_t course_rect10;
 
 #define TICK_US     20000U
 #define DT_S        0.02
@@ -384,7 +382,7 @@ static void add_landmarks(sil_t *s)
     s->course.n_lm = n;
 }
 
-static void sil_init(sil_t *s, const world_t *w, uint32_t seed)
+static void sil_init(sil_t *s, const world_t *w, uint32_t seed, const course_t *c)
 {
     memset(s, 0, sizeof *s);
     (void)par_init();
@@ -399,12 +397,12 @@ static void sil_init(sil_t *s, const world_t *w, uint32_t seed)
     gnd_init(&s->gnd);
     fwd_init(&s->fwd);
     s->th = w->th0;
-    /* course_rect10 geometry, reference boundary at the S2 placement (D-85) */
+    /* course geometry, reference boundary at the S2 placement (D-85) */
     float sx, sy;
     (void)gnd_edge_obs(&sx, &sy);
-    s->course = course_rect10;
-    for (uint16_t i = 0U; i < course_rect10.n_seg; i++) {
-        s->seg[i] = course_rect10.seg[i];
+    s->course = *c;
+    for (uint16_t i = 0U; i < c->n_seg; i++) {
+        s->seg[i] = c->seg[i];
         if (s->seg[i].bnd_right != BND_NONE) { s->seg[i].w_right = -sy; }
     }
     s->course.seg = s->seg;
@@ -419,12 +417,12 @@ static void sil_init(sil_t *s, const world_t *w, uint32_t seed)
 /* Returns true if the run passes D-86. OBS_WAIT: box on leg 1 (0.6 m corridor, no room to evade, evd BLOCKED),
  * removed after the vehicle has waited 15 s. OBS_EVADE (phase 6): leg 1 widened to 1.0 m, zones cycling, a box of
  * half width box_hw that stays; it has to be passed by evasion without contact. */
-static bool run(const char *name, const world_t *w, uint32_t seed, int obs, double box_hw)
+static bool run(const char *name, const world_t *w, uint32_t seed, int obs, double box_hw, const course_t *c)
 {
     static sil_t storage;
     sil_t *s = &storage;
     const bool obstacle = (obs != OBS_NONE);
-    sil_init(s, w, seed);
+    sil_init(s, w, seed, c);
     if (obs == OBS_WAIT) { s->box = (box_t){ .on = true, .x0 = 5.0, .x1 = 5.3, .y0 = -0.3, .y1 = 0.3 }; }
     if (obs == OBS_EVADE) {
         s->zones = true;
@@ -437,7 +435,7 @@ static bool run(const char *name, const world_t *w, uint32_t seed, int obs, doub
     printf("%s (seed %lu)\n", name, (unsigned long)seed);
     if (!s->msn.course_ok) { printf("  course invalid: %s\n", map_validate_why()); return false; }
     uint32_t t_wait0 = 0U;
-    const uint32_t k_max = 500U * 50U;
+    const uint32_t k_max = 900U * 50U;
     while (s->k < k_max) {
         if (s->k == 300U) { msn_request(&s->msn, MSN_REQ_AUTO); }
         tick(s);
@@ -454,7 +452,9 @@ static bool run(const char *name, const world_t *w, uint32_t seed, int obs, doub
         ok = ok && s->wp[i].true_err < TRUE_WP_MAX;
         if (w->landmarks) { ok = ok && s->wp[i].est_err < 0.05 && s->wp[i].true_err < 0.15; }   /* §14.2 limits [VERIFY] */
     }
-    ok = ok && s->n_wp == 3;
+    int n_wp = 0;
+    for (uint16_t i = 0U; i < s->course.n_seg; i++) { n_wp += (s->course.seg[i].type == SEG_WAYPOINT); }
+    ok = ok && s->n_wp == n_wp;
     ekf_out_t eo;
     ekf_get(&s->ekf, &eo);
     printf("  closure: true end (%.3f, %.3f) m;  time %.0f s;  max |e_y| %.1f cm;  interlock recoveries %d, faults %d\n",
@@ -489,13 +489,15 @@ int main(int argc, char **argv)
     printf("REQ-TST-02: SIL rect10 (D-86: finished, no interlock trip, true waypoint error < %.0f cm)\n",
            TRUE_WP_MAX * 100.0);
     const uint32_t seed = (argc > 1) ? (uint32_t)strtoul(argv[1], NULL, 10) : 12345U;     /* optional: other noise realisation */
-    bool ok = run("rect10", &w, seed, OBS_NONE, 0.0);
-    ok = run("rect10 with a box on leg 1", &w, seed + 41976U, OBS_WAIT, 0.0) && ok;
-    ok = run("rect10 with a box on leg 1 passed by evasion", &w, seed + 7U, OBS_EVADE, BOX_EVADE_HW) && ok;
+    bool ok = run("rect10", &w, seed, OBS_NONE, 0.0, &course_rect10);
+    ok = run("rect10 with a box on leg 1", &w, seed + 41976U, OBS_WAIT, 0.0, &course_rect10) && ok;
+    ok = run("rect10 with a box on leg 1 passed by evasion", &w, seed + 7U, OBS_EVADE, BOX_EVADE_HW, &course_rect10) && ok;
     world_t wl = w;
     wl.landmarks = true;
     wl.lm_err = 0.005;
-    ok = run("rect10 with landmarks", &wl, seed, OBS_NONE, 0.0) && ok;
+    ok = run("rect10 with landmarks", &wl, seed, OBS_NONE, 0.0, &course_rect10) && ok;
+    /* Jardín as flown (all switches off, no boundaries, no waypoints yet): finished without fault; closure printed */
+    ok = run("jardin", &w, seed, OBS_NONE, 0.0, &course_jardin) && ok;
     printf("SIL %s\n", ok ? "PASS" : "FAIL");
     return ok ? 0 : 1;
 }
