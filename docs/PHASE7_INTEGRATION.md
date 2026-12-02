@@ -6,7 +6,7 @@ Content (§15): Release build first, full-circuit runs, tuning with captures, of
 
 ## Status (2026-11-30)
 
-2026-12-01 (D-95, spec 1.38): S2 remounted, `lat_y` 651 = 0.215 m `[VERIFY]`, S2 40 mm outside the body over the wheel (S2 placement 0.538 m); L1 "17.2 mm" not applied, quantity and axis to be stated by the team.
+2026-12-01/02 (D-95, spec 1.38): S2 remounted 40 mm outside the body over the right wheel, `lat_y` 651 = 0.215 m `[VERIFY]` (S2 placement 0.538 m); L1 height `lm_h` 682 = 0.175 m (measured).
 
 Branch `phase7-integration` from `phase4-telemetry` (phases 2–4), with `phase3-sensors` (0837beb: D-91, D-92), `phase5-course` (8c2a63b: D-90) and `phase6-obstacles` (292aa9a) merged; spec 1.35. Package 1 is done on the host track; nothing flashed.
 

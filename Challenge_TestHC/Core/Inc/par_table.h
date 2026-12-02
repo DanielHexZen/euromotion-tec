@@ -142,7 +142,7 @@
     X(675, lat_en,           0.0f,      "bool",    0.0f,    1.0f,   PAR_S) /* D-93: L1 landmarks and S2 masking (phase 5) */ \
     X(680, lm_x,             0.0f,      "m",       -0.3f,   0.3f,   PAR_S) \
     X(681, lm_y,             0.0f,      "m",       -0.3f,   0.3f,   PAR_S) \
-    X(682, lm_h,             0.20f,     "m",       0.05f,   0.5f,   PAR_S) \
+    X(682, lm_h,             0.175f,    "m",       0.05f,   0.5f,   PAR_S) /* D-95: measured 2026-12-02 */ \
     /* 10.5 guidance, evasion and mission */ \
     X(700, nav_wn,           1.5f,      "rad/s",   0.3f,    3.0f,   PAR_L) \
     X(701, nav_zeta,         0.7f,      "-",       0.3f,    1.5f,   PAR_L) \
