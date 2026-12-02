@@ -48,7 +48,7 @@ On `phase7-integration` `FEAT_LAT` is replaced by parameter 675 `lat_en` (defaul
 
 - **OQ-12 (3): L1 geometry — closed by D-90.** The only landmarks are the waste bins (faces, side −1); L1 looks horizontally perpendicular to the right (`u_s = (0, −1)` from `lm_x`, `lm_y`), `lm_yaw` is retired. `lat` reads L1 only; S2 is masked from `gnd` within `lat_gnd_mask` of a bin window.
 - **OQ-12 (4): L1 distance mode and ROI** (`[DECIDE]`, D-73), still open. The bins must lie within `lat_r_max` and be taller than `lm_h` plus the spot radius (D-90).
-- **D-15 / D-85:** path-line offset for S2 (0.436 m vs 0.20 m). This decides where landmarks and the boundary lie relative to the path in `course_jardin.yaml`.
+- **D-15 / D-85:** path-line offset for S2 (0.458 m with `lat_y` 0.135 m, D-95, vs 0.20 m). This decides where landmarks and the boundary lie relative to the path in `course_jardin.yaml`.
 - **Backlash value:** motor-side encoders cannot see gear backlash (D-47). `odo_backlash_l/r` come from H12/UMBmark residuals, if at all.
 
 ## 4. Vehicle checklist (after the phase-3 gates)
