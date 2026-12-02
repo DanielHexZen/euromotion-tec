@@ -277,6 +277,7 @@ static st_t clock_check(void)
 void app_init(const app_hw_t *hw)
 {
     stack_paint();
+    const st_t r4 = par_init();                          /* first: msn_init validates the course against drv_v_max */
     drv_init(&g_app.drv);
     att_init(&g_app.att);
     msn_init(&g_app.msn);
@@ -285,7 +286,6 @@ void app_init(const app_hw_t *hw)
     const st_t r1 = sys_time_init(hw->tim2);
     const st_t r2 = mot_init(hw->tim1);
     const st_t r3 = enc_init(hw->tim3, hw->tim8);
-    const st_t r4 = par_init();
     com_uart_init(hw->uart2, hw->uart1);
     tlm_init(hw->uart1->Init.BaudRate);                  /* radio mode from com1_mode before any text (§8.1) */
     hello();
