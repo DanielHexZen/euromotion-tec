@@ -135,8 +135,8 @@
     X(659, lat_sig_face_min, 8.7e-4f,   "rad",     0.0f,    0.01f,  PAR_L) \
     X(660, veh_w,            0.35f,     "m",       0.2f,    0.5f,   PAR_S) /* [MEASURE] */ \
     X(661, veh_rear,         0.20f,     "m",       0.05f,   0.4f,   PAR_S) \
-    X(670, lat_tilt,         0.262f,    "rad",     0.0f,    0.7f,   PAR_S) \
-    X(671, lat_h,            0.0865f,    "m",       0.03f,   0.4f,   PAR_S) \
+    X(670, lat_tilt,         0.5236f,   "rad",     0.0f,    0.7f,   PAR_S) /* D-96: 30 deg, measured 2026-12-02 */ \
+    X(671, lat_h,            0.088f,    "m",       0.03f,   0.4f,   PAR_S) /* D-96: measured 2026-12-02 */ \
     X(672, lat_beta,         0.131f,    "rad",     0.05f,   0.25f,  PAR_S) \
     X(674, lat_gnd_mask,     0.5f,      "m",       0.0f,    2.0f,   PAR_L) \
     X(675, lat_en,           0.0f,      "bool",    0.0f,    1.0f,   PAR_S) /* D-93: L1 landmarks and S2 masking (phase 5) */ \

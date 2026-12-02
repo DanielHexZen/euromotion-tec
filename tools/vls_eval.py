@@ -144,8 +144,8 @@ def selftest():
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("log", nargs="?")
-    p.add_argument("--h", type=float, default=0.0865, help="lat_h, optical centre of S2 above the path [m] (P671)")
-    p.add_argument("--tilt-deg", type=float, default=15.0, help="lat_tilt [deg] (P670)")
+    p.add_argument("--h", type=float, default=0.088, help="lat_h, optical centre of S2 above the path [m] (P671)")
+    p.add_argument("--tilt-deg", type=float, default=30.0, help="lat_tilt [deg] (P670)")
     p.add_argument("--expect", action="append", default=[], metavar="LABEL=CLASS")
     p.add_argument("--min-correct", type=float, default=95.0, help="required class share in %% (H9b 95, H9 99)")
     p.add_argument("--selftest", action="store_true")

@@ -45,7 +45,7 @@ typedef struct {                 /* the world the filter does not know */
     double th0;                   /* true start heading error, rad */
     double gyro_bias, gyro_sf;    /* rad/s, relative */
     double bnd_err;               /* true boundary placement error, m */
-    double s2_noise_path, s2_noise_grass, s2_hyst;   /* m of range, m of range, m of footprint position */
+    double s2_noise_path, s2_noise_grass, s2_hyst;   /* m of range, m of height, m of footprint position */
     double f_noise;               /* forward range noise, m */
     bool   landmarks;             /* course copy with a bin per leg */
     double lm_err;                /* true landmark position minus survey, m, perpendicular to the leg (outward) */
@@ -166,7 +166,7 @@ static vl_meas_t s2_sample(sil_t *s, uint32_t t_us)
                                 .signal_kcps = 10.0f, .t_us = t_us };
         }
     }
-    const double r = r_flat + (s->s2_grass ? s->w.s2_noise_grass : s->w.s2_noise_path) * gauss(s);
+    const double r = r_flat + (s->s2_grass ? s->w.s2_noise_grass / sin(tilt) : s->w.s2_noise_path) * gauss(s);   /* grass: height roughness (D-96) */
     return (vl_meas_t){ .range_m = (float)r, .status = VL_ST_VALID, .signal_kcps = 10.0f, .t_us = t_us };
 }
 
@@ -485,7 +485,7 @@ int main(int argc, char **argv)
 {
     const world_t w = { .scale_err = 0.003, .wheelbase_err = 0.005, .th0 = 0.5 * M_PI / 180.0,
                         .gyro_bias = 0.3 * M_PI / 180.0, .gyro_sf = 0.001, .bnd_err = 0.01,
-                        .s2_noise_path = 0.004, .s2_noise_grass = 0.04, .s2_hyst = 0.005, .f_noise = 0.005 };
+                        .s2_noise_path = 0.004, .s2_noise_grass = 0.0104, .s2_hyst = 0.005, .f_noise = 0.005 };
     printf("REQ-TST-02: SIL rect10 (D-86: finished, no interlock trip, true waypoint error < %.0f cm)\n",
            TRUE_WP_MAX * 100.0);
     const uint32_t seed = (argc > 1) ? (uint32_t)strtoul(argv[1], NULL, 10) : 12345U;     /* optional: other noise realisation */

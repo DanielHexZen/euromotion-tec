@@ -115,13 +115,13 @@ void t_gnd(void)
     gnd_on_meas(&g, VL_F1, &other, 0.0f, 0.0f);               /* other sensors are ignored */
     CHECK(gnd_class(&g, VL_S2) == GND_CL_UNKNOWN);
 
-    REQ("REQ-GND-03, D-85: edge observation point = footprint centre at lat_h / tan(lat_tilt) (0.32 m at lat_h 0.0865), override gnd_edge_d");
+    REQ("REQ-GND-03, D-85: edge observation point = footprint centre at lat_h / tan(lat_tilt) (0.152 m at lat_h 0.088, 30 deg, D-96), override gnd_edge_d");
     {
         float sx, sy;
         CHECK(gnd_edge_obs(&sx, &sy));
         CHECK_NEAR(sx, par()->lat_x, 1e-6);
         CHECK_NEAR(sy, -(par()->lat_y + par()->lat_h / tanf(par()->lat_tilt)), 1e-6);
-        CHECK_NEAR(par()->lat_h / tanf(par()->lat_tilt), 0.323, 0.002);
+        CHECK_NEAR(par()->lat_h / tanf(par()->lat_tilt), 0.152, 0.002);
         CHECK(par_set(622U, 0.30f) == ST_OK);
         CHECK(gnd_edge_obs(&sx, &sy) && fabsf(sy + (par()->lat_y + 0.30f)) < 1e-6f);
         CHECK(par_set(622U, 0.0f) == ST_OK);
