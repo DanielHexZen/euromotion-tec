@@ -117,10 +117,13 @@ void ekf_predict(ekf_t *e, const ekf_odo_t *u)
         zupt_due = e->z_T_us >= ZUPT_MIN_US;
     }
     const float zt = (float)e->z_T_us * 1.0e-6f, z_rate = e->z_sum / zt;
+    /* D-97: vibration offset of the gyro while driving; ZUPT only sees the standstill bias.
+     * ponytail: one constant, add speed/surface dependence or aiding if the residual stays large */
+    const float dpsi = e->still ? u->dpsi : u->dpsi - p->ekf_bg_drive * dt;
 
     /* slip detector, time based (D-43) */
     if (imu && !e->still && dt > 0.0f && dt_us > 0U) {
-        const float r = (u->ds_r - u->ds_l) / (p->odo_wheelbase * dt) - (u->dpsi / dt - e->x[3]);
+        const float r = (u->ds_r - u->ds_l) / (p->odo_wheelbase * dt) - (dpsi / dt - e->x[3]);
         e->slip_cnt = (fabsf(r) > p->ekf_slip_thr) ? (uint16_t)(e->slip_cnt + (e->slip_cnt < UINT16_MAX)) : 0U;
         const bool was = e->slip;
         e->slip = e->slip_cnt >= (us(p->ekf_slip_T) + dt_us - 1U) / dt_us;
@@ -134,10 +137,10 @@ void ekf_predict(ekf_t *e, const ekf_odo_t *u)
     const float s = e->x[4], dse = 0.5f * (u->ds_l + u->ds_r);
     float dth = 0.0f, ds = 0.0f;
     if (!e->still) {
-        dth = imu ? (u->dpsi - e->x[3] * dt) : ((u->ds_r - u->ds_l) / p->odo_wheelbase);
+        dth = imu ? (dpsi - e->x[3] * dt) : ((u->ds_r - u->ds_l) / p->odo_wheelbase);
         ds  = s * dse;
     }
-    if (dt > 0.0f) { e->w_meas = imu ? (u->dpsi / dt - e->x[3]) : ((u->ds_r - u->ds_l) / (p->odo_wheelbase * dt)); }
+    if (dt > 0.0f) { e->w_meas = imu ? (dpsi / dt - e->x[3]) : ((u->ds_r - u->ds_l) / (p->odo_wheelbase * dt)); }
     const float phi = e->x[2] + 0.5f * dth, c = cosf(phi), n = sinf(phi);
     e->x[0] += ds * c;
     e->x[1] += ds * n;
