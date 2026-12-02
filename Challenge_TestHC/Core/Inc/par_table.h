@@ -124,7 +124,7 @@
     X(637, fwd_reflex_bench, 0.0f,      "bool",    0.0f,    1.0f,   PAR_L) \
     X(638, fwd_zone_ang,     0.118f,    "rad",     0.02f,   0.3f,   PAR_S) /* zone bearing off the boresight, [VERIFY] D-6xx proposal */ \
     X(650, lat_x,            0.0f,      "m",       -0.3f,   0.3f,   PAR_S) \
-    X(651, lat_y,            0.135f,    "m",       0.0f,    0.3f,   PAR_S) /* D-95: veh_w/2 - 0.040, [VERIFY] */ \
+    X(651, lat_y,            0.215f,    "m",       0.0f,    0.3f,   PAR_S) /* D-95: veh_w/2 + 0.040 (over the wheel), [VERIFY] */ \
     X(652, lat_r_min,        0.05f,     "m",       0.04f,   0.5f,   PAR_L) \
     X(653, lat_r_max,        1.2f,      "m",       0.3f,    3.0f,   PAR_L) \
     X(654, lat_n_min,        50.0f,     "-",       10.0f,   400.0f, PAR_L) \
