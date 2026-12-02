@@ -1,0 +1,80 @@
+> I
+MR2006B fw 0.4-phase4 24ce55e-dirty calib=0
+reset cause 0x02, tick 999.9 Hz, cpu 3.4 %
+S_CTRL max 228 us, overruns 0; S_FAST max 139 us
+S_CTRL period min 19976 max 20024 mean 20000.0 us n 14539; tick isr max 1.4 us
+boot failures 0x0200, par generation 0, m/cnt 63544 nm
+> ?
+D<mm> drive, V<mm/s> speed, T<ms>[ <ms>] ramps, W<deg> turn, -100..100 open loop %
+PWM <l%> <r%>, s or STOP stop, r reset counters (CLEAR in FAULT), p print, a auto, k params
+F[L|R]<Ks%> <Kv>, G<Kp> <Ki>, Y<Ksync>, P<id|name>=<v> set, P<id|name>? get, L dump
+S status, I info, IMU, IMUS stream, EKF, VL, EV events, FAULTS, CLEAR, MODE IDLE|BENCH|MANUAL|A
+RUN = MODE AUTO, M <mm/s> <mrad/s> manual drive (enters MANUAL; repeat at 2 Hz or faster, else 
+VLS [label] S2 stream, LATCAL S2 tilt check
+BIN binary protocol on this port (#TEXT returns), CAP <set> <decim> <s> capture
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 FAIL
+F2 506 mm st 2 sig 136 amb 128 age 26 ms 
+L1 676 mm st 2 sig 24 amb 0 age 22 ms 
+S2 44 mm st 0 sig 13200 amb 8 age 30 ms EDGE_UP
+> EKF
+EKF x -0.0 y -0.0 mm th 1.37 deg bg -2.705 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.53 deg bg 0.004 deg/s; slips 4, step 157 us
+ZUPT acc 260 rej 45 nis 1.16
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> D5000
+Move 5000 mm: Vmax 300 mm/s, T 17667 ms
+DONE L=4998.0 R=4998.1 sync_max=1.2 t=18280
+> EKF
+EKF x 4996.6 y 124.3 mm th 1.52 deg bg -2.702 deg/s s 1.0000 STILL
+sigma x 35.1 y 47.2 mm th 0.54 deg bg 0.004 deg/s; slips 4, step 157 us
+ZUPT acc 272 rej 45 nis 1.16
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> EKF
+EKF x 4996.6 y 124.6 mm th 1.52 deg bg -2.703 deg/s s 1.0000 STILL
+sigma x 35.1 y 47.2 mm th 0.54 deg bg 0.003 deg/s; slips 4, step 157 us
+ZUPT acc 276 rej 45 nis 1.15
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> D5000
+Move 5000 mm: Vmax 300 mm/s, T 17667 ms
+DONE L=4998.0 R=4998.0 sync_max=1.3 t=18260
+> EKF
+EKF x 9993.8 y 223.1 mm th 1.11 deg bg -2.706 deg/s s 1.0000 STILL
+sigma x 60.7 y 93.9 mm th 0.56 deg bg 0.003 deg/s; slips 5, step 158 us
+ZUPT acc 314 rej 47 nis 1.16
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> EKF
+EKF x 9993.8 y 223.4 mm th 1.11 deg bg -2.708 deg/s s 1.0000 STILL
+sigma x 60.7 y 93.9 mm th 0.56 deg bg 0.003 deg/s; slips 5, step 158 us
+ZUPT acc 338 rej 47 nis 1.16
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> D5000
+Move 5000 mm: Vmax 300 mm/s, T 17667 ms
+DONE L=4998.3 R=4998.0 sync_max=1.2 t=18300
+> EKF
+EKF x 14991.0 y 320.4 mm th 1.16 deg bg -2.709 deg/s s 1.0000 STILL
+sigma x 85.8 y 142.1 mm th 0.57 deg bg 0.003 deg/s; slips 5, step 158 us
+ZUPT acc 351 rej 47 nis 1.13
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00

@@ -1,0 +1,343 @@
+> IMU
+IMU alive  w 4.34 -4.80 -2.81 deg/s  T 19.6 C
+roll 0.14 pitch -1.97 deg  bg -2.665 deg/s  n 1391711 drop 563 sat 8 glitch 39725/11303 spi 16
+> IMU
+IMU alive  w 4.27 -4.83 -2.81 deg/s  T 19.3 C
+roll 0.15 pitch -1.97 deg  bg -2.668 deg/s  n 1397147 drop 563 sat 8 glitch 39764/11326 spi 16
+> IMU
+IMU alive  w 4.01 -4.78 -2.46 deg/s  T 19.6 C
+roll 0.20 pitch -2.02 deg  bg -2.668 deg/s  n 1400232 drop 563 sat 8 glitch 39801/11343 spi 16
+> IMU
+IMU alive  w 4.45 -4.74 -2.53 deg/s  T 19.6 C
+roll 0.18 pitch -1.98 deg  bg -2.669 deg/s  n 1404042 drop 563 sat 8 glitch 39846/11361 spi 16
+> IMU
+IMU alive  w 4.22 -4.69 -2.67 deg/s  T 19.3 C
+roll 0.24 pitch -2.10 deg  bg -2.670 deg/s  n 1407173 drop 563 sat 8 glitch 39876/11380 spi 16
+> a
+Auto print ON
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1768956 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1769256 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1769556 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1769856 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1770156 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1770456 x 8548 y -18527 th -100.74
+> IMU
+IMU alive  w 4.11 -4.57 -2.36 deg/s  T 19.8 C
+roll 3.59 pitch -7.55 deg  bg -2.670 deg/s  n 1410399 drop 564 sat 8 glitch 40078/11443 spi 16
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1770756 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1771056 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1771356 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1771656 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1771956 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1772256 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1772556 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1772856 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1773156 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1773456 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1773756 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1774056 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1774356 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1774656 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1774956 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1775256 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1775556 x 8548 y -18527 th -100.74
+> IMU
+IMU alive  w 4.43 -5.04 -2.88 deg/s  T 19.6 C
+roll 6.26 pitch -9.13 deg  bg -6.547 deg/s  n 1414191 drop 565 sat 8 glitch 40609/11565 spi 16
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1776156 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1776456 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1776756 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1777056 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1777356 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1777656 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1777956 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1778256 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1778556 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1778856 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1779156 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1779456 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1779756 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1780056 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1780356 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1780656 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1780956 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1781256 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1781556 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1781856 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1782156 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1782456 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1782756 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1783056 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1783356 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1783656 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1783956 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1784256 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1784556 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1784856 x 8548 y -18527 th -100.74
+> IMU
+IMU alive  w 4.29 -4.76 -2.83 deg/s  T 19.4 C
+roll 7.76 pitch -11.59 deg  bg -4.901 deg/s  n 1420702 drop 569 sat 8 glitch 41503/11810 spi 16
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1785156 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1785456 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1785756 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1786056 x 8548 y -18527 th -100.74
+9.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1786356 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1786656 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1786956 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1787256 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1787556 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1787856 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1788156 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1788456 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1788756 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1789056 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1789356 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1789656 x 8548 y -18527 th -100.74
+> IMua
+ERR unknown, ? for help
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1789956 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1790256 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1790556 x 8548 y -18527 th -100.74
+> IMU
+IMU alive  w 4.27 -4.81 -2.81 deg/s  T 19.4 C
+roll 9.76 pitch -12.38 deg  bg -11.313 deg/s  n 1424768 drop 572 sat 8 glitch 42115/11942 spi 1
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1790856 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1791156 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1791456 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1791756 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1792056 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1792356 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1792656 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1792956 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1793256 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1793556 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1793856 x 8548 y -18527 th -100.74
+L=504725 (32099.4 mm, 0 mm/s)  R=502388 (31897.1 mm, 0 mm/s)  FAULT OFF
+POSE t 1794156 x 8548 y -18527 th -100.74
+> a
+Auto print OFF
+> IMU
+IMU alive  w 4.34 -4.52 -2.84 deg/s  T 19.4 C
+roll 3.47 pitch -4.46 deg  bg -11.313 deg/s  n 1427941 drop 573 sat 8 glitch 42501/12030 spi 16
+> IMU
+IMU alive  w 4.24 -4.64 -2.64 deg/s  T 19.6 C
+roll 0.87 pitch -2.84 deg  bg -8.900 deg/s  n 1429645 drop 573 sat 8 glitch 42537/12040 spi 16
+> IMu
+ERR unknown, ? for help
+> IMU
+IMU alive  w 4.32 -4.66 -2.67 deg/s  T 19.6 C
+roll 0.25 pitch -2.10 deg  bg -8.900 deg/s  n 1431970 drop 573 sat 8 glitch 42565/12052 spi 16
+> P406=64
+P406 imu_spi_div=6.40000e+01 -
+> IMU
+IMU alive  w 5.08 -5.32 -3.36 deg/s  T 19.4 C
+roll 0.45 pitch -2.30 deg  bg -2.680 deg/s  n 1442088 drop 573 sat 8 glitch 42605/12083 spi 64
+> IMU
+IMU alive  w 4.86 -5.29 -2.81 deg/s  T 19.4 C
+roll 1.51 pitch -4.17 deg  bg -2.900 deg/s  n 1443567 drop 573 sat 8 glitch 42639/12098 spi 64
+> IMU
+IMU alive  w 4.69 -5.02 -2.77 deg/s  T 19.7 C
+roll 2.31 pitch -5.44 deg  bg -2.900 deg/s  n 1444817 drop 574 sat 8 glitch 42662/12111 spi 64
+> IMU
+IMU alive  w 4.46 -5.15 -3.03 deg/s  T 19.5 C
+roll 2.08 pitch -4.43 deg  bg -2.900 deg/s  n 1445791 drop 574 sat 8 glitch 42703/12130 spi 64
+> IMU
+IMU alive  w 4.43 -4.92 -2.93 deg/s  T 19.5 C
+roll 1.61 pitch -3.94 deg  bg -2.906 deg/s  n 1446803 drop 574 sat 8 glitch 42742/12148 spi 64
+> IMU
+IMU alive  w 4.64 -5.18 -2.88 deg/s  T 19.4 C
+roll 1.50 pitch -3.45 deg  bg -2.917 deg/s  n 1447730 drop 574 sat 8 glitch 42774/12163 spi 64
+> IMU
+IMU alive  w 4.71 -5.16 -2.93 deg/s  T 19.7 C
+roll 1.69 pitch -4.13 deg  bg -2.917 deg/s  n 1448542 drop 574 sat 8 glitch 42820/12174 spi 64
+> IMU
+ERR unknown, ? for help
+> IMU
+IMU alive  w 4.13 -4.80 -2.41 deg/s  T 19.4 C
+roll 0.81 pitch -2.69 deg  bg -2.917 deg/s  n 1450430 drop 574 sat 8 glitch 42866/12194 spi 64
+> IMU
+IMU alive  w 4.32 -5.02 -2.69 deg/s  T 19.6 C
+roll 0.93 pitch -3.27 deg  bg -2.917 deg/s  n 1451249 drop 575 sat 8 glitch 42901/12210 spi 64
+> IMU
+IMU alive  w 4.60 -5.37 -2.88 deg/s  T 19.6 C
+roll 2.24 pitch -5.63 deg  bg -2.917 deg/s  n 1452106 drop 575 sat 8 glitch 42941/12228 spi 64
+> IMU
+IMU alive  w 4.24 -5.01 -2.88 deg/s  T 19.5 C
+roll 2.50 pitch -4.94 deg  bg -13.234 deg/s  n 1452953 drop 575 sat 8 glitch 42984/12241 spi 64
+> IMU
+IMU alive  w 4.57 -4.95 -2.96 deg/s  T 19.4 C
+roll 0.49 pitch -2.42 deg  bg -13.234 deg/s  n 1457052 drop 575 sat 8 glitch 43022/12276 spi 64
+> IMU
+IMU alive  w 4.69 -5.79 0.47 deg/s  T 19.4 C
+roll 0.58 pitch -2.38 deg  bg -4.888 deg/s  n 1459201 drop 575 sat 8 glitch 43065/12301 spi 64
+> IMU
+IMU alive  w 4.38 -4.99 -2.51 deg/s  T 19.8 C
+roll 0.43 pitch -2.31 deg  bg -2.872 deg/s  n 1467041 drop 575 sat 8 glitch 43110/12354 spi 64
+> a
+Auto print ON
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1857556 x 8548 y -18527 th -98.73
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1857856 x 8548 y -18527 th -98.73
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1858156 x 8548 y -18527 th -98.73
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1858456 x 8548 y -18527 th -98.73
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1858756 x 8548 y -18527 th -98.73
+9.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1859056 x 8548 y -18527 th -98.73
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1859356 x 8548 y -18527 th -98.73
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1859656 x 8548 y -18527 th -98.73
+> MU
+ERR syntax, use M <mm/s> <mrad/s>
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1859956 x 8548 y -18527 th -98.73
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1860256 x 8548 y -18527 th -98.73
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1860556 x 8548 y -18527 th -98.73
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1860856 x 8548 y -18527 th -98.73
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1861156 x 8548 y -18527 th -98.73
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1861456 x 8548 y -18527 th -98.73
+> IMU
+IMU alive  w 4.48 -5.36 -2.95 deg/s  T 19.3 C
+roll 10.57 pitch -13.27 deg  bg -2.870 deg/s  n 1481328 drop 578 sat 8 glitch 43598/12563 spi 6
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1861756 x 8548 y -18527 th -98.73
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1862056 x 8548 y -18527 th -98.73
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1862356 x 8548 y -18527 th -98.73
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1862656 x 8548 y -18527 th -98.73
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1862956 x 8548 y -18527 th -98.73
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1863256 x 8548 y -18527 th -98.73
+> IMU
+IMU alive  w 4.25 -5.30 -2.31 deg/s  T 19.6 C
+roll 12.65 pitch -13.93 deg  bg -2.870 deg/s  n 1482562 drop 578 sat 8 glitch 43842/12647 spi 6
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1863556 x 8548 y -18527 th -98.73
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1863856 x 8548 y -18527 th -98.73
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1864156 x 8548 y -18527 th -98.73
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1864456 x 8548 y -18527 th -98.73
+> IMU
+IMU alive  w 4.67 -5.09 -2.65 deg/s  T 19.4 C
+roll 13.12 pitch -13.78 deg  bg -2.870 deg/s  n 1483468 drop 579 sat 8 glitch 44006/12704 spi 6
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1864756 x 8548 y -18527 th -98.73
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1865056 x 8548 y -18527 th -98.73
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1865356 x 8548 y -18527 th -98.73
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1865656 x 8548 y -18527 th -98.73
+L=504725 (32099.4 mm, 0 mm/s)  R=502389 (31897.2 mm, 0 mm/s)  FAULT OFF
+POSE t 1865956 x 8548 y -18527 th -98.73
+> a
+Auto print OFF
+> IMU
+IMU alive  w 4.46 -4.81 -2.77 deg/s  T 19.3 C
+roll 6.06 pitch -10.56 deg  bg -12.514 deg/s  n 1484989 drop 579 sat 8 glitch 44209/12772 spi 6
+> IMU
+IMU alive  w 4.34 -5.13 -2.64 deg/s  T 19.4 C
+roll 0.91 pitch -2.66 deg  bg -12.514 deg/s  n 1487541 drop 580 sat 8 glitch 44255/12791 spi 64
+> IMU
+IMU alive  w 4.38 -4.92 -3.14 deg/s  T 19.3 C
+roll 0.65 pitch -2.64 deg  bg -2.860 deg/s  n 1489715 drop 580 sat 8 glitch 44288/12810 spi 64
+> IMU
+IMU alive  w 4.50 -5.08 -2.38 deg/s  T 19.4 C
+roll 1.26 pitch -4.10 deg  bg -2.860 deg/s  n 1490720 drop 581 sat 8 glitch 44332/12825 spi 64
