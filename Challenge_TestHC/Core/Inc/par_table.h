@@ -130,6 +130,8 @@
     X(636, fwd_v_slow,       0.25f,     "m/s",     0.05f,   0.45f,  PAR_L) \
     X(637, fwd_reflex_bench, 0.0f,      "bool",    0.0f,    1.0f,   PAR_L) \
     X(638, fwd_zone_ang,     0.118f,    "rad",     0.02f,   0.3f,   PAR_S) /* zone bearing off the boresight, [VERIFY] D-6xx proposal */ \
+    X(639, fwd_alias_r,      0.0f,      "m",       0.0f,    0.5f,   PAR_L) /* D-105: valid F1/F2 reading below this with signal < 640 is a wrap: free; 0 = off */ \
+    X(640, fwd_alias_sig,    5000.0f,   "kcps",    0.0f,    60000.0f, PAR_L) /* D-105 [MEASURE]: signal of a real target at fwd_alias_r */ \
     X(650, lat_x,            0.0f,      "m",       -0.3f,   0.3f,   PAR_S) \
     X(651, lat_y,            0.215f,    "m",       0.0f,    0.3f,   PAR_S) /* D-95: veh_w/2 + 0.040 (over the wheel), [VERIFY] */ \
     X(652, lat_r_min,        0.05f,     "m",       0.04f,   0.5f,   PAR_L) \

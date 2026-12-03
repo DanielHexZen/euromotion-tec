@@ -8,6 +8,13 @@ static void put(fwd_t *f, uint8_t id, float r, uint8_t st, uint32_t t_ms)
     fwd_on_meas(f, id, &m, 0U);
 }
 
+static void put_sig(fwd_t *f, float r, float sig, uint32_t t_ms)
+{
+    const vl_meas_t m = { .range_m = r, .status = VL_ST_VALID, .signal_kcps = sig, .t_us = t_ms * 1000U };
+    fwd_on_meas(f, VL_F1, &m, 0U);
+    fwd_on_meas(f, VL_F2, &m, 0U);
+}
+
 static uint32_t both(fwd_t *f, float r, uint32_t t_ms, uint32_t n, float v)
 {
     for (uint32_t k = 0U; k < n; k++, t_ms += 20U) {
@@ -100,6 +107,25 @@ void t_fwd(void)
     }
     CHECK(fwd_stale(&f));
     CHECK(!fwd_reflex(&f));
+
+    REQ("REQ-FWD-01, D-105: a near st 0 reading with the signal of a far target is a wrap (free) when 639 > 0; a bright one stays");
+    fwd_init(&f);                                                /* default 639 = 0: the classroom phantom brakes */
+    t = 0U;
+    for (uint32_t k = 0U; k < 5U; k++, t += 20U) { put_sig(&f, 0.10f, 2300.0f, t); fwd_step(&f, 0.25f, t * 1000U); }
+    CHECK_NEAR(fwd_range(&f, 0U), 0.10f, 1e-6);
+    CHECK(fwd_reflex(&f));
+    CHECK(par_set(639, 0.2f) == ST_OK);
+    fwd_init(&f);
+    for (uint32_t k = 0U; k < 5U; k++, t += 20U) { put_sig(&f, 0.10f, 2300.0f, t); fwd_step(&f, 0.25f, t * 1000U); }
+    CHECK(isinf(fwd_range(&f, 0U)) && !fwd_reflex(&f) && !fwd_stale(&f));
+    fwd_init(&f);
+    for (uint32_t k = 0U; k < 5U; k++, t += 20U) { put_sig(&f, 0.10f, 20000.0f, t); fwd_step(&f, 0.25f, t * 1000U); }
+    CHECK_NEAR(fwd_range(&f, 0U), 0.10f, 1e-6);
+    CHECK(fwd_reflex(&f));
+    fwd_init(&f);
+    for (uint32_t k = 0U; k < 5U; k++, t += 20U) { put_sig(&f, 0.30f, 2300.0f, t); fwd_step(&f, 0.25f, t * 1000U); }
+    CHECK_NEAR(fwd_range(&f, 0U), 0.30f, 1e-6);                 /* beyond 639: kept whatever the signal */
+    CHECK(par_set(639, 0.0f) == ST_OK);
 
     REQ("REQ-FWD-01: rejected implausible samples age a sensor like unknown ones: stale after vl_timeout");
     fwd_init(&f);
