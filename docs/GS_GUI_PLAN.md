@@ -1,7 +1,7 @@
 # Ground-station GUI — plan and decisions (2026-12-03)
 
 Live plotter, logger, parameter panel and H11b runner for the MR2006B binary protocol (spec §8), built on
-`tools/gs_log.py` (`PHASE4_TELEMETRY.md` package 3). Status: **plan agreed, not built.**
+`tools/gs_log.py` (`PHASE4_TELEMETRY.md` package 3). Status 2026-12-03: **built and host-tested** (`tools/gs_gui.py`, `tools/gs_core.py`; usage in `GS_GUI.md`), not yet used on real ports. Deviations from the plan below are listed at the end.
 
 ## Findings that shape the design
 
@@ -76,3 +76,16 @@ Live plotter, logger, parameter panel and H11b runner for the MR2006B binary pro
 7. H11b tab and doc writer (G-11, G-12).
 8. Map tagger (G-15).
 9. Docs: usage in `PHASE4_TELEMETRY.md` (ground-station row and §4), this file to status "built".
+
+## Deviations while building (2026-12-03)
+
+- Code is split in two files: `tools/gs_core.py` (build detection, ports, session, H11b checks, doc writer, map tagger; no Tk, headless tests) and
+  `tools/gs_gui.py` (windows). G-1 named one file.
+- G-4: the tool reads `com1_mode` first and sets it to 1 only if it reads 0 (once per session, tick box in the top bar).
+- G-9: parameters are refused in the GUI when the value is outside the catalogue range or an `S` parameter is written in `MANUAL`/`AUTO`.
+- G-10: `README.md` carries the `L` dump only if `L` was run on a text port (button *Dump L*).
+- G-12: the doc update is offered when the session ends (the log folder name exists only then); the spec row gets a short result note, not the numbers.
+- G-15: in BENCH, Pause/Continue are disabled (the vehicle stops after every `D`/`W` anyway). The base class is carried over a corner, bins are closed there.
+  The proposal is a complete `legs:` block with scaled distances (leg closed by Corner = taped length).
+- Port mode detection by content needed two rules found in tests: printable bytes right after a non-printable one stay in the decoder for 0.5 s, and in
+  binary mode only a printable chunk of >= 4 bytes with CRLF counts as text (a lone 0x0A is data).

@@ -60,6 +60,6 @@ Open from the merged branches: phase-6 D entries for `vl_zone_*` 604–606, `fwd
 
 1. Release build, git hash and `L` dump in the log README (`tools/data/<date>/`); the `L` dump shows `com1_mode`, `lat_en`, `evd_en`.
 2. Battery charged, `SEG` shows the course and the landmarks in reach.
-3. Captures on, ground station logging (`tools/gs_log.py`).
+3. Captures on, ground station logging (`tools/gs_log.py` or `tools/gs_gui.py`, `GS_GUI.md`; the GUI writes the README with the hash and the `L` dump).
 4. Tape-measure each waypoint against the estimate from `EV_WP_ARRIVED`.
 5. After the run: replay, optimisation tool, parameter change only with a commit naming the log.
