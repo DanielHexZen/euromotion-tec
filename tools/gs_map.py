@@ -671,7 +671,9 @@ def selftest(check=None):
     chk("- turn:" in ent[i_w + 1], "the snapped waypoint stands before the turn")
     chk(text.split("\n")[0] in new and "name: jardin" in new and "defaults:" in new and "# landmarks: D-90" in new, "header comments, name and defaults survive")
     chk(sum("[VERIFY] tape" in l for l in ent) >= 3 and "bnd_right: edging" in new and "bnd_right: grass" in new, "provenance and [VERIFY] comments, grass and edging written")
-    chk("ref_side: right" not in new and "w_right" not in new.split("legs:")[1], "no ref_side and no corridor widths are set")
+    wr_in = sorted(l for l in text.split("legs:")[1].split("\n") if "w_right" in l)
+    wr_out = sorted(l for l in new.split("legs:")[1].split("\n") if "w_right" in l)
+    chk("ref_side: right" not in new and len(wr_out) == len(wr_in), "no ref_side set and no corridor width added (the team's own w_right entries stay: %d)" % len(wr_in))
     todo = [l for l in ent if l.startswith("# - {type: face") and "p: [TODO, TODO]" in l]
     chk(len(todo) == 2, "bins already listed as a commented line (18.8-20.2 m) are not written a second time: %d TODO face lines" % len(todo))
     t_new = MapTagger(c)
