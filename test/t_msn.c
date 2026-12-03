@@ -750,6 +750,7 @@ static void degraded_by(int kind)
 {
     h_t h;
     h_init(&h);
+    CHECK(par_set(808U, 0.20f) == ST_OK);                        /* the mechanism; the vehicle default is 0.30 (D-98) */
     to_drive(&h);
     steps(&h, 100);
     CHECK(h.out.v > 0.25f);

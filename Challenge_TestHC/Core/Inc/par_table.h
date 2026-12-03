@@ -179,7 +179,7 @@
     X(805, msn_rec_bias_m,   0.05f,     "m",       0.0f,    0.2f,   PAR_L) \
     X(806, msn_noref_dist,   30.0f,     "m",       5.0f,    200.0f, PAR_L) \
     X(807, msn_sig_lat_max,  0.30f,     "m",       0.05f,   2.0f,   PAR_L) \
-    X(808, msn_v_degraded,   0.20f,     "m/s",     0.05f,   0.45f,  PAR_L) \
+    X(808, msn_v_degraded,   0.30f,     "m/s",     0.05f,   0.45f,  PAR_L) /* D-98: = Jardín v_max, no slow-down */ \
     X(809, msn_man_v_max,    0.40f,     "m/s",     0.05f,   0.6f,   PAR_L) \
     X(810, msn_man_w_max,    1.5f,      "rad/s",   0.2f,    2.5f,   PAR_L) \
     X(811, msn_man_timeout,  0.5f,      "s",       0.2f,    2.0f,   PAR_L) \
