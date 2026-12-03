@@ -32,6 +32,33 @@ Open from the merged branches: phase-6 D entries for `vl_zone_*` 604–606, `fwd
 | H14 | vehicle | open, week 15 |
 | H15 | vehicle | open, week 16 |
 
+## Field tests 2026-12-01/02 (Jardín course, Debug build)
+
+Logs in `tools/data/2026-12-1/` and `tools/data/2026-12-2/` (README there). Firmware went from `24ce55e` to `8a5515e`; the changes are D-95 … D-100.
+
+**Findings**
+
+| Topic | Finding | Consequence |
+|---|---|---|
+| AUTO start | `RUN` was refused "course invalid": `msn_init` validated the course before `par_init` (`drv_v_max` 0), since `6f69484` | fixed `fc2457c` |
+| Radio | HC-12 **transmitting** (`a` over the radio) corrupts the IMU: glitches, `b_g` jumps and re-opens, roll/pitch run off; plugged in but silent it does not | log over USB; open: supply (spikes, add 220–470 µF, `AT+P4`) or firmware (USART1 and SPI1 on DMA2) |
+| Gyro on the ground | hard-mounted IMU: ≈ 0.18 °/s error while driving (vibration), wheels lifted ≤ 0.02 °/s; velcro mount halved it; remaining 0.08 °/s as `ekf_bg_drive` | D-97; `D5000` afterwards: EKF within 6–8 mm of the taped offset |
+| Start bias | one ZUPT after a reset gave 0.88 m right on leg 1; ≥ 20 s standstill 0.16–0.28 m | D-100 INIT 20 s / σ_bg 6e-5 |
+| Start alignment | aligning by eye gave most of the remaining right drift; wheels against a straight bar: 8/32 mm and 40/105 mm at 8/16 m (residual drift 0.004–0.007 °/s, ≤ 0.2° alignment) | align with the wheels on a bar every run |
+| Corners | `W` stops up to 1° short (tolerance, console only); gyro scale within ≈ 0.3 % in the `W` test; in AUTO the 45° corner still turns too far (team, qualitative) | measure the leg-2 heading at 4 m and 8 m, then `imu_gz_scale` 402 = 0.9907·(1 + δ/45°) |
+| Encoders | on the paving the wheel difference is useless for heading (leg 1: 128 mm = 33° of false turn) but fine for distance (0.3 %) | heading from the gyro only, as designed |
+| Degraded speed | REQ-MSN-04 slowed leg 3 to 0.20 m/s and made the time-integrated error worse | D-98: 0.30 m/s |
+| Corner re-estimate | the ZUPT at a corner shifts the EKF pose by ≈ 0.2 m; the next leg can start above `gnd_ey_max` 0.15 m → `RECOVER`, 0x11 (SIL, maybe Auto-test2 leg 4) | open, D-98: e.g. skip the bound in the first metre after a TURN |
+| S2 | remounted 88 mm / 30°, reads `PATH` at 155–168 mm; saw the raised rubber joint on leg 3 as `EDGE_UP` (interlock, 0x11), never `GRASS` | D-96; edge offsets still to measure |
+| F1/F2 | 91 mm high, horizontal, the lower ROI edge sees the ground at ≈ 0.7 m → governor 0.25 m/s; both status 7 near the joint → `F_FWD_STALE` | D-100 `fwd_slow_range` 0.6; tilt both up ≈ 5–6°; F2 drops out ("no result") — check connector |
+| L1 | horizontal, mostly status 2 (nothing in reach); a person at 0.36 m on the right triggered S2 `EDGE_UP` and L1 | keep people ≥ 0.5 m off the right side |
+| IMU board | soft mount tilted up to roll 5–8° | fix level; roll enters the S2 height (REQ-LAT-07) |
+| USB | plugging resets the board (reset 0x02); a USB-C hub hid the ST-Link | direct cable; quit `screen` with Ctrl-A k |
+
+**Course survey added (leg 3):** grass edge on the right from 4.775 m; raised rubber joint (several cm) from 10.410 m; bins 18.80–20.20 m. Missing: lateral offsets path line → grass edge, → rubber joint, → bin faces.
+
+**Next:** measure the corner (leg 2 at 4 m and 8 m) and set `imu_gz_scale`; measure the leg-3 offsets; decide the corner bound (D-98); edge-following backup on leg 3 (to be specified); waypoints; tilt F1/F2.
+
 ## 1. Order and why
 
 1. **H16 first (week 13).** Optimiser differences (timing, float evaluation order, uninitialised data that `-Og` hid) must show up before the course runs, not during them. Every later gate runs on the Release build.
