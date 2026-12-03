@@ -1,0 +1,50 @@
+
+HELLO MR2006B fw 0.4-phase4 7aa5800 Debug reset=0x02 calib=0
+last hard fault: code 0x02 msp 0x20000BB0
+  00000008 FFFFFFF9 00000001 00000200
+  0000AAAA 00000008 00000000 2000053D
+  20000000 21000200 20000001 00000000
+ 1 sys_time OK
+ 2 mot      OK
+ 3 enc      OK
+ 4 par      OK
+ 6 clock    OK
+ 7 bat      OK
+ 8 imu      OK
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    OK
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+> I
+MR2006B fw 0.4-phase4 7aa5800 calib=0
+reset cause 0x02, tick 1000.0 Hz, cpu 3.5 %
+S_CTRL max 232 us, overruns 0; S_FAST max 40 us
+S_CTRL period min 19979 max 20025 mean 20000.0 us n 198; tick isr max 1.3 us
+boot failures 0x0000, par generation 0, m/cnt 63544 nm
+
+HELLO MR2006B fw 0.4-phase4 7aa5800 Debug reset=0x02 calib=0
+ 1 sys_time OK
+ 2 mot      OK
+ 3 enc      OK
+ 4 par      OK
+ 6 clock    OK
+ 7 bat      OK
+ 8 imu      OK
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    OK
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help

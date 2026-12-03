@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Logic of the ground-station GUI (tools/gs_gui.py), without Tk: build detection, ports, session log,
-H11b checks, doc writer, map tagger. Decisions G-1 ... G-26 in docs/GS_GUI_PLAN.md, D-102.
+H11b checks, doc writer, map tagger. Decisions G-1 ... G-26 in docs/GS_GUI_PLAN.md, D-104.
 
 Builds on tools/gs_log.py (codec, uplink rule, CSV sink, name tables). Standard library only; pyserial is
 needed for real ports (PortThread), not for the selftest.

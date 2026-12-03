@@ -4,7 +4,7 @@
 #include "map.h"
 
 static const seg_t SEG[] = {
-    { SEG_LINE, { .line = { 0.0f, 0.0f, 16.45f, 0.0f } }, 0.3f, 0.6f, 0.6f, BND_NONE, BND_NONE, 0, SEG_F_STOP_AT_END, 0U, 0U },
+    { SEG_LINE, { .line = { 0.0f, 0.0f, 16.45f, 0.0f } }, 0.3f, 0.6f, 1.2f, BND_NONE, BND_NONE, 0, SEG_F_STOP_AT_END, 0U, 0U },
     { SEG_TURN, { .turn = { -0.785398163f } }, 0.0f, 0.0f, 0.0f, BND_NONE, BND_NONE, 0, 0, 0U, 0U },
     { SEG_LINE, { .line = { 16.45f, 0.0f, 25.9782639f, -9.52826388f } }, 0.3f, 0.6f, 0.6f, BND_NONE, BND_NONE, 0, SEG_F_STOP_AT_END, 0U, 0U },
     { SEG_TURN, { .turn = { -2.35619449f } }, 0.0f, 0.0f, 0.0f, BND_NONE, BND_NONE, 0, 0, 0U, 0U },
@@ -19,7 +19,7 @@ static const seg_t SEG[] = {
 };
 
 const course_t course_jardin = {
-    "jardin", "688d6a9a39285f2b6dbbe6921d21b3198c50f98d",
+    "jardin", "adf1261f4cc09addeef847e5665e87cca2fc2e78",
     0.0f, 0.0f, 0.0f,
     SEG, (uint16_t)(sizeof SEG / sizeof SEG[0]),
     NULL, 0U,

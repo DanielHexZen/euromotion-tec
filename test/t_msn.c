@@ -1118,6 +1118,52 @@ static void evade(void)
     CHECK(msn_state(&h.m) == MSN_AUTO_OBST_WAIT && h.m.evd.st == EVD_BLOCKED);
 }
 
+/* ---- D-103: evasion planned while driving ---- */
+static void evade_flying(void)
+{
+    h_t h;
+    REQ("D-103: evd_fly_range 1.0 m: the box at 0.9 m is passed at speed, no stop, no back-off, back on the path");
+    h_init(&h);
+    CHECK(par_set(759, 1.0f) == ST_OK);
+    CHECK(par_set(760, 1.0f) == ST_OK);
+    wide_course(&h, 0U);
+    to_drive(&h);
+    steps_w(&h, 100);
+    h.in.v_limit = 0.25f;
+    h.in.gnd_r = GND_FAR;
+    g_ox = h.in.est.x[0] + 1.2f;                                  /* comes into view (0.9 m) while driving */
+    g_ylo = -0.05f;
+    g_yhi = 0.05f;
+    clr(&h);
+    float ymin = 0.0f, vmin = 1.0f;
+    bool in_ev = false;
+    for (int i = 0; i < 1500 && !(in_ev && msn_state(&h.m) == MSN_AUTO_DRIVE); i++) {
+        owld(&h);
+        step(&h);
+        if (msn_state(&h.m) == MSN_AUTO_EVADE) { in_ev = true; ymin = fminf(ymin, h.out.y_off); vmin = fminf(vmin, h.out.v); }
+    }
+    CHECK(in_ev && msn_state(&h.m) == MSN_AUTO_DRIVE);
+    CHECK(!seen(&h, MSN_AUTO_OBST_STOP) && !seen(&h, MSN_AUTO_OBST_WAIT) && !seen(&h, MSN_AUTO_RECOVER));
+    CHECK(!cmd(&h, MC_MOVE) && !cmd(&h, MC_BRAKE) && !cmd(&h, MC_STOP));
+    CHECK(ymin < -0.3f && vmin > 0.1f);                           /* moved aside without stopping */
+    CHECK(h.in.est.x[0] > g_ox);                                  /* past the box */
+    owld_steps(&h, 300);
+    CHECK_NEAR(h.out.y_off, 0.0, 0.02);
+
+    REQ("D-103: evd_fly_range 0 (default) keeps the stop-and-wait of the spec");
+    h_init(&h);
+    CHECK(par_set(759, 1.0f) == ST_OK);
+    wide_course(&h, 0U);
+    to_drive(&h);
+    steps_w(&h, 100);
+    h.in.v_limit = 0.25f;
+    h.in.gnd_r = GND_FAR;
+    g_ox = h.in.est.x[0] + 1.2f;
+    clr(&h);
+    for (int i = 0; i < 400 && msn_state(&h.m) == MSN_AUTO_DRIVE; i++) { owld(&h); step(&h); }
+    CHECK(msn_state(&h.m) == MSN_AUTO_OBST_STOP);
+}
+
 /* ---- D-101: expected edge on a surveyed raised boundary ---- */
 static void edge_course(h_t *h, bnd_t b)
 {
@@ -1258,4 +1304,5 @@ void t_msn(void)
     REQ("REQ-MSN-01/05/06, REQ-EVD-01..04: OBST_WAIT -> EVADE -> DRIVE, safety precedence, guards, right-only (evd_en 1)");
     evade();
     expected_edge();
+    evade_flying();
 }

@@ -15,7 +15,7 @@ start: {x: 0.0, y: 0.0, theta_deg: 0.0}
 defaults: {v_max: 0.30, w_left: 0.60, w_right: 0.60,
            bnd_left: none, bnd_right: none, ref_side: none}
 legs:
-  - line:     {len: 16.450}               # leg 1: start cross along the chalk line
+  - line:     {len: 16.450, w_right: 1.20} # leg 1: start cross along the chalk line; corridor 1.20 m right for the evasion demo (phase 6: needs > 0.68 m with two front points)
   - turn:     {by_deg: -45}               # 45° CW (nominal)
   - line:     {len: 13.475}               # leg 2
   - turn:     {by_deg: -90}               # 90° CW (nominal)

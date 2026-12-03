@@ -10,6 +10,8 @@ enum { VL_G1, VL_G2, VL_G3, VL_G4, VL_F1, VL_F2, VL_L1, VL_S2, VL_N };
 
 #define VL_ST_VALID       0U
 #define VL_ST_SIGNAL_FAIL 2U   /* ULD range status mapping [VERIFY] against VL53L1X_GetResult */
+#define VL_ST_OUT_OF_BOUNDS 4U /* phase out of the valid limits: target beyond the short-mode range */
+#define VL_ST_WRAP        7U   /* wrapped target: beyond the unambiguous range (room walls in short mode, D-102) */
 
 typedef struct {
     float    range_m;       /* raw distance                 */
