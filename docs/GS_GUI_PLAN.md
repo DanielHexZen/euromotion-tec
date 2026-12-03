@@ -1,0 +1,57 @@
+# Ground-station GUI — plan and decisions (2026-12-03)
+
+Live plotter, logger, parameter panel and H11b runner for the MR2006B binary protocol (spec §8), built on
+`tools/gs_log.py` (`PHASE4_TELEMETRY.md` package 3). Status: **plan agreed, not built.**
+
+## Findings that shape the design
+
+- **Same wire format in phase 4 and phase 7.** `proto.h`, `proto.c`, `tlm_pure.c`, `tlm.h` are identical on
+  `phase4-telemetry` (a32f6c6) and `phase7-integration` (8a5515e). One decoder serves both builds.
+- **What differs between the builds:** `par_table.h` (132 vs 172 parameters), `msn.h` (phase 7 appends
+  `AUTO_EVADE`), `com1_mode` 901 default (phase 4: 1, radio binary from boot; phase 7: 0, text until H11b, D-93).
+- **`HELLO` cannot tell the builds apart by version:** both say `APP_VERSION "0.4-phase4"`, fw 0.4. The flashed
+  build of 2026-12-01/02 is `24ce55e-dirty`, a phase-7 commit. Only `git_hash` discriminates.
+- **`7019e63` (`fw 0.1-phase0`) has no binary protocol.** Text console only.
+- **Parameters live in RAM only** (no flash storage) and `com1_mode` is read once in `tlm_init()` at boot. A
+  `P901=1` at run time does not switch the radio and is lost at the next reset.
+- **The `a` auto-print (4 Hz, text mode only)** carries more than the telemetry: wheel counts, wheel position
+  and speed per side, mode and phase, `POSE t x y th` (EKF, D-92) and `VL <id> <mm>/<status> [class]` for
+  F1, F2, L1, S2 (D-99). `TELEM_FAST` (10 Hz, binary) has the EKF pose, `v`, `w`, duties, `e_y`, `gnd`
+  (S2 side class) and `fwd` (minimum forward range), but **no range per VL sensor**. Per-sensor ranges at the
+  result rate come only from capture set 3 `VL` (`FEAT_CAPTURE`).
+- `ground_station/` speaks an older, different protocol (HELLO 0x80, other mode enum). Not used.
+
+## Decisions
+
+| # | Decision |
+|---|---|
+| G-1 | New tool `tools/gs_gui.py`; `ground_station/` stays untouched. `gs_log.py` stays CLI-compatible (the H11b checklist calls it) and its `--selftest` stays green; the GUI imports its codec, uplink rule and name tables. |
+| G-2 | Build detection: `git_hash` from `HELLO` (formatted `%07x`, 8 digits tried too; `strtoul` drops a leading zero). The tool reads `par_table.h` and `msn.h` **at that commit** (`git show <hash>:…`), so every build gets its own parameter catalogue and state names. Unknown hash: manual choice phase 4 / phase 7. `dirty` set: warning (the catalogue may not match). No binary `HELLO` after `BIN`: text-only session. |
+| G-3 | Phase 7 gets its own version: `APP_VERSION "0.7-phase7"`, `APP_FW_MINOR 7` in `app_priv.h` (effective at the next flash; spec §18.2 entry). Phase 4 stays `0.4-phase4`. |
+| G-4 | The tool switches a port to binary itself when the vehicle is not in binary: console line `BIN` on that port (§8.1), for USB and radio. It may set `com1_mode` 901; because parameters are RAM-only and read at boot, `BIN` is what switches now, `P901` only matters for a build that stores parameters. Text consoles come back with `#TEXT` / `MODE_TEXT`. |
+| G-5 | Ports: USB (ST-Link VCP, USB VID 0x0483, 115200 Bd) and radio (HC-12 on FTDI, VID 0x0403, 19200 Bd, 9600 fallback D-35), auto-assigned, manual override. **Both at once** possible: one reader thread per port, each logs; radio uplink follows the §8.3 window (`Uplink` of `gs_log.py`), USB sends at once. `CAP_GET` offered on USB only. |
+| G-6 | One STOP button, always visible: `STOP` and `STOPALL` (vid 0xFF) on every binary port, `s` on every text port. |
+| G-7 | Plots, selectable source (one port plotted, both logged, link statistics for both): x/y track, `th`, `v`/`w`, duty L/R, `e_y`, battery, σ x/y/θ, frame loss over time, `fwd`, `gnd`/S2 class. **The whole `a` line can be plotted**: on a text port with auto-print the tool parses the status, `POSE` and `VL` lines (4 Hz) and plots wheel counts/positions/speeds, EKF pose, F1/F2/L1/S2 ranges with status and the S2 class. Typical parallel use: USB text with `a`, radio binary. |
+| G-8 | Text console per port in the GUI (H11b mixes USB text and radio binary). |
+| G-9 | Parameter panel from the catalogue of G-2: id, name, unit, range, flag L/S, default, current value. GET/SET over binary (`PARAM_GET`/`PARAM_SET`, result shown, value read back) or `P<id>=`/`P<id>?` on a text port. Range checked before sending. Only `com1_mode` (G-4) is ever set without an operator action. |
+| G-10 | Logs in `tools/data/<YYYY-MM-DD>/<label>/`, date automatic, **label asked when the session ends** (written to a temporary folder until then). Content: raw `.bin` per port (replayable with `gs_log.py --file`), the `gs_log.py` CSVs per port, console transcript per port, `README.md` with build (hash, dirty, phase), ports, baud and the `L` dump (`PHASE7_INTEGRATION.md` §4.1). |
+| G-11 | H11b tab for both builds. Steps 1–10 of `PHASE4_TELEMETRY.md` §4; on a phase-7 build step 1 reads "radio shows text at boot, the tool's `BIN` switches it". Automatic checks from the CSVs: row counts, frame loss, `rx_err` 0, `stack_free` ≥ 2048, ACK results 0/0/5/5 (`MODE`), event 0x101 and `ev_drop` 0, capture index continuity, radio `CAPGET` → 5. Manual steps by operator prompt (pass/fail + note). |
+| G-12 | Doc update by the tool: after an H11b run it ticks the passed steps and writes a dated result block (build, steps, numbers, log folder) into `PHASE4_TELEMETRY.md` §4 and the status table; the spec H11b row (§14.3) the same way. The commit stays a human step. |
+| G-13 | Dropped: joystick and DRIVE from the GUI, H11 link map (later, own package), new dependencies beyond pyserial and matplotlib (Tkinter from the standard library). |
+| G-14 | Tests: `gs_gui.py --selftest` without hardware: hash formatting and lookup, `par_table.h` and `msn.h` parsing at a commit, `a`-line parser on the logs of 2026-12-01, H11b evaluators on synthetic CSVs, doc writer on a copy. |
+
+## Branch
+
+`claude/exciting-mccarthy-6pn1f6` is at `phase7-integration` (8a5515e). Work is committed there; once done,
+`phase7-integration` is fast-forwarded to it on request. `phase4-telemetry` is not changed (G-2 reads it).
+
+## Work order
+
+1. `app_priv.h` version 0.7 (G-3), spec §18.2 entry.
+2. Build lookup and catalogue parser (G-2), selftest.
+3. Port layer: two ports, auto-assignment, binary switch, STOP (G-4–G-6, G-8).
+4. Logging and end-of-session label (G-10).
+5. Plots incl. `a`-line parser (G-7).
+6. Parameter panel (G-9).
+7. H11b tab and doc writer (G-11, G-12).
+8. Docs: usage in `PHASE4_TELEMETRY.md` (ground-station row and §4), this file to status "built".
