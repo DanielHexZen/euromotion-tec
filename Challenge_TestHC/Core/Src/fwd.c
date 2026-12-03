@@ -22,7 +22,9 @@ void fwd_on_meas(fwd_t *f, uint8_t id, const vl_meas_t *m, uint8_t zone)
     fwd_sensor_t *s = &f->s[id - VL_F1];
     float r;
     if (m->status == VL_ST_VALID)            { r = m->range_m; }
-    else if (m->status == VL_ST_SIGNAL_FAIL) { r = INFINITY; }      /* nothing in range: free */
+    else if (m->status == VL_ST_SIGNAL_FAIL || m->status == VL_ST_OUT_OF_BOUNDS || m->status == VL_ST_WRAP) {
+        r = INFINITY;                                                /* nothing within the short-mode range: free (D-102) */
+    }
     else                                     { return; }             /* unknown */
     if (zone >= FWD_Z_L && zone <= FWD_Z_R) {                        /* REQ-FWD-02: newest range per zone */
         fwd_zone_t *z = &s->z[zone - FWD_Z_L];

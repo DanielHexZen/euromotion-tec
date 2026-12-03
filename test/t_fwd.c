@@ -76,7 +76,7 @@ void t_fwd(void)
     put(&f, VL_F1, 0.2f, VL_ST_VALID, t); put(&f, VL_F2, 2.0f, VL_ST_VALID, t); fwd_step(&f, 0.2f, t * 1000U); t += 20U;
     CHECK(fwd_reflex(&f));                                     /* obstacle that stays is seen */
 
-    REQ("REQ-FWD-01: signal fail counts as free, other invalid states as unknown; stale after vl_timeout");
+    REQ("REQ-FWD-01, D-102: signal fail, out of bounds and wrap count as free, other invalid states as unknown; stale after vl_timeout");
     fwd_init(&f);
     t = 0U;
     for (uint32_t k = 0U; k < 3U; k++, t += 20U) {
@@ -86,9 +86,16 @@ void t_fwd(void)
     }
     CHECK(isinf(fwd_range(&f, 0U)));
     CHECK(!fwd_reflex(&f) && !fwd_stale(&f));
+    for (uint32_t k = 0U; k < 15U; k++, t += 20U) {             /* a classroom in short mode: walls beyond 1.3 m */
+        put(&f, VL_F1, 0.129f, VL_ST_WRAP, t);
+        put(&f, VL_F2, 0.017f, VL_ST_OUT_OF_BOUNDS, t);
+        fwd_step(&f, 0.3f, t * 1000U);
+    }
+    CHECK(isinf(fwd_range(&f, 0U)) && isinf(fwd_range(&f, 1U)));
+    CHECK(!fwd_reflex(&f) && !fwd_stale(&f));
     for (uint32_t k = 0U; k < 15U; k++, t += 20U) {
-        put(&f, VL_F1, 0.1f, 4U, t);
-        put(&f, VL_F2, 0.1f, 4U, t);
+        put(&f, VL_F1, 0.1f, 1U, t);                             /* sigma fail: unknown */
+        put(&f, VL_F2, 0.1f, 1U, t);
         fwd_step(&f, 0.3f, t * 1000U);
     }
     CHECK(fwd_stale(&f));
@@ -100,7 +107,7 @@ void t_fwd(void)
     CHECK(!fwd_stale(&f));
     for (uint32_t k = 0U; k < 15U; k++, t += 20U) {            /* F1 alternates 1.0 / 2.5 m: every sample a jump */
         put(&f, VL_F1, (k & 1U) ? 1.0f : 2.5f, VL_ST_VALID, t);
-        put(&f, VL_F2, 0.0f, 4U, t);                           /* F2 unknown */
+        put(&f, VL_F2, 0.0f, 1U, t);                           /* F2 unknown (sigma fail) */
         fwd_step(&f, 0.0f, t * 1000U);
     }
     CHECK(fwd_stale(&f));
