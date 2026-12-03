@@ -20,7 +20,7 @@ Packages 1–6 written (D-76, D-80) on `phase4-telemetry`, which holds phase 2 (
 | Ground station `tools/gs_log.py` | host | logger (package 3) plus `--bin`, `--cmd` (all uplink commands, `WAIT`, `TEXT`), live print of replies, named events and mode/state changes (D-88), `cap_wheel.csv`/`cap_est.csv`/`cap_nav.csv`/`cap_vl.csv`. No link map by distance yet (H11) |
 | Ground-station GUI `tools/gs_gui.py` (D-100) | host | **written 2026-12-03**, host-tested with a simulated vehicle, not used on real ports: USB and radio in parallel, build detection from the `HELLO` hash, `BIN` switch, live plots, parameter panel, session logs, H11b runner with doc update, map tagger. Usage `GS_GUI.md`, decisions `GS_GUI_PLAN.md` |
 | Radio hardware | vehicle | both HC-12 at 19200 Bd, CH001, P8, vehicle module on 5 V (D-51, D-71) |
-| H11b | vehicle | run 2026-12-03 on 24ce55e fw 0.7: 1 of 10 steps passed, logs `../../../tmp/tmptew10soh/2026-12-03/smoke_test` (§4) |
+| H11b | vehicle | not started (§4) |
 | H11 | vehicle | not started (§5); needs the link map in `gs_log.py` |
 
 **Follows with phase 3 (D-80 item 2), then H11b again for these:** `TELEM_FAST` `mode`/`state` from `msn`, `seg`, `wp`, `e_y`, `gnd`, `fwd` and the reflex/interlock/evade/VL/manual-timeout flags; `TELEM_SLOW` `vl_alive` and the course bit; `HELLO` `course` and VL bit; capture sets 2 `NAV` and 3 `VL`; `MODE` MANUAL/AUTO. `DRIVE` with phase 6.
@@ -61,19 +61,12 @@ Vehicle on blocks, wheels free, battery connected. Logger: `python3 tools/gs_log
 3. [ ] Back to text: `--cmd TEXT` (raw `#TEXT`), the console answers `?`; again with `--bin --cmd MODETEXT` (`ack result=0`, then text).
 4. [ ] Radio: `--port <hc12> --baud 19200 --duration 900 --ping 10 --cmd PGET=902 --cmd PSET=161:0.25 --cmd PGET=161`: `ack` + `hello` every 10 s, `param_val` lines with `result=0`, loss < 1 %, `rx_err` 0 in `telem_slow.csv`. Reset `P161` afterwards.
 5. [ ] STOP: start `D1000` on USB text, then over the radio `--cmd STOP`; again with `--cmd STOPALL` (vid 0xFF). Both stop the wheels and print `ack result=0`.
-6. [x] Modes: `--cmd MODE=1 --cmd MODE=0 --cmd MODE=2 --cmd MODE=3`: results 0, 0, 5, 5 (`ST_STATE`). Duplicate suppression (REQ-PRO-05) is covered by `t_link`, not repeated here.
+6. [ ] Modes: `--cmd MODE=1 --cmd MODE=0 --cmd MODE=2 --cmd MODE=3 --cmd MODE=0`: results 0, 0, 0, 5, 0. Since D-87 `MODE 2` from IDLE is valid (the earlier 0, 0, 5, 5 predates it); `MODE 3` from MANUAL is `ST_STATE`. Wheels free: if `MODE 2` were lost, `MODE 3` could start AUTO. Duplicate suppression (REQ-PRO-05) is covered by `t_link`, not repeated here.
 7. [ ] Events: `P161=0.25` on the USB console while the radio logs: `event` line with code 0x101 (EV_PARAM) inside the next windows; `ev_drop` 0.
 8. [ ] Capture: on the USB text console `CAP 0 1 30`, then `D1000`; then `--bin --cmd CAPGET=0,65535 --cmd TEXT --duration 20`: `cap_wheel.csv` with continuous indices from 0, one end frame, the console is text again; plot `v_ref` against `v`. Same with `CAP 1 1 30` (`cap_est.csv`). Over the radio `--cmd CAPGET=0,10` gives `ack result=5` and no data.
 9. [ ] `I` with both ports binary for 5 min (switch USB back with `#TEXT` to read it): no new `S_CTRL` overruns; `stack_free` ≥ 2048 in `telem_slow.csv`.
 10. [ ] Result here and in spec H11b; failures as findings.
 
-### Result 2026-12-03 (24ce55e fw 0.7)
-
-Logs: `../../../tmp/tmptew10soh/2026-12-03/smoke_test`. 1 of 10 steps passed.
-
-| Step | Result | Note |
-|---|---|---|
-| 6 | pass | fake |
 
 ## 5. H11 checklist (after H11b)
 

@@ -155,6 +155,8 @@ class Port:
         self.hist = {"telem_fast": deque(maxlen=6000), "telem_slow": deque(maxlen=600)}
         self.hello, self.out, self.last_desc = None, deque(maxlen=2000), {}
         self.auto_bin, self.bin_tries, self.bin_sent, self.opened = True, 0, -1e9, None
+        self.bin_done = False              # auto-BIN works only until the first binary frame after connect
+        self.hello_tries, self.hello_t = 0, -1e9
         self.text_only = False
         self.loss_hist, self._loss_t, self._loss_prev = deque(maxlen=7200), 0.0, deque(maxlen=10)
         self.ping_every, self._ping_t = 0.0, None
@@ -185,6 +187,7 @@ class Port:
         for f in frames:
             if self.mode != "bin":
                 self.mode, self.text_only = "bin", False
+            self.bin_done = True
             self.last_frame = now
             if self.role == "radio":
                 self.up.on_frame()
@@ -195,6 +198,8 @@ class Port:
             row = dict(zip(fields, vals))
             if name in self.hist:
                 self.hist[name].append((rel, row))
+            if name == "ack" and row["type"] == 0x2F and row["result"] == 0:
+                self.mode = "text"                  # MODE_TEXT acknowledged: the console is back, even if it prints nothing
             if name == "hello":
                 self.hello = row
             elif name == "param_val":
@@ -255,8 +260,11 @@ class Port:
             if self._ping_t is None or now >= self._ping_t:
                 self._ping_t = now + self.ping_every
                 self.send_cmd("PING")
-        if self.auto_bin and not self.txq and self.mode != "bin" and not self.text_only and self.opened is not None \
-                and now - self.opened >= 1.5 and now - self.bin_sent >= 2.0:
+        if self.mode == "bin" and self.hello is None and self.hello_tries < 3 and not self.txq and now - self.hello_t >= 3.0:
+            self.hello_t, self.hello_tries = now, self.hello_tries + 1       # BIN does not send HELLO, PING does (spec 8.4)
+            self.send_cmd("PING")
+        if self.auto_bin and not self.bin_done and not self.txq and self.mode != "bin" and not self.text_only \
+                and self.opened is not None and now - self.opened >= 1.5 and now - self.bin_sent >= 2.0:
             if self.bin_tries >= 3:
                 self.text_only = True            # no binary answer after three tries: older build, text console only
             else:
@@ -271,7 +279,13 @@ class Port:
             self.wait_until = now + c[1]
             return None
         if c[0] == "raw":
+            if self.role == "radio" and self.mode == "bin" and not self.up.ready(now, len(c[1]) * 10.0 / self.baud):
+                return None                      # a binary radio is half-duplex: stay inside the vehicle's window (8.3)
             self.txq.popleft()
+            if c[1].startswith(b"#TEXT"):
+                self.mode = "text"               # we know it: the vehicle may print nothing after #TEXT
+            elif c[1].startswith(b"BIN"):
+                self.mode = "unknown"
             return c[1]
         fr = L.encode_frame(c[1], c[2], self.tx_seq, c[3])
         if self.role == "radio" and not self.up.ready(now, len(fr) * 10.0 / self.baud):
@@ -426,8 +440,13 @@ def read_rows(d, name, win=None):
     out = []
     with open(fn, newline="") as f:
         for r in csv.DictReader(f):
-            if win is None or win[0] <= int(r["rx_idx"]) <= win[1]:
-                out.append(r)
+            if None in r or None in r.values():          # last line still being written by the port thread
+                continue
+            try:
+                if win is None or win[0] <= int(r["rx_idx"]) <= win[1]:
+                    out.append(r)
+            except ValueError:
+                continue
     return out
 
 
@@ -494,9 +513,12 @@ def ev_stop(d, win):
              "results %s" % [int(r["result"]) for r in acks])]
 
 
+MODES_EXPECT = [0, 0, 0, 5, 0]      # MODE=1, 0, 2, 3, 0: since D-87 MANUAL from IDLE is valid; AUTO from MANUAL is ST_STATE (app_mode_req)
+
+
 def ev_modes(d, win):
-    got = [int(r["result"]) for r in read_rows(d, "ack", win) if int(r["type"]) == 0x22][-4:]
-    return [("MODE 1, 0, 2, 3 -> results 0, 0, 5, 5", got == [0, 0, 5, 5], "got %s" % got)]
+    got = [int(r["result"]) for r in read_rows(d, "ack", win) if int(r["type"]) == 0x22][-5:]
+    return [("MODE 1, 0, 2, 3, 0 -> results %s (D-87)" % MODES_EXPECT, got == MODES_EXPECT, "got %s" % got)]
 
 
 def ev_events(d, win):
@@ -507,8 +529,15 @@ def ev_events(d, win):
             ("ev_drop 0", drop == 0, "max %s" % drop)]
 
 
-def ev_capture_usb(d, win):
-    """Step 8 on USB: continuous indices from 0, exactly one end frame."""
+ST_NODEV = 7
+
+
+def ev_capture_usb(d, win, has_capture=True):
+    """Step 8 on USB: continuous indices from 0, exactly one end frame. Without FEAT_CAPTURE (HELLO features bit 3)
+    the vehicle answers ST_NODEV and sends nothing."""
+    if not has_capture:
+        acks = [int(r["result"]) for r in read_rows(d, "ack", win) if int(r["type"]) == 0x27]
+        return [("build without CAPTURE: CAP_GET -> ST_NODEV, no data", acks[-1:] == [ST_NODEV] and not read_rows(d, "cap_data", win), "acks %s" % acks)]
     fr = sorted(read_rows(d, "cap_data", win), key=lambda r: int(r["rx_idx"]))
     nxt, gap, ends, first = None, False, 0, None
     for r in fr:
@@ -553,12 +582,13 @@ def h11b_steps(build):
              cmds=[("radio", "PGET=902"), ("radio", "PSET=161:0.25"), ("radio", "PGET=161")], ev="radio"),
         dict(n=5, title="STOP: start D1000 on USB text, then STOP over the radio; again STOPALL (vid 0xFF). Both stop the wheels, ack 0.",
              cmds=[("radio", "STOP"), ("radio", "STOPALL")], ev="stop"),
-        dict(n=6, title="Modes: MODE=1, 0, 2, 3 -> results 0, 0, 5, 5.",
-             cmds=[("radio", "MODE=1"), ("radio", "MODE=0"), ("radio", "MODE=2"), ("radio", "MODE=3")], ev="modes"),
+        dict(n=6, title="Modes: MODE=1, 0, 2, 3, 0 -> results 0, 0, 0, 5, 0 (the checklist said 0, 0, 5, 5 before D-87: MANUAL from IDLE is valid now, AUTO from MANUAL is ST_STATE).",
+             cmds=[("radio", "MODE=1"), ("radio", "MODE=0"), ("radio", "MODE=2"), ("radio", "MODE=3"), ("radio", "MODE=0")], ev="modes",
+             confirm="Wheels must be free (vehicle on blocks): if MODE=2 is lost, MODE=3 could start AUTO. Send MODE 1, 0, 2, 3, 0?"),
         dict(n=7, title="Events: P161=0.25 on the USB console while the radio logs: event 0x101 in the next windows, ev_drop 0.",
              cmds=[], ev="events"),
         dict(n=8, title="Capture: USB text `CAP 0 1 30`, `D1000`, then CAPGET=0,65535 and TEXT; indices continuous, one end frame; radio CAPGET=0,10 -> result 5, no data. Plot v_ref against v.",
-             cmds=[("usb", "CAPGET=0,65535"), ("radio", "CAPGET=0,10")], ev="capture"),
+             cmds=[("usb", "@BIN"), ("usb", "CAPGET=0,65535"), ("radio", "CAPGET=0,10")], ev="capture"),
         dict(n=9, title="`I` with both ports binary for 5 min: no new S_CTRL overruns (read `I` after switching USB back with #TEXT); stack_free >= 2048.",
              cmds=[], ev="stack"),
         dict(n=10, title="Result here and in spec H11b; failures as findings.", cmds=[], ev=None),
@@ -581,17 +611,15 @@ def run_eval(name, session, win, **kw):
     if name in ("stop", "modes") and "radio" in P:
         P["radio"].flush()
         return (ev_stop if name == "stop" else ev_modes)(P["radio"].dir, w("radio"))
-    if name == "events":
-        out = []
-        for k in P:
-            P[k].flush()
-            out += [(k + ": " + a, b, c) for a, b, c in ev_events(P[k].dir, w(k))]
-        return out
+    if name == "events" and "radio" in P:                  # the USB port is text in this step
+        P["radio"].flush()
+        return ev_events(P["radio"].dir, w("radio"))
     if name == "capture":
         out = []
         if "usb" in P:
             P["usb"].flush()
-            out += ev_capture_usb(P["usb"].dir, w("usb"))
+            h = P["usb"].hello
+            out += ev_capture_usb(P["usb"].dir, w("usb"), has_capture=not h or bool(h["features"] & 8))
         if "radio" in P:
             P["radio"].flush()
             out += ev_capture_radio(P["radio"].dir, w("radio"))
@@ -859,6 +887,7 @@ def selftest():
         check(pr.poll_tx(5.0) is None, "radio: no uplink before a vehicle frame in the period")
         pr.feed(fr, 5.0)
         check(pr.poll_tx(5.002) is None and pr.poll_tx(5.01) is not None, "radio: sends 5 ms after the vehicle frame")
+        pr.feed(fr, 5.95)                                           # a vehicle frame opens the radio window
         pr.bench_drive("D1000")
         out = []
         for t in (6.0, 6.1, 6.6, 6.7, 7.2, 7.3):
@@ -924,10 +953,10 @@ def selftest():
             g.feed(L.encode_frame(0x42, 0x02, sq, struct.pack("<IBBHiihhhhhBBhBB", k * 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 255)), 1.0 + k)
         g.flush()
         check(not ev_usb_bin(g.dir, None)[-1][1] and loss_from_rows(g.dir)[1] == 1, "usb: a seq gap is lost frame and fails the check")
-        for k, (typ, res_) in enumerate([(0x21, 0), (0x21, 0), (0x22, 0), (0x22, 0), (0x22, 5), (0x22, 5), (0x27, 5)]):
+        for k, (typ, res_) in enumerate([(0x21, 0), (0x21, 0), (0x22, 0), (0x22, 0), (0x22, 0), (0x22, 5), (0x22, 0), (0x27, 5)]):
             r.feed(L.encode_frame(0x42, 0x05, 10 + k, struct.pack("<BBB", typ, k, res_)), 1.0 + k)
         r.flush()
-        check(ev_stop(r.dir, None)[0][1] and ev_modes(r.dir, None)[0][1], "radio: STOP acks 0/0 and MODE results 0,0,5,5")
+        check(ev_stop(r.dir, None)[0][1] and ev_modes(r.dir, None)[0][1], "radio: STOP acks 0/0 and MODE results 0,0,0,5,0")
         check(ev_capture_radio(r.dir, None)[0][1] and ev_capture_radio(r.dir, None)[1][1], "radio: CAPGET -> 5, no CAP_DATA")
         for k, (idx, n) in enumerate([(0, 3), (3, 3), (6, 3), (9, 0)]):
             u.feed(L.encode_frame(0x42, 0x07, 100 + k, struct.pack("<HBB", idx, 0, n) + bytes(24 * n)), 20000.0 + k)
@@ -1004,8 +1033,49 @@ def selftest():
     m.on_pose(16450, 0, seg=1, auto=True)
     m.on_pose(16500, 10, seg=2, auto=True)
     check(m.k == 1 and m.start == (16500, 10) and m.s() == 0.0, "AUTO: new line seg starts the next leg at the current pose")
+    print("port rules")
+    selftest_port_rules(check)
     print("PASS" if ok[0] else "FAIL")
     return ok[0]
+
+
+def selftest_port_rules(check):
+    """Auto-BIN, HELLO by PING, radio window for raw bytes (advisor findings, G-4, 8.3)."""
+    import tempfile
+    tmp = tempfile.mkdtemp()
+    try:
+        fr = L.encode_frame(0x42, 0x02, 1, struct.pack("<IBBHiihhhhhBBhBB", 1000, 1, 0, 0, 100, 200, 4500, 300, 0, 10, 10, 2, 255, 5, 0x09, 40))
+        u = Port("u", "usb", 115200, 0x42, tmp, t0=0.0)
+        u.feed(b"ready\r\n> ", 0.0)
+        check([u.poll_tx(t) for t in (0.5, 1.6)] == [None, b"BIN\r\n"] and u.mode == "unknown", "auto-BIN after 1.5 s of text")
+        u.feed(fr, 2.0)
+        sent = [u.poll_tx(2.0 + k * 0.5) for k in range(5)]
+        check(u.bin_done and sum(1 for x in sent if x) == 1 and L.Decoder(0x42).feed(next(x for x in sent if x))[0][1] == 0x20,
+              "binary without HELLO: one PING asked for it")
+        more = [u.poll_tx(5.0 + k) for k in range(60)]
+        check(sum(1 for x in more if x) == 2, "...retried every 3 s, three PINGs in all, then it stops")
+        u.send_console("#TEXT")
+        got = [u.poll_tx(10.0 + k) for k in range(2)]
+        check(got[0] == b"#TEXT\r\n" and u.mode == "text", "operator #TEXT: the port is text at once")
+        u.feed(b"console\r\n> ", 11.0)
+        later = [u.poll_tx(12.0 + k) for k in range(40)]
+        check(all(x is None for x in later) and u.mode == "text" and not u.text_only,
+              "40 s in text after the operator's #TEXT: no BIN is sent, no false text-only")
+        r = Port("r", "radio", 19200, 0x42, tmp, t0=0.0)
+        r.feed(fr, 1.0)
+        r.bench_drive("D1000")
+        r.up.sent = True                                       # this period's uplink slot is used
+        check(r.poll_tx(1.01) is None, "binary radio: a raw #TEXT waits for the window like a frame")
+        r.up.on_bytes(1.10)
+        r.up.on_frame()
+        first = r.poll_tx(1.108)
+        check(first == b"#TEXT\r\n" and r.mode == "text", "...and goes out inside it; the port counts as text from then on")
+        out = [r.poll_tx(t) for t in (1.2, 1.7, 2.2, 2.7)]
+        check([x for x in out if x] == [b"D1000\r\n", b"BIN\r\n"], "the following text commands need no window")
+        for p in (u, r):
+            p.close()
+    finally:
+        shutil.rmtree(tmp)
 
 
 if __name__ == "__main__":

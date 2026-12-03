@@ -34,6 +34,7 @@ class App:
         from tkinter import ttk
         self.tk, self.ttk, self.root = tk, ttk, root
         self.factory, self.datadir, self.repo = serial_factory, datadir, repo
+        self.doc4, self.spec = C.DOC4, C.SPEC            # the files the H11b result is written to (a test points them at copies)
         self.session, self.threads, self.build, self.hello_seen = None, {}, None, {}
         self.tagger, self.course, self.win, self.com1_state = None, None, {}, "idle"
         self.ask_label = self._ask_label
@@ -520,11 +521,14 @@ class App:
     def h_cmds(self):
         if not self.session:
             return
+        if self.hsel.get("confirm") and not self.confirm("H11b step %d" % self.hsel["n"], self.hsel["confirm"]):
+            self._hlog(["not sent"])
+            return
         sent = []
         for role, cmd in self.hsel["cmds"]:
             p = self.port(role)
             if p and role in self.threads:
-                p.send_cmd(cmd)
+                (p.send_console(cmd[1:]) if cmd.startswith("@") else p.send_cmd(cmd))      # "@..." = console line
                 sent.append("%s: %s" % (role, cmd))
         self._hlog(["sent: " + (", ".join(sent) or "nothing (needed port not open, or step has no helper commands)")])
 
@@ -756,7 +760,7 @@ class App:
         if s.h11b and s.build:
             if self.confirm("H11b", "Write the H11b result (%d steps) into PHASE4_TELEMETRY.md and the spec?\nThe commit stays yours." % len(s.h11b)):
                 try:
-                    C.write_h11b_docs(s.h11b, s.build.label, os.path.relpath(final, C.ROOT), s.date)
+                    C.write_h11b_docs(s.h11b, s.build.label, os.path.relpath(final, C.ROOT), s.date, self.doc4, self.spec)
                     msg += "\nDocs updated (git diff docs/)."
                 except Exception as e:
                     msg += "\nDocs NOT updated: %s" % e
@@ -782,7 +786,7 @@ class FakeVehicle:
         self.t0, self.mode, self.vid, self.hash = time.monotonic(), "text", vid, git_hash
         self.out, self.rx, self.seq, self.last, self.slow = bytearray(), [], 0, 0.0, 0.0
         self.dec = L.Decoder(vid)
-        self.params, self.x = {161: 0.3, 901: 0.0, 902: 100.0}, 0.0
+        self.params, self.x, self.vmode = {161: 0.3, 901: 0.0, 902: 100.0}, 0.0, 0
         self.out += b"\r\nHELLO MR2006B fw 0.7-phase7 24ce55e-dirty Debug reset=0x02 calib=0\r\nready, ? for help\r\n> "
 
     def _frame(self, typ, payload):
@@ -800,7 +804,7 @@ class FakeVehicle:
                 self.last = now
                 t = int((now - self.t0) * 1000)
                 self.x += 10.0
-                self._frame(2, struct.pack("<IBBHiihhhhhBBhBB", t, 1, 0, 0, int(self.x), int(self.x / 4), int(self.x), 100, 0, 50, 50, 0, 255, 3, 0x09, 80))
+                self._frame(2, struct.pack("<IBBHiihhhhhBBhBB", t, self.vmode, 0, 0, int(self.x), int(self.x / 4), int(self.x), 100, 0, 50, 50, 0, 255, 3, 0x09, 80))
             if now - self.slow >= 1.0:
                 self.slow = now
                 self._frame(3, struct.pack("<IHHHHhhhHBBHHHHHBBB", int((now - self.t0) * 1000), 7400, 12, 12, 30, 0, 0, 2200, 0, 0, 5, 0, 0, 0, 0, 3000, 7, 7, 0))
@@ -817,9 +821,9 @@ class FakeVehicle:
         if self.mode == "text":
             for line in bytes(b).split(b"\n"):
                 line = line.strip()
-                if line == b"BIN":
+                if line == b"BIN":                                  # like the firmware: a text line, no HELLO (spec 8.4: boot and PING only)
+                    self.out += b"BIN, #TEXT returns\r\n"
                     self.mode = "bin"
-                    self._hello()
                 elif line:
                     self.out += b"> " + line + b"\r\n"
                     if line.startswith(b"P") and line.endswith(b"?"):
@@ -835,8 +839,20 @@ class FakeVehicle:
                 if typ == 0x20:
                     self._frame(5, struct.pack("<BBB", typ, seq, 0))
                     self._hello()
-                elif typ in (0x21, 0x22, 0x2F):
-                    self._frame(5, struct.pack("<BBB", typ, seq, 5 if (typ == 0x22 and pl[0] >= 2) else 0))
+                elif typ == 0x22:
+                    m, cur = pl[0], self.vmode                     # app_mode_req: IDLE 0, BENCH 1, MANUAL 2, AUTO 3
+                    res = 0
+                    if m == 0:
+                        self.vmode = 0
+                    elif m == 1:
+                        res, self.vmode = (0, 1) if cur in (0, 1) else (5, cur)
+                    elif m == 2:
+                        res, self.vmode = (0, 2) if cur in (0, 2) else (5, cur)
+                    elif m == 3:
+                        res, self.vmode = (0, 3) if cur == 0 else (5, cur)
+                    self._frame(5, struct.pack("<BBB", typ, seq, res))
+                elif typ in (0x21, 0x2F):
+                    self._frame(5, struct.pack("<BBB", typ, seq, 0))
                     if typ == 0x2F:
                         self.mode = "text"
                         self.out += b"\r\nconsole\r\n> "
@@ -886,6 +902,10 @@ def selftest():
         return vehicles[device]
     try:
         app = App(root, serial_factory=factory, datadir=tmp, devices=[])
+        app.doc4, app.spec = os.path.join(tmp, "p4.md"), os.path.join(tmp, "spec.md")      # never the real docs
+        shutil.copy(C.DOC4, app.doc4)
+        shutil.copy(C.SPEC, app.spec)
+        real = {f: open(f, "rb").read() for f in (C.DOC4, C.SPEC)}
         app.confirm = lambda *a: True
         app.info = lambda *a: None
         app.err = lambda t, m: print("ERR", t, m)
@@ -898,7 +918,9 @@ def selftest():
               "both ports start in text, the tool switches them to binary and sees HELLO")
         check(app.build is not None and app.build.phase == "phase7" and "AUTO_EVADE" in L.STATES and "24ce55e" in app.build_var.get(),
               "build detected from the HELLO hash: %s" % app.build_var.get())
-        check(any(b == b"BIN\r\n" for b in vehicles["fake-usb"].rx), "BIN sent on USB")
+        check(any(b == b"BIN\r\n" for b in vehicles["fake-usb"].rx) and any(L.Decoder(0x42).feed(b) and L.Decoder(0x42).feed(b)[0][1] == 0x20
+                                                                              for b in vehicles["fake-usb"].rx if b[-1:] == b"\0"),
+              "BIN sent on USB, then a PING because BIN brings no HELLO")
         check(pump(3, lambda: app.com1_state == "done") and vehicles["fake-radio"].params[901] == 1.0, "com1_mode set to 1 on the radio")
         app.replot()
         check(len(app.lines["track"].get_xdata()) > 5 and len(app.lines["bat"].get_xdata()) >= 1, "plots hold telemetry")
@@ -924,7 +946,7 @@ def selftest():
         app.h_cmds()
         pump(3)
         app.h_stop()
-        check("PASS" in app.hres.get("1.0", "end") and app.hverdict.get() == "pass", "H11b step 6 evaluates MODE results 0,0,5,5 from the log")
+        check("PASS" in app.hres.get("1.0", "end") and app.hverdict.get() == "pass", "H11b step 6 evaluates MODE results 0,0,0,5,0 from the log")
         app.hnote.set("fake")
         app.h_save()
         # map: BENCH
@@ -943,6 +965,8 @@ def selftest():
         # end session
         app.ask_label = lambda: "smoke test"
         final = app.end_session()
+        check("| 6 | pass | fake |" in open(app.doc4).read() and all(open(f, "rb").read() == b for f, b in real.items()),
+              "H11b result written to the copies, the real PHASE4_TELEMETRY.md and spec are untouched")
         check(final and os.path.isdir(final) and os.path.exists(os.path.join(final, "README.md")) and
               os.path.exists(os.path.join(final, "map_marks.csv")) and os.path.exists(os.path.join(final, "map_proposal.yaml")) and
               os.path.exists(os.path.join(final, "usb", "telem_fast.csv")) and os.path.exists(os.path.join(final, "radio", "raw.bin")),

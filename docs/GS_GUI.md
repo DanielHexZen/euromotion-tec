@@ -30,7 +30,7 @@ session folder, H11b checks, doc writer, map tagger).
 can be connected at the same time; each has its own reader thread, its own log and its own link statistics.
 
 - **Switch to binary.** A port that is not binary 1.5 s after opening gets the console line `BIN` (up to three tries, every
-  2 s). A build without the binary protocol (`fw 0.1-phase0`, `7019e63`) never answers: the port is then marked
+  2 s). This happens **only until the first binary frame after connecting**: if you then send `#TEXT` or `MODE_TEXT` the port stays text until you send `BIN` yourself (button or console). `BIN` does not make the firmware send `HELLO` (boot and `PING` only), so the tool sends `PING` (up to three times, 3 s apart) when a port is binary and no `HELLO` was seen. A build without the binary protocol (`fw 0.1-phase0`, `7019e63`) never answers: the port is then marked
   "text console only" and the console tab still works. Untick *switch ports to binary* to keep a port in text.
 - **com1_mode.** When the radio is binary and the catalogue has parameter 901, the tool reads it and sets it to 1 if it is 0
   (once per session). Parameters live in RAM and `com1_mode` is read at boot (D-93), so the switch that counts now is `BIN`;
@@ -61,7 +61,7 @@ can be connected at the same time; each has its own reader thread, its own log a
 
 ## Logs
 
-A session starts at the first *Connect* and writes to `tools/data/<date>/.tmp_<time>/`. *End session …* asks for the label and
+A session starts at the first *Connect* and writes to `tools/data/<date>/.tmp_<time>/` (hidden folder: after a crash the log is still there, rename it by hand). *End session …* asks for the label and
 renames the folder to `tools/data/<date>/<label>/` (an existing label gets `_2`):
 
 ```
@@ -86,9 +86,9 @@ that window and prints PASS/FAIL per check:
 | 2 | HELLO, duration ≥ 900 s, TELEM_FAST ≈ 10 Hz, TELEM_SLOW ≈ 1 Hz, frame loss 0, `bat_mv` within 50 mV of the value you type from `S` |
 | 3 | `MODE_TEXT` acknowledged with result 0, port is text again |
 | 4 | duration, ACK + HELLO every 10 s (the tool pings), `PARAM_VAL` of 902 and 161 with result 0, P161 reads back 0.25, loss < 1 %, `rx_err` 0 |
-| 5, 6 | `STOP`/`STOPALL` acknowledged; `MODE` 1, 0, 2, 3 give results 0, 0, 5, 5 |
-| 7 | event 0x101 received, `ev_drop` 0 |
-| 8 | `CAP_DATA` indices continuous from 0, one end frame; radio `CAP_GET` → result 5 and no data |
+| 5, 6 | `STOP`/`STOPALL` acknowledged; `MODE` 1, 0, 2, 3, 0 give results 0, 0, 0, 5, 0 (since D-87 `MODE 2` from IDLE is valid, the old checklist said 0, 0, 5, 5; `MODE 3` from MANUAL is `ST_STATE`). The step asks for confirmation first because a lost `MODE 2` would let `MODE 3` start AUTO: wheels free |
+| 7 | radio only (USB is text in this step): event 0x101 received, `ev_drop` 0 |
+| 8 | the helper sends `BIN` on USB first (a binary command to a text port is lost); `CAP_DATA` indices continuous from 0, one end frame; radio `CAP_GET` → result 5 and no data. A build without capture (`HELLO` features bit 3 clear) must answer `ST_NODEV` (7) and send nothing |
 | 9 | `stack_free` ≥ 2048 (the `I` overrun check stays manual) |
 | 1, 10 | manual |
 
@@ -127,6 +127,7 @@ the port that delivers the pose, put the vehicle at the start of a line and pres
 
 - Not run on real ports yet. The simulated vehicle (`FakeVehicle` in `gs_gui.py`) answers `BIN`, `PING`, `STOP`, `MODE`, `PARAM_*` and sends
   `TELEM_FAST`/`TELEM_SLOW`; it does not model `CAPTURE`, events or the radio window.
+- Raw bytes (`#TEXT`, `BIN`) on a binary radio wait for the vehicle's window like a frame, otherwise the half-duplex HC-12 loses them.
 - Text/binary detection of a port is by content (CRLF text lines, non-printable bytes, valid frames), so a short burst of printable bytes
   right after `#TEXT` can be misread for a moment; the transcript and `raw.bin` keep everything.
 - Capture data from `CAP_GET` is written to `cap_wheel.csv`, `cap_est.csv`, … but not plotted in the GUI (plot them with a script; the `v_ref`/`v` plot of H11b step 8 is still manual).
