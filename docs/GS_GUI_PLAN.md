@@ -104,6 +104,7 @@ Live plotter, logger, parameter panel and H11b runner for the MR2006B binary pro
 - The map code moved out of `gs_core.py` into `tools/gs_map.py`.
 - Review of the UI (advisor) led to four fixes: the space bar stops everywhere except where text is typed (an editable combobox counts as typing, a read-only one does not); the map hotkeys use the same rule; the 5 s confirmation of a Set starts when the PSET is sent
   (a queue of 170 PGETs after *Get all shown* no longer makes Sets fail); the `com1_mode` auto-set goes through the parameter log.
+- Second review (advisor) before the map went in: the demo cannot write the real course (`course_out` is a temp file); the scale comes from Corner only and a deviation above 10 % is an error; a carried class does not rewrite a leg; open intervals are refused; no stacked faces or provenance lines; a waypoint before FINISH is explained.
 - The old `map_proposal.yaml` (a bare `legs:` block) is gone; the generator writes the whole course file.
 
 ## Not built, offered (2026-12-03)

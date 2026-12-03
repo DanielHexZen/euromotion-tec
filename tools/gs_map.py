@@ -25,6 +25,8 @@ MARK_FIELDS = ["t_s", "action", "line", "yaml_leg", "s_m", "x_mm", "y_mm", "wp_i
 STRUCT = ("begin", "corner", "enter", "leg_end", "end")
 ENTRY_RE = re.compile(r"^(\s*-\s*)(line|turn|waypoint|pause|finish)\s*:\s*(\{[^#]*\})\s*(#.*)?$")
 GEOM = ("line", "waypoint", "pause")
+SCALE_TOL = 0.10                # a Corner more than 10 % away from the taped length is a mistake, not a measurement [DECIDE]
+SCALE_TOL_ONE = 1.0
 
 
 class GenError(Exception):
@@ -95,7 +97,7 @@ class MapTagger:
         self._reset()
 
     def _reset(self):
-        self.iv, self.bn, self.wps, self.ends = [], [], [], {}
+        self.iv, self.bn, self.wps, self.ends, self.pressed = [], [], [], {}, set()
         self.base, self.bins, self.carry = None, None, None
 
     # -- position
@@ -120,6 +122,8 @@ class MapTagger:
 
     def _apply(self, r):
         a, k, s = r["action"], r["line"] - 1, float(r["s_m"])
+        if a in CLASS_BND or a in ("bins_on", "bins_off", "waypoint"):
+            self.pressed.add(k)                                    # a carried class alone is not a press
         if a in CLASS_BND:
             if self.base and s > self.base[1]:
                 self.iv.append((k, self.base[0], self.base[1], s))
@@ -140,7 +144,8 @@ class MapTagger:
                 self.bn.append((k, self.bins, s))
             self.carry = self.base[0] if self.base else None
             self.base, self.bins = None, None
-            self.ends[k] = s
+            if a != "end":                                         # only a leg change gives the measured length; End mapping stops anywhere
+                self.ends[k] = s
         elif a == "begin":
             self.base, self.bins, self.carry = None, None, None
         elif a == "enter":
@@ -276,6 +281,11 @@ def generate_course(text, tg, label, nav_final=0.30, hold_range=None):
     tail = lines[last + 1:]
     defaults = course.doc.get("defaults", {})
     report, nav_u = [], _u(nav_final)
+    if tg.base is not None and not tg.done:
+        raise GenError("an interval (%s since %.2f m of leg %d) is still open: press End mapping first, then Generate" % (
+            tg.base[0], tg.base[1], (tg.k or 0) + 1))
+    if tg.bins is not None and not tg.done:
+        raise GenError("the bins overlay is still on: press Bins again or End mapping first")
 
     # physical legs from the entries (the same grouping as Course)
     groups, cur = [], None
@@ -314,14 +324,18 @@ def generate_course(text, tg, label, nav_final=0.30, hold_range=None):
     for k in range(len(groups)):
         end = tg.ends.get(k)
         scale[k] = (info[k]["L"] / UNIT) / end if end and end > 0.0 else 1.0
-        if end and abs(scale[k] - 1.0) > 0.10:
-            report.append("WARNING leg %d: measured %.2f m against %.3f m taped (scale %.3f): Corner pressed early or late?"
-                          % (k + 1, end, info[k]["L"] / UNIT, scale[k]))
+        if end and abs(scale[k] - SCALE_TOL_ONE) > SCALE_TOL:
+            raise GenError("leg %d: Corner was pressed at %.2f m, the taped length is %.3f m (scale %.3f, more than %d %% off): "
+                           "Undo and press Corner at the real end of the leg" % (k + 1, end, info[k]["L"] / UNIT, scale[k], int(SCALE_TOL * 100)))
     for w in tg.wps:
         k, su = w["k"], max(0, min(info[w["k"]]["L"], _u(w["s"] * scale[w["k"]])))
         note = ""
         if info[k]["L"] - su <= nav_u:
             su, note = info[k]["L"], "snapped to the end of leg %d" % (k + 1)
+            nxt = groups[k][-1] + 1
+            if nxt >= len(ents) or ents[nxt]["kind"] == "finish":
+                raise GenError("waypoint %d would stand at the end of the last leg, right before FINISH: not allowed (spec 7.18.4, the segment before FINISH "
+                               "must end at the start point). Mark it earlier on this leg (more than %.2f m before the end) or on the previous leg" % (w["id"], nav_final))
         elif su <= nav_u:
             if k == 0:
                 raise GenError("waypoint %d is at the start of the course (within nav_final_dist %.2f m): not possible" % (w["id"], nav_final))
@@ -335,7 +349,9 @@ def generate_course(text, tg, label, nav_final=0.30, hold_range=None):
         raise GenError("two new waypoints have the same id")
 
     # which legs change?
-    marked = {k for k, *_ in tg.iv} | set(new_wp)
+    for k in sorted({kk for kk, *_ in tg.iv} - tg.pressed):
+        report.append("leg %d: only the carried class from the previous leg and no press on it: left unchanged" % (k + 1))
+    marked = {k for k, *_ in tg.iv if k in tg.pressed} | set(new_wp)
     ids_old = {it["id"]: k for k in range(len(groups)) for it in info[k]["items"] if it["kind"] == "waypoint"}
     for i in ids_new & set(ids_old):
         marked.add(ids_old[i])
@@ -358,7 +374,7 @@ def generate_course(text, tg, label, nav_final=0.30, hold_range=None):
             soft = set()
             ivs = []
             for kk, cls, s0, s1 in tg.iv:
-                if kk != k:
+                if kk != k or k not in tg.pressed:
                     continue
                 u0, u1 = max(0, min(L, _u(s0 * scale[k]))), max(0, min(L, _u(s1 * scale[k])))
                 if u1 - u0 > CONNECT_U:
@@ -480,18 +496,23 @@ def generate_course(text, tg, label, nav_final=0.30, hold_range=None):
                 ln += "   # [leg/from/to NOT updated by the map tagger: the window crosses a split]"
         new_tail.append(ln)
     # new bins faces as commented lines (p and dir_deg need the tape)
+    have = set()
+    for ln in new_tail:
+        m = re.search(r"type:\s*face[^}]*?\bleg:\s*(\d+)[^}]*?\bfrom:\s*([-\d.]+)[^}]*?\bto:\s*([-\d.]+)", ln)
+        if m:
+            have.add((int(m[1]), round(float(m[2]), 3), round(float(m[3]), 3)))
     faces = []
     for kk, b0, b1 in tg.bn:
         a, b = _u(b0 * scale[kk]), _u(b1 * scale[kk])
         for u0, u1, nn in piece_of.get(kk, []):
             lo, hi = max(a, u0), min(b, u1)
-            if hi - lo > CONNECT_U:
+            if hi - lo > CONNECT_U and (nn, round((lo - u0) / UNIT, 3), round((hi - u0) / UNIT, 3)) not in have:
                 faces.append("# - {type: face, leg: %d, side: right, from: %s, to: %s, p: [TODO, TODO], dir_deg: TODO, sigma: 0.02}"
                              "   # bins %s-%s m of leg %d, %s [VERIFY] tape" % (nn, _fm(lo - u0), _fm(hi - u0), _fm(lo), _fm(hi), kk + 1, stamp))
     if faces:
         new_tail += ["# bins marked by the map tagger (%s): p and dir_deg of the face still need the tape; uncomment when measured" % label] + faces
         report.append("%d bins face line(s) written as comments" % len(faces))
-    head = lines[:li]
+    head = [l for l in lines[:li] if not re.match(r"^# map tagger .* re-marked on the bench", l)]      # one provenance line, the newest
     head += ["# %s: legs %s re-marked on the bench; boundaries and waypoints from bench runs are [VERIFY] against the tape survey." % (
         stamp, ", ".join(str(k + 1) for k in sorted(set(changed))) or "none")]
     body = []
@@ -512,6 +533,12 @@ def generate_course(text, tg, label, nav_final=0.30, hold_range=None):
         for a, b in ((g1["p0"], g2["p0"]), (g1["p1"], g2["p1"])):
             if math.hypot(a[0] - b[0], a[1] - b[1]) > 1e-6:
                 raise GenError("internal: a corner of the course moved by %.6f m, nothing written" % math.hypot(a[0] - b[0], a[1] - b[1]))
+    n_bnd = sum(1 for s in c2.segs if s["type"] == "line" and s.get("bnd_right", "none") != "none")
+    if n_bnd:
+        report.append("WARNING before flashing: %d line piece(s) now have a right boundary. In AUTO any class except none switches on the S2 edge update "
+                      "(msn_aid_edges) against a boundary at w_right from the path line; w_right is still the default %.2f m and not measured. "
+                      "The class name itself makes no difference in the firmware (map.c). Measure w_right (D-15, D-85) or do not flash." % (
+                          n_bnd, float(course.doc.get("defaults", {}).get("w_right", 0.0))))
     ids = [s["g"][0] for s in c2.segs if s["type"] == "waypoint"]
     if len(ids) != len(set(ids)):
         raise GenError("duplicate waypoint ids in the course: %s" % sorted(ids))
@@ -558,7 +585,7 @@ def selftest(check=None):
             else:
                 tg.press(act, t=x / 1000.0)
 
-    def scenario(wp_s=25000, wp_snap=33700, bins=True, wp_id=1):
+    def scenario(wp_s=25000, wp_snap=33700, bins=True, wp_id=1, fin=True):
         tg = MapTagger(c)
         tg.on_pose(0, 0)
         tg.begin(2)
@@ -571,9 +598,11 @@ def selftest(check=None):
             seq += [(wp_snap, ("waypoint", (wp_id + 1, 10.5), False))]
         seq += [(33840, "corner")]
         run(tg, seq)
+        if fin:
+            tg.finish(34.0)                                    # End mapping, as the operator does
         return tg
 
-    tg = scenario()
+    tg = scenario(fin=False)
     iv = [(k, cl, round(a, 2), round(b, 2)) for k, cl, a, b in tg.iv]
     chk(iv == [(2, "flat", 0.0, 4.78), (2, "grass", 4.78, 10.41), (2, "edging", 10.41, 33.84)] and len(tg.bn) == 1 and tg.k == 3 and
         tg.base == ("edging", 0.0) and len(tg.wps) == 2, "tagger: intervals, bins overlay, two waypoints, the kerb runs on over the corner")
@@ -618,7 +647,16 @@ def selftest(check=None):
     chk(text.split("\n")[0] in new and "name: jardin" in new and "defaults:" in new and "# landmarks: D-90" in new, "header comments, name and defaults survive")
     chk(sum("[VERIFY] tape" in l for l in ent) >= 3 and "bnd_right: edging" in new and "bnd_right: grass" in new, "provenance and [VERIFY] comments, grass and edging written")
     chk("ref_side: right" not in new and "w_right" not in new.split("legs:")[1], "no ref_side and no corridor widths are set")
-    chk(sum(1 for l in ent if l.startswith("# - {type: face") and "TODO" in l) >= 3, "new bins faces are commented lines with TODO positions")
+    todo = [l for l in ent if l.startswith("# - {type: face") and "p: [TODO, TODO]" in l]
+    chk(len(todo) == 2, "bins already listed as a commented line (18.8-20.2 m) are not written a second time: %d TODO face lines" % len(todo))
+    t_new = MapTagger(c)
+    t_new.on_pose(0, 0)
+    t_new.begin(2)
+    run(t_new, [(0, "flat"), (4775, "grass"), (12000, "bins_on"), (13000, "bins_off"), (33840, "corner")])
+    t_new.finish(34.0)
+    n_new, _ = generate_course(text, t_new, "newbins")
+    fl = [l for l in n_new.split("\n") if l.startswith("# - {type: face") and "map tagger newbins" in l]
+    chk(len(fl) == 1 and "p: [TODO, TODO]" in fl[0] and "[VERIFY] tape" in fl[0], "a bin that is not in the file yet becomes one commented face line with TODO position: %s" % (fl[0][:70] if fl else ""))
     chk("leg: 5" not in "\n".join(l for l in ent if l.startswith("# - {type: face") and "dir_deg: TODO" in l and "bins marked" in l), "commented lines of the old file are remapped or marked, new ones carry new numbers")
     old_com = [l for l in ent if l.startswith("# - {type: face") and "bins marked" not in l and "TODO" in l and "p: [TODO, TODO]" in l]
     chk(len(old_com) >= 2, "the two old commented landmark lines are still there (%d lines)" % len(old_com))
@@ -629,6 +667,7 @@ def selftest(check=None):
     tl.begin(3)
     run(tl, [(0, "grass"), (3333, "edging"), (7777, "flat"), (11111, "grass"), (15000, ("waypoint", (3, 10.5), True)), (19999, "edging"),
              (23456, "flat"), (28000, ("waypoint", (4, 10.5), True)), (31234, "grass"), (36784, "corner")])
+    tl.finish(40.0)
     nl4, _ = generate_course(text, tl, "many")
     c4 = Course(text=nl4)
     chk(len(c4.legs[3]["lines"]) >= 7 and abs(c4.legs[3]["len"] - 36.7843) < 1e-12 and
@@ -643,6 +682,7 @@ def selftest(check=None):
     tgb.begin(2)
     run(tgb, [(0, "flat"), (4775, "grass"), (10410, "edging"), (18800, "bins_on"), (20200, "bins_off"), (25000, ("waypoint", (1, 10.5), True)),
               (33700, ("waypoint", (2, 10.5), False)), (33840, "corner")])
+    tgb.finish(34.0)
     new2, _ = generate_course(new, tgb, "demo 2026-12-03")
     strip = lambda t: [l.split("#")[0].rstrip() for l in t.split("\n") if l.strip() and not l.lstrip().startswith("#")]      # noqa: E731
     chk(strip(new2) == strip(new), "marking an already split file again gives the same physical legs and pieces")
@@ -652,6 +692,7 @@ def selftest(check=None):
     tw.on_pose(0, 0)
     tw.begin(3)
     run(tw, [(100, ("waypoint", (7, 10.5), True)), (36784, "corner")])
+    tw.finish(40.0)
     n3, r3 = generate_course(text, tw, "w")
     cw = Course(text=n3)
     i7 = [i for i, s in enumerate(cw.segs) if s["type"] == "waypoint"]
@@ -690,6 +731,70 @@ def selftest(check=None):
         chk(False, "a waypoint inside a landmark window is refused")
     except GenError as e:
         chk("cross" in str(e), "a boundary through an active landmark window is refused: %s" % str(e)[:60])
+
+    # --- the findings of the second review ---
+    # End mapping in the middle of a leg: no scale, the grass interval is not stretched
+    th = MapTagger(c)
+    th.on_pose(0, 0)
+    th.begin(2)
+    run(th, [(0, "flat"), (4775, "grass")])
+    th.on_pose(15000.0, 0.0)
+    th.finish(16.0)
+    nh, rh = generate_course(text, th, "half")
+    ch = Course(text=nh)
+    ls = [round(l["len"], 3) for l in ch.legs[2]["lines"]]
+    chk(ls[:2] == [4.775, 10.225] and abs(sum(ls) - 33.84) < 1e-9, "End mapping at 15 m: grass 4.775-15.0 is written there (not stretched to 10.8 m): %s" % ls)
+    # Corner, a short drive, End mapping: the carried class must not rewrite leg 4
+    tc = scenario(fin=False)
+    tc.on_pose(33840.0 + 500.0, 0.0)
+    tc.finish(40.0)
+    nc, rc = generate_course(text, tc, "carry")
+    chk(strip(nc).count("bnd_right: edging") == strip(new).count("bnd_right: edging") and Course(text=nc).describe() == c.describe() and
+        len(Course(text=nc).legs[3]["lines"]) == 1 and any("carried class" in r_ for r_ in rc),
+        "Corner, 0.5 m drive, End mapping: leg 4 stays one line, and the report says why")
+    # a forgotten End mapping is refused
+    to = scenario(fin=False)
+    try:
+        generate_course(text, to, "open")
+        chk(False, "open interval refused")
+    except GenError as e:
+        chk("End mapping" in str(e), "Generate with an open interval (End mapping forgotten) is refused: %s" % str(e)[:60])
+    # a Corner far from the taped length is an error, not a warning
+    tb = MapTagger(c)
+    tb.on_pose(0, 0)
+    tb.begin(2)
+    run(tb, [(0, "grass"), (20000, "corner")])
+    tb.finish(25.0)
+    try:
+        generate_course(text, tb, "short")
+        chk(False, "scale error")
+    except GenError as e:
+        chk("Corner was pressed at 20.00 m" in str(e), "a Corner 41 %% short of the taped length is refused: %s" % str(e)[:55])
+    # a waypoint at the end of the last leg
+    tz = MapTagger(c)
+    tz.on_pose(0, 0)
+    tz.begin(5)
+    run(tz, [(16700, ("waypoint", (5, 10.5), True)), (16800, "corner")])
+    try:
+        generate_course(text, tz, "last")
+        chk(False, "last leg waypoint")
+    except GenError as e:
+        chk("FINISH" in str(e) and "previous leg" in str(e), "a waypoint at the end of the last leg is explained: %s" % str(e)[:50])
+    # no stacking: generating again adds neither a second face nor a second provenance line
+    faces1 = [l for l in new.split("\n") if "type: face" in l and l.startswith("#") and "from: 8.39" in l and "to: 9.79" in l]
+    new3, _ = generate_course(new, MapTagger(c3), "again") if False else (None, None)
+    tg3 = MapTagger(c3)
+    tg3.on_pose(0, 0)
+    tg3.begin(2)
+    run(tg3, [(0, "flat"), (4775, "grass"), (10410, "edging"), (18800, "bins_on"), (20200, "bins_off"), (25000, ("waypoint", (1, 10.5), True)),
+              (33700, ("waypoint", (2, 10.5), False)), (33840, "corner")])
+    tg3.finish(34.0)
+    n3b, _ = generate_course(new, tg3, "second")
+    faces2 = [l for l in n3b.split("\n") if "type: face" in l and l.startswith("#") and "from: 8.39" in l and "to: 9.79" in l]
+    chk(len(faces1) == 1 and len(faces2) == 1, "the bins face is not written twice, also when an older commented line stands for it (%d, %d)" % (len(faces1), len(faces2)))
+    chk(sum(1 for l in n3b.split("\n") if "re-marked on the bench" in l) == 1, "one provenance line, the newest, after two generations")
+    chk(any("right boundary" in r_ and "w_right" in r_ for r_ in generate_course(text, scenario(), "w")[1]),
+        "the report warns what a right boundary does in AUTO (S2 edge update with the unmeasured w_right)")
 
     # nothing marked -> nothing changes except the header comment
     tn = MapTagger(c)

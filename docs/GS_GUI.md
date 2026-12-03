@@ -157,6 +157,24 @@ so a second session on the same course gives the same result and **Corner means 
 5. Shows the report and the **unified diff**; *Write file* writes `tools/<course>.yaml`, a copy goes to the session folder as `map_course.yaml`. The tool does **not** run the C generator and does **not** commit. It prints the next commands:
    `python3 tools/course_gen.py tools/<course>.yaml`, `make -C test`.
 
+**Rules that protect the course file** (each one has a test in `gs_map.py --selftest`):
+- *End mapping* is required before *Generate*: an interval or the bins overlay that is still open is refused (`End mapping first`), because the open class would be dropped silently.
+- The measured length of a leg (used to scale the marks to the taped length) comes **only from Corner / a leg change in AUTO**, never from *End mapping*, which can stop anywhere. A Corner more than 10 % away from
+  the taped length (sanity limit, `[DECIDE]`) is an error ("Undo and press Corner at the real end"), not a warning.
+- A leg that has only the class **carried over** from the previous leg and no press of its own is left unchanged (report line). Corner, a short drive and *End mapping* cannot rewrite the next leg.
+- A waypoint at the end of the last leg (right before FINISH) is refused with the reason (spec 7.18.4: the segment before FINISH must end at the start point); mark it earlier or on the previous leg.
+- A bins face that is already in the file (also as an old commented line, after the leg numbers were remapped) is not written again; the provenance line in the header is replaced, not stacked.
+
+### What a boundary class does on the vehicle (read in the source 2026-12-03, not tried on the vehicle)
+
+- **`map_boundary()` (map.c) only tests `none` against everything else.** `grass` and `edging` behave the same; the class name is documentation until the firmware needs it.
+- **Any class except `none` switches on the S2 edge update in AUTO** (`msn_aid_edges`, D-85): an S2 edge event becomes an EKF update against a boundary at `w_right` from the path line. In `course_jardin.yaml` `w_right` is still the default 0.60 m, **not measured**
+  ("edge offset from the path line still to measure"); D-85 also notes that S2 only sees the boundary when the path line is `lat_y + D_obs` = 0.436 m from it. A wrong `w_right` pulls the pose sideways with every edge event.
+  The generator therefore prints a warning in the report whenever the new table has a right boundary and never sets `ref_side` or `w_*`. **Measure `w_right` (D-15, D-85) before flashing a course with boundaries.**
+- **The ground interlock does not read the table.** `gnd_side(RIGHT)` is `TOO_CLOSE` when S2 sees `EDGE_UP` or `DROP` (D-84), and `AUTO_RECOVER` (3 per segment, then `F_GND_INTERLOCK`) follows, whatever the class of the leg is.
+  So `edging` does **not** stop the interlock from halting AUTO along the raised rubber joint if S2 sees `EDGE_UP`; D-84 names this as a known limit. With the path line at 0.436 m S2 should see `PATH` there. This is the question to settle on the vehicle (H9, H12).
+- **`none` (flat edge):** no boundary, no edge update; the interlock still reacts to what S2 sees. **Bins:** only used with `lat_en` 675 = 1 (phase 5); a bin face reads `EDGE_UP`, which `lat_gnd_mask` masks near a face window (D-90).
+
 Not yet gated: the **jardin SIL already failed on 8a5515e** (before any change of this tool), so `make -C test` cannot confirm a regenerated course until that is resolved. The segment numbers change with every split; flashing a new course is vehicle track.
 Marks of a session are in `map_marks.csv` (one row per mark: time, action, leg, `s`, pose, waypoint id/hold/still).
 

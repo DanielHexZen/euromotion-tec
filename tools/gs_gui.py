@@ -1480,6 +1480,7 @@ def selftest():
         vu.still = True
         pump(0.6)
         app.m_begin()
+        app.tagger.start = (0.0, 0.0)                          # the fake vehicle has already moved: measure from zero
         check(app.tagger.k == 2 and abs(app.tagger.c.legs[2]["len"] - 33.84) < 1e-9, "Begin at physical leg 3 (33.84 m)")
 
         def at(x, key):
@@ -1515,7 +1516,13 @@ def selftest():
         app.mmarks.selection_set(0)
         app.m_delete()
         check("only be undone" in app.mnote.get() or "deleted" in app.mnote.get(), "deleting a leg change is refused: %s" % app.mnote.get()[:50])
-        # generate: refused, then confirmed, into a temp file
+        # generate: refused while an interval is open, then End mapping, refused by Cancel, then confirmed into a temp file
+        errs0 = []
+        app.err = lambda t, m: errs0.append(m)
+        app.m_generate()
+        check(errs0 and "End mapping" in errs0[-1], "Generate before End mapping is refused with the reason: %s" % (errs0[-1][-70:].strip() if errs0 else ""))
+        app.err = lambda t, m: print("ERR", t, m)
+        app.m_end()
         out_yaml = os.path.join(tmp, "course_out.yaml")
         app.course_out = out_yaml
         shown = []
@@ -1535,7 +1542,6 @@ def selftest():
         # errors are shown and nothing is written
         errs = []
         app.err = lambda t, m: errs.append(m)
-        app.tagger.press("pause", 1.0)
         bad = app.tagger.wps[0]
         app.tagger.wps.append(dict(bad))                       # two waypoints with one id
         app.m_generate()
@@ -1602,6 +1608,20 @@ def selftest():
         dapp.session.h11b[6] = ("pass", "demo")
         dapp.confirm = lambda *a: True
         dapp.info = lambda *a: None
+        # the demo must not be able to write the real course either
+        sha_c = hashlib.sha256(open(real_yaml, "rb").read()).hexdigest()
+        dapp.mline.set("3")
+        dapp.m_begin()
+        for x, key in ((0, "flat"), (4775, "grass")):
+            dapp.tagger.on_pose(float(x), 0.0)
+            dapp.m_press(key)
+        dapp.tagger.on_pose(15000.0, 0.0)
+        dapp.m_end()
+        dapp.review = lambda t, b: True
+        dapp.info = lambda *a: None
+        dapp.m_generate()
+        check(dapp.course_out.startswith(dtmp) and os.path.exists(dapp.course_out) and hashlib.sha256(open(real_yaml, "rb").read()).hexdigest() == sha_c,
+              "demo: Generate and Write file go to a temp copy, the real tools/course_jardin.yaml is untouched")
         dapp.end_session()
         check(all(open(f, "rb").read() == b for f, b in before.items()) and "| 6 | pass | demo |" in open(dapp.doc4).read(),
               "demo: the H11b result goes into the temp copies, the real docs stay untouched")
@@ -1627,6 +1647,7 @@ def build_demo(root):
     app = App(root, serial_factory=lambda d, b: FakeVehicle(), datadir=tmp, devices=[])
     app.doc4, app.spec = os.path.join(tmp, "p4.md"), os.path.join(tmp, "spec.md")
     app.presets_path = os.path.join(tmp, "gs_presets.json")
+    app.course_out = os.path.join(tmp, "course_generated.yaml")         # Generate course YAML never writes tools/course_*.yaml in the demo
     shutil.copy(C.DOC4, app.doc4)
     shutil.copy(C.SPEC, app.spec)
     shutil.copy(C.PRESETS, app.presets_path)
