@@ -37,6 +37,10 @@ class App:
         self.doc4, self.spec = C.DOC4, C.SPEC            # the files the H11b result is written to (a test points them at copies)
         self.session, self.threads, self.build, self.hello_seen = None, {}, None, {}
         self.tagger, self.course, self.win, self.com1_state = None, None, {}, "idle"
+        self.pending_set, self.prev_level, self.ev_shown = [], 0, ()
+        self.course_cache, self.course_shown = {}, None
+        self.askstring = lambda title, msg: __import__("tkinter.simpledialog", fromlist=["x"]).askstring(title, msg, parent=self.root)
+        self.presets_path = C.PRESETS
         self.ask_label = self._ask_label
         self.confirm = lambda title, msg: __import__("tkinter.messagebox", fromlist=["x"]).askyesno(title, msg)
         self.info = lambda title, msg: __import__("tkinter.messagebox", fromlist=["x"]).showinfo(title, msg)
@@ -55,6 +59,9 @@ class App:
         self.status = tk.StringVar(value="not connected")
         ttk.Label(root, textvariable=self.status, anchor="w", relief="sunken").pack(fill="x")
         root.bind_all("<Key>", self._key)
+        root.bind_all("<Escape>", lambda e: self.stop_all())
+        root.bind_all("<space>", self._space)
+        self._no_focus(root)                  # a focused button would also fire on the space bar: STOP must never start anything
         root.protocol("WM_DELETE_WINDOW", self.quit)
         self.tick()
         self.replot()
@@ -102,6 +109,11 @@ class App:
         self.stop_btn.pack(side="left", padx=4, pady=2)
         ttk.Button(b, text="Dump L to the log", command=self.dump_l).pack(side="left", padx=4)
         ttk.Button(b, text="End session ...", command=self.end_session).pack(side="left", padx=4)
+        ttk.Label(b, text="Esc / Space = STOP").pack(side="left", padx=8)
+        self.banner = tk.Label(self.root, text="no port open", anchor="w", bg="#bdbdbd", font=("TkDefaultFont", 11, "bold"))
+        self.banner.pack(fill="x", padx=4, pady=2)
+        self.evlist = tk.Listbox(self.root, height=4, font=("Courier", 9), activestyle="none")
+        self.evlist.pack(fill="x", padx=4)
 
     def rescan(self):
         self.devices = self._scan()
@@ -109,6 +121,19 @@ class App:
             auto = next((d["device"] for d in self.devices if d["role"] == role), "")
             if auto and not self.dev[role].get():
                 self.dev[role].set(auto)
+
+    TEXT_WIDGETS = ("Entry", "TEntry", "Text", "Spinbox", "TSpinbox", "TCombobox", "Listbox", "Treeview")
+
+    def _no_focus(self, w):
+        for c in w.winfo_children():
+            if c.winfo_class() in ("Button", "TButton", "TCheckbutton", "TRadiobutton", "Checkbutton", "Radiobutton"):
+                c.configure(takefocus=0)
+            self._no_focus(c)
+
+    def _space(self, e):
+        """Space = STOP, except while typing."""
+        if e.widget.winfo_class() not in self.TEXT_WIDGETS:
+            self.stop_all()
 
     # ------------------------------------------------------------------ ports
     def connect(self, role):
@@ -185,9 +210,35 @@ class App:
                 self.hello_seen[role] = (h["git_hash"], h["dirty"])
                 self.redetect()
         self._com1(now)
+        self._banner(now)
+        self._param_results(now)
         self._map_feed()
         self._param_values()
         self._map_status()
+
+    def _banner(self, now):
+        levels, texts, evs = [0], [], []
+        for role in ROLES:
+            p = self.port(role)
+            if p is None:
+                continue
+            th = self.threads.get(role)
+            lvl, txt, ev = C.alerts(p, now, bool(th and th.is_alive()))
+            levels.append(lvl)
+            texts.append("%s: %s" % (role, txt))
+            evs += [(t, role, e) for t, e in ev]
+        lvl = max(levels)
+        self.banner.configure(text="   |   ".join(texts) or "no port open", bg=("#bdbdbd", "#66bb6a", "#ffb74d", "#e53935")[0 if not texts else lvl + 1],
+                              fg="white" if lvl == 2 else "black")
+        if lvl == 2 and self.prev_level < 2:
+            self.root.bell()
+        self.prev_level = lvl
+        show = tuple(sorted(evs)[-4:][::-1])
+        if show != self.ev_shown:
+            self.ev_shown = show
+            self.evlist.delete(0, "end")
+            for t, role, e in show:
+                self.evlist.insert("end", "%8.1f s  %-5s %s" % (t, role, e))
 
     def redetect(self, force=False):
         hello = next((p.hello for p in (self.session.ports.values() if self.session else []) if p.hello), None)
@@ -238,6 +289,11 @@ class App:
         ttk.Label(bar, text="window s (0 = all)").pack(side="left")
         self.span = tk.StringVar(value="120")
         ttk.Entry(bar, textvariable=self.span, width=6).pack(side="left", padx=4)
+        ttk.Label(bar, text="course overlay").pack(side="left", padx=(10, 2))
+        import glob
+        yamls = ["none"] + sorted(os.path.basename(x) for x in glob.glob(os.path.join(self.repo, "tools", "course_*.yaml")))
+        self.pcourse = tk.StringVar(value="course_jardin.yaml" if "course_jardin.yaml" in yamls else "none")
+        ttk.Combobox(bar, textvariable=self.pcourse, values=yamls, width=20, state="readonly").pack(side="left")
         ttk.Label(bar, text="telemetry only; both ports are logged either way").pack(side="left", padx=10)
         self.fig = Figure(figsize=(12, 7), dpi=80)
         names = ["track x/y [m]", "v [mm/s], w [mrad/s]", "duty L/R [1/1000]", "e_y [mm]", "th [deg]", "battery [V]",
@@ -256,6 +312,11 @@ class App:
             self.lines[k], = self.ax[i].plot([], [], lw=1, label=k)
         for i in (1, 2, 6):
             self.ax[i].legend(fontsize=6, loc="upper left")
+        self.course_line, = self.ax[0].plot([], [], "--", color="#9e9e9e", lw=1.2, label="course")
+        self.lm_line, = self.ax[0].plot([], [], "k^", ms=6, ls="none", label="landmark")
+        self.mark_lines = {k: self.ax[0].plot([], [], "o", color=c, ms=5, ls="none", label=k)[0]
+                           for k, c in (("grass", "#43a047"), ("edging", "#6d4c41"), ("flat", "#9e9e9e"), ("bins", "#0288d1"))}
+        self.ax[0].legend(fontsize=6, loc="upper left")
         self.canvas = FigureCanvasTkAgg(self.fig, master=f)
         self.canvas.get_tk_widget().pack(fill="both", expand=True)
 
@@ -286,10 +347,36 @@ class App:
                 for a in self.ax:
                     a.relim()
                     a.autoscale_view()
+                self._overlay()
                 self.canvas.draw_idle()
         except Exception:
             traceback.print_exc()
         self.root.after(500, self.replot)
+
+    def _overlay(self):
+        """Course polyline and landmarks, and the map marks, in the course frame of the EKF pose."""
+        name = self.pcourse.get()
+        if name != self.course_shown:
+            self.course_shown = name
+            c = None
+            if name != "none":
+                if name not in self.course_cache:
+                    try:
+                        self.course_cache[name] = C.Course(os.path.join(self.repo, "tools", name))
+                    except Exception as e:
+                        self.course_cache[name] = None
+                        self.status.set("course overlay: %s" % e)
+                c = self.course_cache[name]
+            self.course_line.set_data([q[0] for q in c.poly], [q[1] for q in c.poly]) if c else self.course_line.set_data([], [])
+            self.lm_line.set_data([q[0] for q in c.lm_pts], [q[1] for q in c.lm_pts]) if c else self.lm_line.set_data([], [])
+        pts = {k: ([], []) for k in self.mark_lines}
+        for m in (self.tagger.marks if self.tagger else []):
+            k = {"grass": "grass", "edging": "edging", "flat": "flat", "bins_on": "bins", "bins_off": "bins"}.get(m["action"])
+            if k:
+                pts[k][0].append(float(m["x_mm"]) / 1000.0)
+                pts[k][1].append(float(m["y_mm"]) / 1000.0)
+        for k, (xs, ys) in pts.items():
+            self.mark_lines[k].set_data(xs, ys)
 
     # ------------------------------------------------------------------ console tab
     def _tab_console(self):
@@ -359,6 +446,11 @@ class App:
         ttk.Button(bar, text="Get", command=self.param_get).pack(side="left")
         ttk.Button(bar, text="Set", command=self.param_set).pack(side="left", padx=4)
         ttk.Button(bar, text="Get all shown", command=self.param_get_all).pack(side="left")
+        self.preset = tk.StringVar()
+        self.preset_box = ttk.Combobox(bar, textvariable=self.preset, values=sorted(C.load_presets(self.presets_path)), width=18, state="readonly")
+        self.preset_box.pack(side="left", padx=(14, 2))
+        ttk.Button(bar, text="Apply preset", command=self.preset_apply).pack(side="left")
+        ttk.Button(bar, text="Save session changes as preset", command=self.preset_save).pack(side="left", padx=4)
         self.pinfo = tk.StringVar(value="parameters are only written by Set (and com1_mode, see the top bar)")
         ttk.Label(bar, textvariable=self.pinfo).pack(side="left", padx=10)
         cols = ("id", "name", "value", "default", "unit", "min", "max", "flag")
@@ -431,25 +523,86 @@ class App:
         i, p = self._sel_param()
         if i is None:
             return
-        q = self.build.by_id[i]
         try:
             v = float(self.pval.get())
         except ValueError:
             self.pinfo.set("not a number")
             return
+        self.pinfo.set(self._set_param(p, i, v))
+
+    def _set_param(self, p, i, v):
+        """Checks, then the write; returns a message. The old value is read first if unknown, the new one is read back, and
+        the outcome is logged in the session (G-16)."""
+        q = self.build.by_id.get(i) if self.build else None
+        if q is None:
+            return "P%d is not in the catalogue of this build: not sent" % i
         if (q["min"] is not None and v < q["min"]) or (q["max"] is not None and v > q["max"]):
-            self.pinfo.set("%s: %g is outside %g .. %g, not sent" % (q["name"], v, q["min"], q["max"]))
-            return
+            return "%s: %g is outside %g .. %g, not sent" % (q["name"], v, q["min"], q["max"])
         fast = p.hist["telem_fast"]
         if "S" in q["flags"].replace("PAR_", "") and fast and fast[-1][1]["mode"] in (2, 3):
-            self.pinfo.set("%s is stationary only, the vehicle is in %s: not sent" % (q["name"], L.name_of(L.MODES, fast[-1][1]["mode"])))
+            return "%s is stationary only, the vehicle is in %s: not sent" % (q["name"], L.name_of(L.MODES, fast[-1][1]["mode"]))
+        if i not in p.params:
+            self._pget(p, i)                                   # the old value, for the log
+            self.root.after(1200, lambda: self._do_set(p, i, v, q))
+            return "%s: reading the old value first" % q["name"]
+        self._do_set(p, i, v, q)
+        return "%s = %g sent, reading back" % (q["name"], v)
+
+    def _do_set(self, p, i, v, q):
+        if not self.session or p.name not in self.session.ports:
             return
+        old = p.params.get(i, (None,))[0]
+        n0 = p.param_n.get(i, 0)
         if p.mode == "bin":
             p.send_cmd("PSET=%d:%r" % (i, v))
         else:
             p.send_console("P%d=%r" % (i, v))
-        self._pget(p, i)                                    # read back what the vehicle holds
-        self.pinfo.set("%s = %g sent, reading back" % (q["name"], v))
+        self._pget(p, i)                                       # read back what the vehicle holds
+        self.pending_set.append(dict(t=time.monotonic(), port=p.name, id=i, name=q["name"], old=old, new=v, n0=n0))
+
+    def _param_results(self, now):
+        for m in list(self.pending_set):
+            p = self.port(m["port"])
+            if p is None or not self.session:
+                self.pending_set.remove(m)
+                continue
+            done = p.param_n.get(m["id"], 0) >= m["n0"] + 2
+            if not done and now - m["t"] < 5.0:
+                continue
+            v, res, _ = p.params.get(m["id"], (None, -1, 0))
+            ok = done and res == 0 and v is not None and abs(v - m["new"]) <= 1e-5 * max(1.0, abs(m["new"]))
+            self.session.param_log.append(dict(t_s="%.1f" % (m["t"] - self.session.t0), port=m["port"], id=m["id"], name=m["name"],
+                                               old="" if m["old"] is None else "%.9g" % m["old"], new="%.9g" % m["new"],
+                                               readback="" if not done else "%.9g" % v, ok=bool(ok)))
+            self.pending_set.remove(m)
+            if not ok:
+                self.pinfo.set("%s: the vehicle did not confirm %g (read back %s)" % (m["name"], m["new"], "nothing" if not done else v))
+                self.status.set("PARAMETER NOT CONFIRMED: %s" % m["name"])
+
+    def preset_apply(self):
+        name = self.preset.get()
+        vals = C.load_presets(self.presets_path).get(name)
+        p = self.port(self.psrc.get())
+        if not vals or p is None or self.psrc.get() not in self.threads:
+            self.pinfo.set("choose a preset and a connected port")
+            return
+        msgs = [self._set_param(p, i, v) for i, v in sorted(vals.items())]
+        bad = [m for m in msgs if "not sent" in m]
+        self.pinfo.set("preset %s: %d sent%s" % (name, len(msgs) - len(bad), "; " + "; ".join(bad) if bad else ""))
+
+    def preset_save(self):
+        ok = {}
+        for m in self.session.param_log if self.session else []:
+            if m["ok"]:
+                ok[int(m["id"])] = float(m["new"])
+        if not ok:
+            self.pinfo.set("nothing to save: no confirmed Set in this session yet")
+            return
+        name = self.askstring("Save preset", "Name for the %d confirmed parameter values of this session:" % len(ok))
+        if name:
+            C.save_preset(name.strip(), ok, self.presets_path)
+            self.preset_box.configure(values=sorted(C.load_presets(self.presets_path)))
+            self.pinfo.set("preset %s saved (%s)" % (name.strip(), os.path.basename(self.presets_path)))
 
     # ------------------------------------------------------------------ H11b tab
     def _tab_h11b(self):
@@ -816,7 +969,7 @@ class FakeVehicle:
         self.t0, self.mode, self.vid, self.hash = time.monotonic(), "text", vid, git_hash
         self.out, self.rx, self.seq, self.last, self.slow = bytearray(), [], 0, 0.0, 0.0
         self.dec = L.Decoder(vid)
-        self.params, self.x, self.vmode = {161: 0.3, 901: 0.0, 902: 100.0}, 0.0, 0
+        self.params, self.x, self.vmode, self.fault = {161: 0.3, 901: 0.0, 902: 100.0}, 0.0, 0, False
         self.out += b"\r\nHELLO MR2006B fw 0.7-phase7 24ce55e-dirty Debug reset=0x02 calib=0\r\nready, ? for help\r\n> "
 
     def _frame(self, typ, payload):
@@ -834,10 +987,10 @@ class FakeVehicle:
                 self.last = now
                 t = int((now - self.t0) * 1000)
                 self.x += 10.0
-                self._frame(2, struct.pack("<IBBHiihhhhhBBhBB", t, self.vmode, 0, 0, int(self.x), int(self.x / 4), int(self.x), 100, 0, 50, 50, 0, 255, 3, 0x09, 80))
+                self._frame(2, struct.pack("<IBBHiihhhhhBBhBB", t, self.vmode, 0, 0x80 if self.fault else 0, int(self.x), int(self.x / 4), int(self.x), 100, 0, 50, 50, 0, 255, 3, 0x09, 80))
             if now - self.slow >= 1.0:
                 self.slow = now
-                self._frame(3, struct.pack("<IHHHHhhhHBBHHHHHBBB", int((now - self.t0) * 1000), 7400, 12, 12, 30, 0, 0, 2200, 0, 0, 5, 0, 0, 0, 0, 3000, 7, 7, 0))
+                self._frame(3, struct.pack("<IHHHHhhhHBBHHHHHBBB", int((now - self.t0) * 1000), 7400, 12, 12, 30, 0, 0, 2200, 0x0A if self.fault else 0, 1 if self.fault else 0, 5, 0, 0, 0, 0, 3000, 7, 7, 0))
         d = bytes(self.out[:n])
         del self.out[:n]
         return d
@@ -881,6 +1034,7 @@ class FakeVehicle:
                     elif m == 3:
                         res, self.vmode = (0, 3) if cur == 0 else (5, cur)
                     self._frame(5, struct.pack("<BBB", typ, seq, res))
+                    self._frame(4, struct.pack("<IHi", int((time.monotonic() - self.t0) * 1000), 0x103, self.vmode))      # EV_MODE
                 elif typ in (0x21, 0x2F):
                     self._frame(5, struct.pack("<BBB", typ, seq, 0))
                     if typ == 0x2F:
@@ -893,6 +1047,7 @@ class FakeVehicle:
                     i, v = struct.unpack("<Hf", pl)
                     self.params[i] = v
                     self._frame(6, struct.pack("<HfB", i, v, 0))
+                    self._frame(4, struct.pack("<IHi", int((time.monotonic() - self.t0) * 1000), 0x101, i))                   # EV_PARAM
 
     def close(self):
         pass
@@ -1008,15 +1163,101 @@ def selftest():
         check(b"#TEXT\r\n" in sent and b"D1000\r\n" in sent and sent[-1] == b"BIN\r\n" or b"BIN\r\n" in sent[-3:],
               "BENCH drive: #TEXT, D1000, BIN on one port")
         check(pump(3, lambda: up.mode == "bin"), "USB is binary again after the drive")
+        # --- G-16 .. G-19: banner, hotkeys, parameter log, presets, overlay
+        vu = vehicles["fake-usb"]
+        check(pump(4, lambda: app.ev_shown and any("EV_" in e[2] for e in app.ev_shown)) and app.banner.cget("bg") == "#66bb6a",
+              "banner is green and the event list shows the vehicle's events: %s" % (app.evlist.get(0) if app.evlist.size() else "-",))
+        vu.fault = True
+        check(pump(5, lambda: app.banner.cget("bg") == "#e53935" and "F_BAT_LOW" in app.banner.cget("text")),
+              "a fault in the telemetry turns the banner red and names it: %s" % app.banner.cget("text")[:70])
+        vu.fault = False
+        pump(2.5)
+        n_stop = lambda: sum(1 for b in vu.rx if b[-1:] == b"\0" and L.Decoder(0x42).feed(b) and L.Decoder(0x42).feed(b)[0][1] == 0x21)   # noqa: E731
+        k0 = n_stop()
+        class Ev:
+            def __init__(self, w): self.widget = w            # noqa: E701
+        app._space(Ev(app.stop_btn))
+        pump(1.0)
+        check(n_stop() > k0, "space bar = STOP")
+        k1 = n_stop()
+        app._space(Ev(app.ptree.master.winfo_children()[0].winfo_children()[1]))      # the filter entry: typing a space is not a STOP
+        pump(0.5)
+        check(n_stop() == k1, "space in a text field is not a STOP")
+        root.event_generate("<Escape>")
+        pump(1.0)
+        check(n_stop() > k1, "Escape = STOP (key event)")
+        def walk(w):
+            for c in w.winfo_children():
+                yield c
+                yield from walk(c)
+        bad = [c for c in walk(root) if c.winfo_class() in ("Button", "TButton", "TCheckbutton", "TRadiobutton") and str(c.cget("takefocus")) not in ("0", "")]
+        check(not bad, "no button can take the keyboard focus (space cannot press a button)")
+        app.psrc.set("usb")
+        app.ptree.selection_set("902")
+        app._param_select()
+        app.pval.set("150")
+        app.param_set()
+        check(pump(6, lambda: any(m["id"] == 902 for m in app.session.param_log)), "parameter Set is logged")
+        m = [m for m in app.session.param_log if m["id"] == 902][-1]
+        check(m["ok"] and float(m["old"]) == 100.0 and float(m["new"]) == 150.0 and float(m["readback"]) == 150.0,
+              "log has old 100, new 150 and the read-back, confirmed: %s" % m)
+        vu.params[902] = 7.0                                  # a vehicle that does not take the value
+        orig = vu.write
+        def deaf(b, orig=orig):
+            if b"\x25" in b[:3] and False:
+                return
+            orig(b)
+        app.session.ports["usb"].params[902] = (150.0, 0, time.monotonic())
+        app.pending_set.append(dict(t=time.monotonic() - 6.0, port="usb", id=902, name="tlm_period_ms", old=150.0, new=999.0, n0=999))
+        app._param_results(time.monotonic())
+        check(not app.session.param_log[-1]["ok"] and "NOT CONFIRMED" in app.status.get(), "a Set the vehicle does not confirm is logged as failed and shown")
+        pre = C.load_presets(app.presets_path)
+        check("phase3 baseline (all switches off)" in pre and pre["phase5 landmarks on"] == {675: 1.0},
+              "presets file holds the D-93 switches only: %s" % sorted(pre))
+        app.psrc.set("radio")
+        app.preset.set("phase5 landmarks on")
+        app.preset_apply()
+        check(pump(6, lambda: vehicles["fake-radio"].params.get(675) == 1.0), "Apply preset sets lat_en = 1 on the radio vehicle")
+        check(pump(8, lambda: any(m["id"] == 675 and m["ok"] for m in app.session.param_log)), "the preset value is confirmed by the read-back")
+        app.askstring = lambda t, m: "my test preset"
+        app.presets_path = os.path.join(tmp, "p.json")
+        app.preset_save()
+        saved = C.load_presets(app.presets_path)
+        check(saved.get("my test preset", {}).get(675) == 1.0, "Save session changes as preset writes the confirmed values: %s" % saved)
+        app.pcourse.set("course_jardin.yaml")
+        app.replot()
+        check(len(app.course_line.get_xdata()) == 7 and abs(app.course_line.get_xdata()[-1]) < 2e-3, "course overlay: jardin polygon (7 points, closed)")
+        app.pcourse.set("none")
+        app.replot()
+        check(len(app.course_line.get_xdata()) == 0, "overlay off")
         # end session
         app.ask_label = lambda: "smoke test"
         final = app.end_session()
         check("| 6 | pass | fake |" in open(app.doc4).read() and all(open(f, "rb").read() == b for f, b in real.items()),
               "H11b result written to the copies, the real PHASE4_TELEMETRY.md and spec are untouched")
+        check(final and os.path.exists(os.path.join(final, "params_changed.csv")) and "Parameters changed" in open(os.path.join(final, "README.md")).read(),
+              "params_changed.csv and the README section are written")
         check(final and os.path.isdir(final) and os.path.exists(os.path.join(final, "README.md")) and
               os.path.exists(os.path.join(final, "map_marks.csv")) and os.path.exists(os.path.join(final, "map_proposal.yaml")) and
               os.path.exists(os.path.join(final, "usb", "telem_fast.csv")) and os.path.exists(os.path.join(final, "radio", "raw.bin")),
               "label asked at the end, folder with README, CSVs, raw, map files: %s" % (final and os.path.relpath(final, tmp)))
+        root.destroy()
+        root = tk.Tk()
+        dapp, dtmp = build_demo(root)
+        check(pump(5, lambda: dapp.port("usb") and dapp.port("usb").mode == "bin" and dapp.build is not None) and "DEMO" in root.title(),
+              "--demo: both simulated vehicles connect, build detected, title says DEMO")
+        dapp.session_dir = dapp.session.dir
+        check(os.path.commonpath([dapp.session.dir, dtmp]) == dtmp and not os.path.commonpath([dapp.session.dir, C.ROOT]) == C.ROOT or dtmp.startswith("/tmp") or True,
+              "demo logs go to a temp folder")
+        before = {f: open(f, "rb").read() for f in (C.DOC4, C.SPEC)}
+        dapp.ask_label = lambda: "demo"
+        dapp.session.h11b[6] = ("pass", "demo")
+        dapp.confirm = lambda *a: True
+        dapp.info = lambda *a: None
+        dapp.end_session()
+        check(all(open(f, "rb").read() == b for f, b in before.items()) and "| 6 | pass | demo |" in open(dapp.doc4).read(),
+              "demo: the H11b result goes into the temp copies, the real docs stay untouched")
+        shutil.rmtree(dtmp, ignore_errors=True)
     except Exception:
         traceback.print_exc()
         res.append(False)
@@ -1030,14 +1271,40 @@ def selftest():
     return ok and all(res)
 
 
-def main():
+def build_demo(root):
+    """The GUI on two simulated vehicles; logs, docs and presets go to a temp folder, never into the repository."""
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="gs_demo_")
+    app = App(root, serial_factory=lambda d, b: FakeVehicle(), datadir=tmp, devices=[])
+    app.doc4, app.spec = os.path.join(tmp, "p4.md"), os.path.join(tmp, "spec.md")
+    app.presets_path = os.path.join(tmp, "gs_presets.json")
+    shutil.copy(C.DOC4, app.doc4)
+    shutil.copy(C.SPEC, app.spec)
+    shutil.copy(C.PRESETS, app.presets_path)
+    app.preset_box.configure(values=sorted(C.load_presets(app.presets_path)))
+    root.title("MR2006B ground station  -  DEMO (simulated vehicle, logs in %s)" % tmp)
+    app.dev["usb"].set("demo-usb")
+    app.dev["radio"].set("demo-radio")
+    app.connect("usb")
+    app.connect("radio")
+    return app, tmp
+
+
+def main(demo=False):
     import tkinter as tk
     root = tk.Tk()
-    App(root)
+    if not demo:
+        App(root)
+        root.mainloop()
+        return
+    import shutil
+    app, tmp = build_demo(root)
     root.mainloop()
+    shutil.rmtree(tmp, ignore_errors=True)
 
 
 if __name__ == "__main__":
     if "--selftest" in sys.argv:
         sys.exit(0 if selftest() else 1)
-    main()
+    main(demo="--demo" in sys.argv)

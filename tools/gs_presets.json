@@ -1,0 +1,6 @@
+{
+  "_about": "Parameter presets of tools/gs_gui.py (docs/GS_GUI.md). Only switches that spec D-93 defines. Apply a phase only after its gate.",
+  "phase3 baseline (all switches off)": {"675": 0, "759": 0},
+  "phase5 landmarks on": {"675": 1},
+  "phase6 evasion on": {"759": 1}
+}

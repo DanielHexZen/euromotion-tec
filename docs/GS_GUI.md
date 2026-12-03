@@ -10,6 +10,7 @@ Status 2026-12-03: **host-tested only** (`gs_core.py --selftest`, `gs_gui.py --s
 ## Install and start
 
 ```bash
+python3 tools/gs_gui.py --demo                 # try the GUI on two simulated vehicles, no hardware; logs go to a temp folder
 python3 -m pip install pyserial matplotlib     # tkinter comes with python.org / Homebrew python-tk / apt python3-tk
 python3 tools/gs_gui.py
 python3 tools/gs_core.py --selftest            # logic only, no display needed
@@ -18,6 +19,15 @@ xvfb-run -a python3 tools/gs_gui.py --selftest # logic + GUI smoke test with fak
 
 Files: `tools/gs_gui.py` (Tk windows), `tools/gs_core.py` (everything testable without Tk: build detection, ports,
 session folder, H11b checks, doc writer, map tagger).
+
+## Safety and status
+
+- **STOP:** the red button, the **Esc** key anywhere, and the **space bar** when no text field has the focus. No button can take the keyboard
+  focus, so the space bar cannot press anything else. The same rule as the button: `s` on text ports, `STOP` + `STOPALL` on binary ports.
+- **Banner** under the buttons: green = ok, orange = warning (reflex, interlock, degraded, battery warning, manual timeout), **red = alarm** (and one
+  beep): no frame for 2 s, frame loss over 1 % in the last 10 s, the `FAULT` flag or active faults (named from `TELEM_SLOW`, for example
+  `FAULT F_BAT_LOW (1)`; `TELEM_SLOW` comes once a second, so the name can follow the red a moment later). One entry per port. Below it the last four events of both
+  ports with their names (`EV_PARAM arg=902`, `F_STALL_L`, ...). A text port shows "text" only: the banner needs the binary telemetry.
 
 ## Ports and build detection
 
@@ -47,15 +57,21 @@ can be connected at the same time; each has its own reader thread, its own log a
 
 ## Tabs
 
-- **Plots.** Source port and time window selectable; the other port is logged in the background. Panels: track x/y (EKF),
+- **Plots.** Source port and time window selectable; **course overlay**: the corner points of a course YAML (dashed, in the course frame of the EKF pose), its landmarks and, while mapping, the map marks as coloured dots (grass, kerb, flat edge, bins); the other port is logged in the background. Panels: track x/y (EKF),
   v and w, duty L/R, e_y, th, battery, σ x/y/θ, frame loss (10 s window). Binary telemetry only. `fwd` and `gnd` are in
   `telem_fast.csv`, not plotted. The text auto-print (`a`) is not parsed (decision 2026-12-03).
 - **Console.** One text console per port (`BIN`, `#TEXT`, `MODE_TEXT`, `PING`, `a`). Text sent to a binary port is dropped by
   the vehicle (D-80), so use *#TEXT* or *MODE_TEXT* first. The transcript is saved.
-- **Parameters.** Catalogue of the detected build: id, name, current value, default, unit, range, flag. *Get* reads one,
+- **Parameters.** (see also *Parameter log and presets* below) Catalogue of the detected build: id, name, current value, default, unit, range, flag. *Get* reads one,
   *Get all shown* the filtered list (one per radio period), *Set* writes one and reads it back. Nothing is written without
   *Set*, a value outside the catalogue range is not sent, and a stationary-only (`S`) parameter is refused while the vehicle is
   in `MANUAL` or `AUTO`. Over a binary port it uses `PARAM_GET`/`PARAM_SET`, over a text port `P<id>?`/`P<id>=`.
+- **Parameter log and presets.** Every *Set* is logged in the session: the old value (read first if unknown, which takes about a second), the new
+  value and what the vehicle reports back (`params_changed.csv` and a table in `README.md`). A Set the vehicle does not confirm within 5 s, or with another
+  value, is logged as `ok = False` and shown in the status bar (**PARAMETER NOT CONFIRMED**). PHASE7 §4.5: a parameter changes only with a log behind it. *Apply preset* sets a
+  group of parameters through the same checks (range, stationary-only) and log. *Save session changes as preset* stores the confirmed values of this session
+  under a name in `tools/gs_presets.json`, which is part of the repository. The file ships with the D-93 switches only: `phase3 baseline (all switches off)`
+  (`lat_en` 675 = 0, `evd_en` 759 = 0), `phase5 landmarks on`, `phase6 evasion on`; apply a phase only after its hardware gate.
 - **H11b.** See below.
 - **Map.** See below.
 

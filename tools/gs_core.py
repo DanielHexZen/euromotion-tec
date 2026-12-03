@@ -162,6 +162,8 @@ class Port:
         self.ping_every, self._ping_t = 0.0, None
         self.seen_text, self.bin_probe = False, 0.0
         self.params = {}                   # id -> (value, result, time) of the last PARAM_VAL
+        self.param_n = {}                  # id -> how many PARAM_VAL / "P<id> name=value" lines were received
+        self.events = deque(maxlen=200)    # (rel s, text) of EVENT frames, named by gs_log
 
     # -- receive
     def feed(self, data, now):
@@ -203,7 +205,9 @@ class Port:
             if name == "hello":
                 self.hello = row
             elif name == "param_val":
-                self.params[int(row["id"])] = (float(row["value"]), int(row["result"]), now)
+                self._pval(int(row["id"]), float(row["value"]), int(row["result"]), now)
+            elif name == "event":
+                self.events.append((rel, L.event_text(row["code"], row["arg"])))
             line = L.describe(name, fields, vals, last=self.last_desc)
             if line:
                 self.out.append(("%8.3f " % rel) + line)
@@ -215,6 +219,10 @@ class Port:
             rx, lost = b[0] - a[0], b[1] - a[1]
             self.loss_hist.append((rel, 100.0 * lost / (rx + lost) if rx + lost else 0.0))
 
+    def _pval(self, i, v, res, t):
+        self.params[i] = (v, res, t)
+        self.param_n[i] = self.param_n.get(i, 0) + 1
+
     def _text(self, data, rel):
         self.linebuf += data
         while b"\n" in self.linebuf:
@@ -225,7 +233,7 @@ class Port:
                 m = re.match(r"P(\d+) \w+=(\S+) ", s.lstrip("> "))        # console reply to P<id>? / P<id>=<v>
                 if m:
                     try:
-                        self.params[int(m[1])] = (float(m[2]), 0, time.monotonic())
+                        self._pval(int(m[1]), float(m[2]), 0, time.monotonic())
                     except ValueError:
                         pass
                 self.out.append(("%8.3f " % rel) + s)
@@ -353,6 +361,43 @@ class PortThread(threading.Thread):
                 pass
 
 
+WARN_FLAGS = ("REFLEX", "INTERLOCK", "DEGRADED", "BAT_WARN", "MAN_TIMEOUT")      # level 1; FAULT is level 2
+
+
+def alerts(p, now, alive=True):
+    """Status of one port for the banner. -> (level 0 ok / 1 warning / 2 alarm, text, [(rel s, event text)]).
+    Alarm: no frame for 2 s, loss over 1 % in the last 10 s, a fault flag or active faults (G-17)."""
+    if p.mode != "bin":
+        return (0, "text" if alive else "closed", list(p.events)[-6:])
+    lvl, txt = 0, []
+    if not alive:
+        return (1, "port closed", list(p.events)[-6:])
+    if p.last_frame > -1e8 and now - p.last_frame > 2.0:
+        lvl = 2
+        txt.append("NO FRAMES for %.0f s" % (now - p.last_frame))
+    loss = p.loss_hist[-1][1] if p.loss_hist else 0.0
+    if loss > 1.0:
+        lvl = 2
+        txt.append("LOSS %.1f %%" % loss)
+    if p.hist["telem_fast"]:
+        fl = p.hist["telem_fast"][-1][1]["flags"]
+        on = [n for k, n in enumerate(L.FLAGS) if fl & (1 << k)]
+        if "FAULT" in on:
+            lvl = 2
+            txt.append("FAULT")                          # the name follows from TELEM_SLOW (1 Hz)
+        warn = [n for n in on if n in WARN_FLAGS]
+        if warn:
+            lvl = max(lvl, 1)
+            txt.append("/".join(warn))
+    if p.hist["telem_slow"]:
+        sl = p.hist["telem_slow"][-1][1]
+        if sl["n_faults"] > 0:
+            lvl = 2
+            txt = [t for t in txt if t != "FAULT"]
+            txt.append("FAULT %s (%d)" % (L.FAULTS.get(sl["fault_first"], "0x%02X" % sl["fault_first"]), sl["n_faults"]))
+    return (lvl, ", ".join(txt) or "ok", list(p.events)[-6:])
+
+
 USB_VIDS = {0x0483: ("usb", 115200), 0x0403: ("radio", 19200)}      # ST-Link VCP, FTDI (HC-12 on FT232RL)
 
 
@@ -364,6 +409,34 @@ def list_serial():
         role, baud = USB_VIDS.get(p.vid, (None, None))
         out.append(dict(device=p.device, vid=p.vid, role=role, baud=baud, desc=p.description))
     return out
+
+
+# ---- presets (G-16) ------------------------------------------------------------------------------------
+
+PRESETS = os.path.join(ROOT, "tools", "gs_presets.json")
+
+
+def load_presets(path=PRESETS):
+    import json
+    try:
+        with open(path, encoding="utf-8") as f:
+            return {k: {int(i): float(v) for i, v in d.items() if not i.startswith("_")}
+                    for k, d in json.load(f).items() if not k.startswith("_")}
+    except FileNotFoundError:
+        return {}
+
+
+def save_preset(name, values, path=PRESETS):
+    import json
+    try:
+        with open(path, encoding="utf-8") as f:
+            doc = json.load(f)
+    except FileNotFoundError:
+        doc = {}
+    doc[name] = {str(i): v for i, v in values.items()}
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(doc, f, indent=2, sort_keys=True)
+        f.write("\n")
 
 
 # ---- session and log folder (G-10) --------------------------------------------------------------------
@@ -380,6 +453,7 @@ class Session:
         self.ports, self.build, self.notes = {}, None, []
         self.marks = None                  # MapTagger, if used
         self.h11b = {}                     # step -> (state, note)
+        self.param_log = []                # dict(t_s, port, id, name, old, new, readback, ok) of every Set (G-16)
 
     def add_port(self, name, role, baud):
         p = Port(name, role, baud, self.vid, self.dir, self.t0)
@@ -391,6 +465,11 @@ class Session:
             p.close()
         if self.marks:
             self.marks.write(self.dir)
+        if self.param_log:
+            with open(os.path.join(self.dir, "params_changed.csv"), "w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=list(self.param_log[0]))
+                w.writeheader()
+                w.writerows(self.param_log)
         label = re.sub(r"[^\w.\-]+", "_", label.strip()) or "session"
         final = os.path.join(os.path.dirname(self.dir), label)
         n = 2
@@ -423,6 +502,12 @@ class Session:
                   "```" if dump else "none: run `L` on a text port (button *Dump L*) during the session"]
         if dump:
             lines += dump + ["```"]
+        if self.param_log:
+            lines += ["", "## Parameters changed in this session (params_changed.csv)", "",
+                      "| t [s] | port | id | name | old | new | read back | ok |", "|---|---|---|---|---|---|---|---|"]
+            lines += ["| %s | %s | %s | %s | %s | %s | %s | %s |" % (m["t_s"], m["port"], m["id"], m["name"], m["old"],
+                                                                      m["new"], m["readback"], "yes" if m["ok"] else "NO")
+                      for m in self.param_log]
         if self.h11b:
             lines += ["", "## H11b", ""] + ["- step %d: %s %s" % (k, v[0], v[1]) for k, v in sorted(self.h11b.items())]
         if self.notes:
@@ -675,10 +760,13 @@ class Course:
     def __init__(self, path):
         doc = CG.parse(open(path, encoding="utf-8").read())
         self.doc = doc
-        segs, _ = CG.build(doc)
+        segs, lms = CG.build(doc)
         self.lines = [dict(seg=i, leg=s["leg"], len=math.hypot(s["g"][2] - s["g"][0], s["g"][3] - s["g"][1]),
                            p0=s["g"][:2]) for i, s in enumerate(segs) if s["type"] == "line"]
         self.seg_line = {l["seg"]: k for k, l in enumerate(self.lines)}
+        pts = [(s["g"][0], s["g"][1]) for s in segs if s["type"] == "line"][:1]
+        self.poly = pts + [(s["g"][2], s["g"][3]) for s in segs if s["type"] == "line"]      # corner points in the course frame
+        self.lm_pts = [(m["v"][2], m["v"][3]) for m in lms]
 
 
 class MapTagger:
@@ -1035,8 +1123,73 @@ def selftest():
     check(m.k == 1 and m.start == (16500, 10) and m.s() == 0.0, "AUTO: new line seg starts the next leg at the current pose")
     print("port rules")
     selftest_port_rules(check)
+    print("alerts, presets, parameter log, course polygon")
+    selftest_features(check)
     print("PASS" if ok[0] else "FAIL")
     return ok[0]
+
+
+def selftest_features(check):
+    import json
+    import tempfile
+    tmp = tempfile.mkdtemp()
+    try:
+        def fast(sq, flags, t=1000):
+            return L.encode_frame(0x42, 0x02, sq, struct.pack("<IBBHiihhhhhBBhBB", t, 1, 0, flags, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 255))
+
+        def slow(sq, nf, ff):
+            return L.encode_frame(0x42, 0x03, sq, struct.pack("<IHHHHhhhHBBHHHHHBBB", 1000, 7400, 0, 0, 0, 0, 0, 0, ff, nf, 5, 0, 0, 0, 0, 3000, 7, 7, 0))
+        p = Port("a", "usb", 115200, 0x42, tmp, t0=0.0)
+        check(alerts(p, 1.0)[0] == 0, "text port: level 0")
+        p.feed(fast(1, 0), 1.0)
+        check(alerts(p, 1.5)[:2] == (0, "ok"), "binary, no flags: ok")
+        p.feed(fast(2, 0x0001 | 0x0040), 1.1)
+        lv, tx, _ = alerts(p, 1.2)
+        check(lv == 1 and "REFLEX" in tx and "BAT_WARN" in tx, "reflex and battery warning: level 1 (%s)" % tx)
+        p.feed(fast(3, 0x0080), 1.2)
+        lv, tx, _ = alerts(p, 1.3)
+        check(lv == 2 and "FAULT" in tx, "fault flag: level 2 and the text says FAULT (%s)" % tx)
+        p.feed(slow(4, 1, 0x0A), 1.3)
+        lv, tx, _ = alerts(p, 1.4)
+        check(lv == 2 and "FAULT F_BAT_LOW (1)" in tx and tx.count("FAULT") == 1, "TELEM_SLOW names the fault once (%s)" % tx)
+        check(alerts(p, 4.0)[0] == 2 and "NO FRAMES" in alerts(p, 4.0)[1], "no frame for 2 s: alarm")
+        check(alerts(p, 1.4, alive=False)[:2] == (1, "port closed"), "closed port: warning")
+        q = Port("b", "usb", 115200, 0x42, tmp, t0=0.0)
+        for k, sq in enumerate([1, 2, 3, 20, 21]):
+            q.feed(fast(sq, 0), 1.0 + k * 0.1)
+        q.feed(fast(22, 0), 2.1)
+        q.feed(fast(23, 0), 3.2)
+        check(alerts(q, 3.3)[0] == 2 and "LOSS" in alerts(q, 3.3)[1], "17 lost frames: LOSS alarm (%s)" % alerts(q, 3.3)[1])
+        ev = L.encode_frame(0x42, 0x04, 9, struct.pack("<IHi", 5000, 0x101, 161))
+        p.feed(ev, 1.5)
+        check(any("EV_PARAM" in e[1] for e in p.events), "EVENT frames are kept with their names")
+        pv = L.encode_frame(0x42, 0x06, 10, struct.pack("<HfB", 161, 0.25, 0))
+        p.feed(pv + pv, 1.6)
+        p.feed(b"> P161 drv_v_nom=0.3 m/s\r\n", 1.7)
+        check(p.param_n[161] == 3 and p.params[161][0] == 0.3, "reply counter counts binary and text replies")
+        for x in (p, q):
+            x.close()
+        pf = os.path.join(tmp, "pre.json")
+        json.dump({"_about": "x", "one": {"675": 1, "_note": "y"}}, open(pf, "w"))
+        check(load_presets(pf) == {"one": {675: 1.0}}, "presets: comments with a leading underscore are skipped")
+        save_preset("two", {759: 1.0}, pf)
+        check(load_presets(pf) == {"one": {675: 1.0}, "two": {759: 1.0}} and "_about" in json.load(open(pf)), "save_preset keeps the others")
+        check(load_presets(os.path.join(tmp, "none.json")) == {}, "missing presets file is empty")
+        ship = load_presets()
+        b = detect_build(ROOT, dict(git_hash=int("24ce55e", 16), fw_major=0, fw_minor=4, dirty=1))
+        check(ship and all(i in b.by_id and b.by_id[i]["min"] <= v <= b.by_id[i]["max"] for d in ship.values() for i, v in d.items()),
+              "shipped presets: every id exists in the catalogue and the value is in range")
+        s = Session(tmp, now=datetime(2026, 12, 3, 12, 0, 0))
+        s.add_port("usb", "usb", 115200)
+        s.param_log.append(dict(t_s="3.0", port="usb", id=161, name="drv_v_nom", old="0.3", new="0.25", readback="0.25", ok=True))
+        d = s.close("plog")
+        rows = list(csv.DictReader(open(os.path.join(d, "params_changed.csv"))))
+        check(rows[0]["new"] == "0.25" and "| drv_v_nom | 0.3 | 0.25 | 0.25 | yes |" in open(os.path.join(d, "README.md")).read(),
+              "params_changed.csv and the README table")
+        c = Course(os.path.join(ROOT, "tools", "course_jardin.yaml"))
+        check(len(c.poly) == 7 and math.hypot(*c.poly[-1]) < 2e-3, "course polygon: 6 lines, closes within 2 mm")
+    finally:
+        shutil.rmtree(tmp)
 
 
 def selftest_port_rules(check):
