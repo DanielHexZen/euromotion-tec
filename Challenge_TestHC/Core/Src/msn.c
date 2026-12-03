@@ -6,7 +6,7 @@
 #include "par.h"
 
 /* Literals of the spec that have no parameter ID. */
-#define MSN_BIAS_LEN_M     2.0f    /* §7.21.3 RECOVER: bias holds for the next 2 m */
+#define MSN_BIAS_LEN_M     2.0f    /* §7.21.3 RECOVER: bias holds for the next 2 m, then fades over 2 m (D-101) */
 #define MSN_FINISH_S       2.0f    /* AUTO_FINISHED -> IDLE */
 #define MSN_OBST_EV_S      10.0f   /* AUTO_OBST_WAIT: event period */
 #define MSN_FWD_STALE_V    0.15f   /* §11 F_FWD_STALE in MANUAL: forward limit, m/s */
@@ -87,8 +87,9 @@ static void with_ey_limit(const msn_t *m, const msn_in_t *raw, msn_in_t *in)
     map_frame_t f;
     map_seg_frame(sg, raw->est.x[0], raw->est.x[1], raw->est.x[2], &f);
     const float ey = f.e_y - m->evd.y_off - m->bias_now; /* against the path as shifted by an evasion or a bias in progress */
-    if (!(fabsf(ey) > par()->gnd_ey_max)) { return; }
-    if (ey < 0.0f && sg->bnd_right != BND_NONE) { return; }   /* D-101: S2 watches a surveyed right boundary */
+    /* D-101: with a surveyed right boundary the right-side bound sits gnd_ey_max beyond it (S2 watches up to it) */
+    const float lim_r = (sg->type == SEG_LINE && sg->bnd_right != BND_NONE) ? sg->w_right + par()->gnd_ey_max : par()->gnd_ey_max;
+    if (!(ey > par()->gnd_ey_max || -ey > lim_r)) { return; }
     in->interlock = true;
     if (ey > 0.0f) { in->gnd_l = GND_TOO_CLOSE; } else { in->gnd_r = GND_TOO_CLOSE; }
 }
@@ -769,7 +770,8 @@ uint8_t msn_aid_edges(const msn_t *m, gnd_t *g, ekf_t *e)
         map_frame_t f;
         map_seg_frame(sg, e->x[0] - bk.dx, e->x[1] - bk.dy, wrap_pi(e->x[2] - bk.dth), &f);
         if (f.s < skip || f.s > f.L - skip) { continue; }
-        if (ekf_update_edge(e, &ln, sx, sy, &bk) == ST_OK) { n++; }
+        const float gate = edge_bnd(sg) ? par()->ekf_gate_edge : par()->ekf_gate1;   /* D-101: the first contact may be far off */
+        if (ekf_update_edge_gate(e, &ln, sx, sy, &bk, gate) == ST_OK) { n++; }
     }
     return n;
 }

@@ -99,6 +99,7 @@
     X(521, ekf_sf_corr,      6.2832f,   "rad",     0.1f,    100.0f, PAR_L) \
     X(522, ekf_slip_T,       0.04f,     "s",       0.02f,   0.5f,   PAR_L) \
     X(523, ekf_bg_drive,     EKF_BG_DRIVE,"rad/s",   -1.0e-2f, 1.0e-2f,PAR_L) /* D-97: extra gyro offset while driving, [VERIFY] */ \
+    X(524, ekf_gate_edge,    100.0f,    "-",       1.0f,    1000.0f,PAR_L) /* D-101: NIS gate of edge updates on edging/drop/wall boundaries (10 sigma) */ \
     /* 10.4 sensors (D-70: G1-G4 not fitted, gnd runs on S2) */ \
     X(600, vl_tb_ms,         20.0f,     "ms",      20.0f,   100.0f, PAR_S) \
     X(601, vl_imp_ms,        20.0f,     "ms",      20.0f,   200.0f, PAR_S) \

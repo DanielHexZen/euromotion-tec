@@ -1186,7 +1186,7 @@ static void expected_edge(void)
     steps_w(&h, 1);
     CHECK(msn_state(&h.m) == MSN_AUTO_RECOVER);
 
-    REQ("D-101, D-84: the EKF cross-track bound skips the right side of a LINE with a right boundary, keeps the left");
+    REQ("D-101, D-84: with a right boundary the right cross-track bound moves to w_right + gnd_ey_max; the left one stays");
     edge_drive(&h, BND_EDGING);
     world(&h);
     h.in.est.x[1] = -0.30f;                                      /* 0.30 m right of leg 1 */
@@ -1201,6 +1201,17 @@ static void expected_edge(void)
     edge_drive(&h, BND_NONE);
     world(&h);
     h.in.est.x[1] = -0.30f;
+    clr(&h);
+    step(&h);
+    CHECK(msn_state(&h.m) == MSN_AUTO_RECOVER);
+    edge_drive(&h, BND_GRASS);                                   /* right bound moves to w_right + gnd_ey_max, it stays */
+    world(&h);
+    h.in.est.x[1] = -(g_seg[0].w_right + 0.10f);
+    clr(&h);
+    step(&h);
+    CHECK(msn_state(&h.m) == MSN_AUTO_DRIVE);
+    world(&h);
+    h.in.est.x[1] = -1.0f;
     clr(&h);
     step(&h);
     CHECK(msn_state(&h.m) == MSN_AUTO_RECOVER);

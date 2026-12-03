@@ -67,6 +67,8 @@ int32_t ekf_backlash(ekf_bl_t *b, int32_t dcnt, uint32_t n_dead);
 void ekf_predict(ekf_t *e, const ekf_odo_t *u);
 st_t ekf_update_zupt(ekf_t *e, float rate_mean_radps, float T_s);
 st_t ekf_update_edge(ekf_t *e, const ekf_line_t *ln, float sx, float sy, const ekf_back_t *bk);
+/* The same with its own NIS gate: D-101 contacts with a raised/drop boundary after a long unaided drive. */
+st_t ekf_update_edge_gate(ekf_t *e, const ekf_line_t *ln, float sx, float sy, const ekf_back_t *bk, float gate);
 st_t ekf_update_face_range(ekf_t *e, const ekf_line_t *ln, float sx, float sy,
                            float ux, float uy, float r_m, float var, const ekf_back_t *bk);
 st_t ekf_update_heading(ekf_t *e, float th_meas, float var);

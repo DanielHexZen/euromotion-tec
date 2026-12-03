@@ -479,6 +479,7 @@ static bool run(const char *name, const world_t *w, uint32_t seed, int obs, doub
            s->x, s->y, s->t_fin_s, s->max_ey * 100.0, s->n_recover, s->n_fault);
     printf("  edge updates: %lu accepted, %lu rejected (of %lu events)\n",
            (unsigned long)eo.n_acc[EKF_U_EDGE], (unsigned long)eo.n_rej[EKF_U_EDGE], (unsigned long)s->n_edge_ev);
+    if (w->edge_h > 0.0) { ok = ok && eo.n_rej[EKF_U_EDGE] == 0U; }   /* D-101: ekf_gate_edge takes the far first contacts */
     if (w->landmarks) {
         printf("  landmark updates: heading %lu, face %lu, point %lu accepted; %lu, %lu, %lu rejected\n",
                (unsigned long)eo.n_acc[EKF_U_HEADING], (unsigned long)eo.n_acc[EKF_U_FACE], (unsigned long)eo.n_acc[EKF_U_POINT],
@@ -514,14 +515,16 @@ int main(int argc, char **argv)
     wl.landmarks = true;
     wl.lm_err = 0.005;
     ok = run("rect10 with landmarks", &wl, seed, OBS_NONE, 0.0, &course_rect10) && ok;
-    /* D-101: started 1.5 deg off (the leg-1 error of 2026-12-02), every right boundary a 4 cm raised edge 12 cm beyond the
-     * S2 placement: the drift brings S2 onto it at a glancing angle; it has to finish without an interlock trip, aided */
+    /* D-101: started 3 deg off (twice the worst leg-1 error of 2026-12-02), every right boundary a 4 cm raised edge 0.5 m
+     * beyond the S2 placement (S2 never sees it on the line): the drift brings S2 onto it at a glancing angle far from
+     * the estimate; it has to finish without an interlock trip, and the first contacts must pass ekf_gate_edge */
     world_t we = w;
-    we.th0 = -1.5 * M_PI / 180.0;                              /* clockwise: drifts to the right */
+    we.th0 = -3.0 * M_PI / 180.0;                              /* clockwise: drifts to the right */
     we.edge_h = 0.04;
-    we.edge_off = 0.12;
+    we.edge_off = 0.50;
     ok = run("rect10 drifting onto a raised edge", &we, seed, OBS_NONE, 0.0, &course_rect10) && ok;
-    we.th0 = -we.th0;                                         /* drifts left: S2 meets the edge only while turning at a corner */
+    we.th0 = 1.5 * M_PI / 180.0;                              /* drifts left: S2 meets the edge only while turning at a corner */
+    we.edge_off = 0.12;
     ok = run("rect10 drifting left, raised edge at the corners", &we, seed, OBS_NONE, 0.0, &course_rect10) && ok;
     /* Jardín as flown (all switches off, no boundaries, no waypoints yet): finished without fault; closure printed */
     ok = run("jardin", &w, seed, OBS_NONE, 0.0, &course_jardin) && ok;
