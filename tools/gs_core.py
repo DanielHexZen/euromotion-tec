@@ -214,7 +214,7 @@ class Port:
             self.linebuf = bytearray(rest)
             s = line.decode("ascii", "replace").strip("\r")
             if s:
-                m = re.match(r"P(\d+) \w+=(\S+) ", s)          # console reply to P<id>? / P<id>=<v>
+                m = re.match(r"P(\d+) \w+=(\S+) ", s.lstrip("> "))        # console reply to P<id>? / P<id>=<v>
                 if m:
                     try:
                         self.params[int(m[1])] = (float(m[2]), 0, time.monotonic())
