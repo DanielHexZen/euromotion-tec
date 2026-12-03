@@ -1209,6 +1209,53 @@ static void evade_blocked_timeout(void)
     CHECK(!seen(&h, MSN_AUTO_STOPPED) && !seen(&h, MSN_AUTO_RECOVER) && !cmd(&h, MC_MOVE));
 }
 
+/* D-106: classroom 2026-12-03 with evd_vy_back 0.2, evd_ay 0.5: the offset profile ran back to 0 ahead of the
+ * vehicle, EVADE ended, DRIVE's cross-track bound (gnd_ey_max) saw the lag -> RECOVER, back-off, F_GND_INTERLOCK. */
+static float fly_back, fly_gap;                                   /* fly_run: path regained after the face, min body gap */
+
+static void fly_run(h_t *h, float vy_out, float vy_back, float ay, float fly)
+{
+    h_init(h);
+    CHECK(par_set(759, 1.0f) == ST_OK);
+    CHECK(par_set(760, fly) == ST_OK);
+    CHECK(par_set(751, 0.05f) == ST_OK);
+    CHECK(par_set(753, 0.2f) == ST_OK);
+    CHECK(par_set(754, vy_out) == ST_OK);
+    CHECK(par_set(755, vy_back) == ST_OK);
+    CHECK(par_set(756, ay) == ST_OK);
+    wide_course(h, 0U);
+    to_drive(h);
+    steps_w(h, 100);
+    h->in.v_limit = 0.25f;
+    h->in.gnd_r = GND_FAR;
+    g_ox = h->in.est.x[0] + 1.2f;                                /* a 0.2 m box, face 0.1 m wide on the path */
+    g_ylo = -0.05f;
+    g_yhi = 0.05f;
+    clr(h);
+    fly_back = NAN;
+    fly_gap = INFINITY;
+    for (int i = 0; i < 2500; i++) {
+        owld(h);
+        step(h);
+        const float x = h->in.est.x[0], y = h->in.est.x[1];
+        if (x > g_ox - 0.2f && x < g_ox + 0.4f) { fly_gap = fminf(fly_gap, -0.05f - (y + 0.175f)); }   /* body beside the box */
+        if (isnan(fly_back) && x > g_ox && fabsf(y) < 0.02f) { fly_back = x - g_ox; }
+    }
+}
+
+static void evade_fast_return(void)
+{
+    h_t h;
+    REQ("D-106: fast return (vy_back 0.2, ay 0.5): EVADE ends with the vehicle back on the path, no RECOVER or MOVE");
+    fly_run(&h, 0.15f, 0.2f, 0.5f, 1.0f);
+    CHECK(!seen(&h, MSN_AUTO_RECOVER) && !cmd(&h, MC_MOVE) && !seen(&h, MSN_AUTO_OBST_STOP));
+    CHECK(fly_back < 1.3f && fly_gap > 0.04f);
+    REQ("D-106: classroom set 754 0.2, 755 0.2, 756 0.5, 760 0.8: passes 4 cm clear, on the path 1.3 m after the face");
+    fly_run(&h, 0.2f, 0.2f, 0.5f, 0.8f);
+    CHECK(!seen(&h, MSN_AUTO_RECOVER) && !cmd(&h, MC_MOVE) && !seen(&h, MSN_AUTO_OBST_STOP));
+    CHECK(fly_back < 1.3f && fly_gap > 0.04f);
+}
+
 /* ---- D-101: expected edge on a surveyed raised boundary ---- */
 static void edge_course(h_t *h, bnd_t b)
 {
@@ -1351,4 +1398,5 @@ void t_msn(void)
     expected_edge();
     evade_flying();
     evade_blocked_timeout();
+    evade_fast_return();
 }

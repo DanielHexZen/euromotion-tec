@@ -268,7 +268,8 @@ static msn_state_t follow(msn_t *m, const msn_in_t *in, msn_out_t *o, bool evadi
     default:
         break;
     }
-    if (evading && !evd_active(&m->evd)) { return MSN_AUTO_DRIVE; }
+    /* D-106: hand over to DRIVE (and its cross-track bound) only once the vehicle, not just the offset profile, is back */
+    if (evading && !evd_active(&m->evd) && fabsf(f.e_y - m->bias_now) < 0.5f * p->gnd_ey_max) { return MSN_AUTO_DRIVE; }
     return m->st;
 }
 
