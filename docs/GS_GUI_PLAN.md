@@ -52,6 +52,9 @@ Live plotter, logger, parameter panel and H11b runner for the MR2006B binary pro
 | G-24 | **Generate course YAML**: verbatim head, unchanged legs, landmarks (remapped); exact lengths in 0.1 mm; `[VERIFY] tape` provenance; new bins as comments; validated with `course_gen`, diff and confirmation before writing, no C generation, no commit; target path is an attribute (tests never touch the real file). **Live map** in the Map tab. |
 | G-25 | **Capture tab** (`gs_cap.py`): start on any port, download on USB only and not in AUTO, store by index, re-fetch of missing ranges (at most 3), `capture_<n>_<set>.csv` deduplicated, plots per set; no `whl_tau_m` fit (offered). |
 | G-26 | **Gates tab** (`gs_wp.py`): waypoints of the last AUTO run from `TELEM_FAST` (`AUTO_HOLD` + `wp`) with the event for the time, estimate by the vehicle clock, text line preferred; nominal from the course at the flashed commit; tape offsets along/left of the axle midpoint; H12 10 cm and 30 cm, H14 40 cm, H15 20 cm; verdict on the worst waypoint, OQ-7 open; `waypoints.csv` for `optim.py`. |
+| G-27 | **Radio on request** (after the field finding of 2026-12-02: a transmitting HC-12 corrupts the IMU): BIN on USB by default, radio BIN and `com1_mode` opt-in, Gates read USB, permanent warning while the radio is binary, note in the H11b tab, Start AUTO dialog. |
+| G-28 | **`bnd_right: none` under bins windows** by default (the plan of D-101 for leg 3), the class resumes behind them; option in the Map tab. |
+| G-29 | **Report wording by the target catalogue**: parameter 815 present = D-101 (`edging` is an expected raised edge), else `edging` behaves like `grass`. |
 | G-13 | Dropped: joystick and DRIVE from the GUI, H11 link map (later, own package), new dependencies beyond pyserial and matplotlib (Tkinter from the standard library). |
 | G-14 | Tests: `gs_gui.py --selftest` without hardware: hash formatting and lookup, `par_table.h` and `msn.h` parsing at a commit, `a`-line parser on the logs of 2026-12-01, H11b evaluators on synthetic CSVs, doc writer on a copy. |
 
@@ -119,3 +122,10 @@ Live plotter, logger, parameter panel and H11b runner for the MR2006B binary pro
 
 - Facts checked in the source first: text sent to a port in `COM_BINARY` is dropped (`con_printf`), so the `WP` line only reaches a text port and an AUTO run on the radio needs the telemetry; `TELEM_FAST.wp` is the waypoint itself during `AUTO_HOLD`; `HELLO.course` is empty.
 - Not built, offered: a loaded `whl_tau_m` fit from capture set 0; writing the H12/H14/H15 result into `PHASE3`/`PHASE7` docs (a paste block is given instead).
+
+## After `phase7-integration` moved (2026-12-03)
+
+- The team's branch got 5 commits (field tests 2026-12-01/02, D-100 INIT 20 s, D-101 expected raised edge, spec 1.44). `origin/phase7-integration` is merged into this branch (`8aa90ab`); the decision of this tool is **D-102** (spec 1.45), the team's D-100 stays. Commit messages of this branch that say D-100 mean the ground-station decision.
+- `msn.c:110` (`m->seg - k < 3U`) does not compile with GCC 13 under `-Werror=sign-compare`; one cast in its own commit (`bbc16ad`), no change at run time. Watch for the same warning in the ARM build.
+- Corrected claims: the class of a boundary does matter since D-101 (`edging` etc. are an expected raised edge); the earlier text "the class name makes no difference" held only up to `8a5515e`.
+- Open, for the team: the jardin SIL (D-98), `w_right` and the lateral offsets for leg 3, the HC-12 interference.

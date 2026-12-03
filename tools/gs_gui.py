@@ -278,7 +278,8 @@ class App:
             self.session.build = b
         if b:
             b.apply_names()
-            self.build_var.set("build: " + b.summary() + (", fw " + b.fw if b.fw else ""))
+            rc = next((p.hello["reset_cause"] for p in self.session.ports.values() if p.hello), None) if self.session else None
+            self.build_var.set("build: " + b.summary() + (", fw " + b.fw if b.fw else "") + ("   |   reset cause 0x%02X at the last boot or port open" % rc if rc is not None else ""))
             self._fill_params()
             self._h11b_show()
         else:
@@ -822,6 +823,8 @@ class App:
         ttk.Button(row, text="Delete selected", command=self.m_delete).pack(side="left", padx=2)
         ttk.Button(row, text="End mapping", command=self.m_end).pack(side="left", padx=(14, 2))
         ttk.Button(row, text="Generate course YAML ...", command=self.m_generate).pack(side="left", padx=2)
+        self.bins_none = tk.BooleanVar(value=True)
+        ttk.Checkbutton(row, text="bnd_right none under the bins (D-101 plan)", variable=self.bins_none).pack(side="left", padx=6)
         drv = ttk.Frame(f)
         drv.pack(fill="x", pady=4)
         self.mD, self.mW = tk.StringVar(value="1000"), tk.StringVar(value="90")
@@ -1056,7 +1059,9 @@ class App:
             return
         c = self.mcourse.get().replace("course_", "").replace(".yaml", "")
         if not self.confirm("Start AUTO", "AUTO starts from IDLE and sets the pose to the start of the course (%s).\n"
-                            "Is the vehicle standing at the start point, aligned with the start line, wheels clear?" % c):
+                            "It then stands still for about 20 s (AUTO_INIT, D-100) while the gyro bias settles: do not touch the vehicle.\n"
+                            "Is the vehicle at the start point, with the wheels against a straight bar along the start line (field test: aligning by eye "
+                            "caused most of the drift), and the radio NOT binary (a transmitting HC-12 disturbs the IMU)?" % c):
             return
         self._mode_req(p, 3, "AUTO")
         self.mstat.set("MODE AUTO sent (a refused start shows as EV_START_REFUSED in the console tab)")
@@ -1115,7 +1120,7 @@ class App:
         hold = (q(814)["min"], q(814)["max"]) if q(814) else None
         label = "%s %s" % (self.session.date, self.session.started.strftime("%H:%M"))
         try:
-            new, rep = M.generate_course(text, self.tagger, label, nav, hold)
+            new, rep = M.generate_course(text, self.tagger, label, nav, hold, edge_expected=bool(q(815)), bins_none=self.bins_none.get())
         except M.GenError as e:
             self.err("Generate course YAML", "Nothing was written.\n\n%s" % e)
             return
@@ -1975,6 +1980,7 @@ def selftest():
         app.review = lambda t, b: shown.append(b) or False
         app.m_generate()
         check(shown and "@@" in shown[0] and "legs rewritten: 3" in shown[0] and not os.path.exists(out_yaml), "Generate shows the report and the diff; Cancel writes nothing")
+        check("no D-101" in shown[0], "the report follows the catalogue of the flashed build (24ce55e has no parameter 815): %s" % [l for l in shown[0].splitlines() if "D-101" in l][:1])
         infos = []
         app.info = lambda t, m: infos.append(m)
         app.review = lambda t, b: True

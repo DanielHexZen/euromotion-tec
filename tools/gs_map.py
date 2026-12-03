@@ -257,9 +257,11 @@ def _flow(d):
     return "{" + ", ".join("%s: %s" % (k, _val(v)) for k, v in d.items()) + "}"
 
 
-def generate_course(text, tg, label, nav_final=0.30, hold_range=None):
+def generate_course(text, tg, label, nav_final=0.30, hold_range=None, edge_expected=False, bins_none=True):
     """Course YAML text + marks -> (new YAML text, report lines). Raises GenError, writes nothing. Header, name, start, defaults,
-    comments of unchanged legs and the landmarks are kept; only legs with new marks or waypoints are rewritten."""
+    comments of unchanged legs and the landmarks are kept; only legs with new marks or waypoints are rewritten.
+    edge_expected: the target build has D-101 (parameter 815), where an `edging` boundary is an expected raised edge; it only changes the wording of
+    the report. bins_none: the table entry under a bins window is `none` (the plan of D-101 for leg 3); the class resumes behind the bins."""
     lines = text.split("\n")
     li = next((i for i, l in enumerate(lines) if re.match(r"^legs:\s*(#.*)?$", l)), None)
     if li is None:
@@ -352,7 +354,7 @@ def generate_course(text, tg, label, nav_final=0.30, hold_range=None):
     # which legs change?
     for k in sorted({kk for kk, *_ in tg.iv} - tg.pressed):
         report.append("leg %d: only the carried class from the previous leg and no press on it: left unchanged" % (k + 1))
-    marked = {k for k, *_ in tg.iv if k in tg.pressed} | set(new_wp)
+    marked = {k for k, *_ in tg.iv if k in tg.pressed} | set(new_wp) | ({k for k, _, _ in tg.bn if k in tg.pressed} if bins_none else set())
     ids_old = {it["id"]: k for k in range(len(groups)) for it in info[k]["items"] if it["kind"] == "waypoint"}
     for i in ids_new & set(ids_old):
         marked.add(ids_old[i])
@@ -380,12 +382,20 @@ def generate_course(text, tg, label, nav_final=0.30, hold_range=None):
                 u0, u1 = max(0, min(L, _u(s0 * scale[k]))), max(0, min(L, _u(s1 * scale[k])))
                 if u1 - u0 > CONNECT_U:
                     ivs.append((u0, u1, cls))
-            for u0, u1, cls in ivs:
+            binw = []
+            if bins_none:
+                for kk, b0, b1 in tg.bn:
+                    u0, u1 = max(0, min(L, _u(b0 * scale[k]))), max(0, min(L, _u(b1 * scale[k])))
+                    if kk == k and u1 - u0 > CONNECT_U:
+                        binw.append((u0, u1))
+                        report.append("leg %d: bins window %s-%s m: bnd_right none under the bins (the plan of D-101); the class resumes behind them" % (k + 1, _fm(u0), _fm(u1)))
+            for u0, u1, cls in ivs + [(a, b, None) for a, b in binw]:
                 for u in (u0, u1):
                     if all(abs(u - h) > CONNECT_U for h in hard | soft):
                         soft.add(u)
             snapped = lambda u: min(hard | soft, key=lambda h: abs(h - u))      # noqa: E731
             ivs = [(snapped(a), snapped(b), c) for a, b, c in ivs]
+            binw = [(snapped(a), snapped(b)) for a, b in binw]
             bps = sorted(hard | soft)
             elem = []
             for a, b in zip(bps, bps[1:]):
@@ -396,6 +406,9 @@ def generate_course(text, tg, label, nav_final=0.30, hold_range=None):
                 for u0, u1, c in ivs:
                     if u0 <= a and b <= u1:
                         keys["bnd_right"], cls = CLASS_BND[c], c
+                for u0, u1 in binw:
+                    if u0 <= a and b <= u1:
+                        keys["bnd_right"], cls = "none", "flat"           # under a bin face: no boundary in the table
                 elem.append(dict(u0=a, u1=b, eff=keys, src=src, cls=cls, owner=owner))
             # soft breakpoints that change nothing disappear
             merged = []
@@ -535,11 +548,19 @@ def generate_course(text, tg, label, nav_final=0.30, hold_range=None):
             if math.hypot(a[0] - b[0], a[1] - b[1]) > 1e-6:
                 raise GenError("internal: a corner of the course moved by %.6f m, nothing written" % math.hypot(a[0] - b[0], a[1] - b[1]))
     n_bnd = sum(1 for s in c2.segs if s["type"] == "line" and s.get("bnd_right", "none") != "none")
+    n_edge = sum(1 for s in c2.segs if s["type"] == "line" and s.get("bnd_right", "none") in ("edging", "kerb_drop", "step_drop", "wall"))
     if n_bnd:
-        report.append("WARNING before flashing: %d line piece(s) now have a right boundary. In AUTO any class except none switches on the S2 edge update "
-                      "(msn_aid_edges) against a boundary at w_right from the path line; w_right is still the default %.2f m and not measured. "
-                      "The class name itself makes no difference in the firmware (map.c). Measure w_right (D-15, D-85) or do not flash." % (
-                          n_bnd, float(course.doc.get("defaults", {}).get("w_right", 0.0))))
+        wr = float(course.doc.get("defaults", {}).get("w_right", 0.0))
+        report.append("WARNING before flashing: %d line piece(s) have a right boundary. In AUTO any class except none switches on the S2 edge update (msn_aid_edges) "
+                      "against a boundary at w_right from the path line; w_right is still the default %.2f m and not measured (D-15, D-85)." % (n_bnd, wr))
+        if edge_expected:
+            report.append("D-101 is in the target build: the %d `edging` piece(s) are an EXPECTED raised edge. A right EDGE_UP does not trip the interlock while the EKF heading "
+                          "is within msn_edge_psi_max towards the edge and the contact is shorter than msn_edge_t_max; the path is shifted left by msn_edge_bias_m while S2 touches it; "
+                          "edge updates use the gate ekf_gate_edge; and the right cross-track bound sits at w_right + gnd_ey_max, so w_right must be measured before flashing. "
+                          "`grass` and `none` behave as before." % n_edge if n_edge else
+                          "D-101 is in the target build, but this table has no `edging` piece: only `grass` (edge updates, no tolerance for a raised edge).")
+        else:
+            report.append("The target build has no D-101 (parameter 815 missing): `edging` behaves like `grass` there, and a raised edge seen by S2 trips the interlock (D-84).")
     ids = [s["g"][0] for s in c2.segs if s["type"] == "waypoint"]
     if len(ids) != len(set(ids)):
         raise GenError("duplicate waypoint ids in the course: %s" % sorted(ids))
@@ -635,8 +656,11 @@ def selftest(check=None):
     c2 = Course(text=new)
     L3 = [g for g in c2.legs][2]
     n_lines = len(L3["lines"])
-    chk(n_lines == 4 and abs(L3["len"] - 33.84) < 1e-9 and c2.describe() == c.describe(),
-        "marks -> YAML: leg 3 has %d pieces (flat, grass, kerb, kerb behind the waypoint), every leg keeps its length" % n_lines)
+    chk(n_lines == 6 and abs(L3["len"] - 33.84) < 1e-9 and c2.describe() == c.describe(),
+        "marks -> YAML: leg 3 has %d pieces (flat, grass, kerb, none under the bins, kerb behind them, kerb behind the waypoint), every leg keeps its length" % n_lines)
+    bl = [l for l in new.split("\n") if "bnd_right: none" in l and "18.8-20.2" in l]
+    chk(len(bl) == 1 and "len: 1.4" in bl[0] and any("bins window 18.8-20.2 m: bnd_right none" in r_ for r_ in rep), "the table entry under the bins window 18.8-20.2 m is none (D-101 plan)")
+    chk(new.count("bnd_right: edging") == 3, "the kerb resumes behind the bins without a new press: three kerb lines (before the bins, behind them, behind the waypoint), found %d" % new.count("bnd_right: edging"))
     chk(all(math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-9 for g1, g2 in zip(c.legs, c2.legs) for a, b in ((g1["p0"], g2["p0"]), (g1["p1"], g2["p1"]))),
         "the corners of the course did not move (closure exact with several splits)")
     wps = [s["g"][0] for s in c2.segs if s["type"] == "waypoint"]
@@ -782,7 +806,7 @@ def selftest(check=None):
     except GenError as e:
         chk("FINISH" in str(e) and "previous leg" in str(e), "a waypoint at the end of the last leg is explained: %s" % str(e)[:50])
     # no stacking: generating again adds neither a second face nor a second provenance line
-    faces1 = [l for l in new.split("\n") if "type: face" in l and l.startswith("#") and "from: 8.39" in l and "to: 9.79" in l]
+    faces1 = [l for l in new.split("\n") if "type: face" in l and l.startswith("#") and "from: 0.0," in l and "to: 1.4," in l]
     new3, _ = generate_course(new, MapTagger(c3), "again") if False else (None, None)
     tg3 = MapTagger(c3)
     tg3.on_pose(0, 0)
@@ -791,11 +815,29 @@ def selftest(check=None):
               (33700, ("waypoint", (2, 10.5), False)), (33840, "corner")])
     tg3.finish(34.0)
     n3b, _ = generate_course(new, tg3, "second")
-    faces2 = [l for l in n3b.split("\n") if "type: face" in l and l.startswith("#") and "from: 8.39" in l and "to: 9.79" in l]
+    faces2 = [l for l in n3b.split("\n") if "type: face" in l and l.startswith("#") and "from: 0.0," in l and "to: 1.4," in l]
     chk(len(faces1) == 1 and len(faces2) == 1, "the bins face is not written twice, also when an older commented line stands for it (%d, %d)" % (len(faces1), len(faces2)))
     chk(sum(1 for l in n3b.split("\n") if "re-marked on the bench" in l) == 1, "one provenance line, the newest, after two generations")
     chk(any("right boundary" in r_ and "w_right" in r_ for r_ in generate_course(text, scenario(), "w")[1]),
         "the report warns what a right boundary does in AUTO (S2 edge update with the unmeasured w_right)")
+
+    # wording by the target build (D-101 present or not) and the option to keep the class under the bins
+    r_new = generate_course(text, scenario(), "d101", edge_expected=True)[1]
+    r_old = generate_course(text, scenario(), "pre101", edge_expected=False)[1]
+    chk(any("EXPECTED raised edge" in r_ and "w_right + gnd_ey_max" in r_ and "msn_edge_bias_m" in r_ for r_ in r_new) and not any("no D-101" in r_ for r_ in r_new),
+        "target with D-101 (parameter 815): the report explains the expected raised edge, the path shift, the bound at w_right + gnd_ey_max and gate 524")
+    chk(any("no D-101" in r_ and "trips the interlock" in r_ for r_ in r_old) and not any("EXPECTED" in r_ for r_ in r_old),
+        "target without D-101: the report says edging behaves like grass and a raised edge trips the interlock")
+    n_keep, r_keep = generate_course(text, scenario(), "keep", bins_none=False)
+    chk(Course(text=n_keep).legs[2]["lines"].__len__() == 4 and not any("bins window" in r_ for r_ in r_keep), "bins_none off: the class is written straight through the bins (4 pieces, as before)")
+    t_b = MapTagger(c)
+    t_b.on_pose(0, 0)
+    t_b.begin(2)
+    run(t_b, [(0, "flat"), (18800, "bins_on"), (20200, "bins_off"), (33840, "corner")])
+    t_b.finish(34.0)
+    n_b, _ = generate_course(text, t_b, "binsonly")
+    chk(abs(Course(text=n_b).legs[2]["len"] - 33.84) < 1e-9 and len(Course(text=n_b).legs[2]["lines"]) == 1,
+        "flat edge on both sides of the bins: none under the bins changes nothing, so the leg stays one piece")
 
     # nothing marked -> nothing changes except the header comment
     tn = MapTagger(c)

@@ -39,12 +39,15 @@ session folder, H11b checks, doc writer), `tools/gs_map.py` (map tagger and cour
 *Rescan* finds the devices and fills the two boxes by vendor ID; type another device or baud rate if needed. Both ports
 can be connected at the same time; each has its own reader thread, its own log and its own link statistics.
 
-- **Switch to binary.** A port that is not binary 1.5 s after opening gets the console line `BIN` (up to three tries, every
+- **Radio: only on request.** **A transmitting HC-12 corrupts the IMU** (field test 2026-12-02, `PHASE7_INTEGRATION.md`: glitches, `b_g` jumps, roll and pitch run off; plugged in but silent it does not). The team plans to fix the interference before H11b.
+  So the tool leaves the radio alone by default: *USB: switch to binary* is on, *radio: switch to binary* and *set com1_mode=1* are **off**, the Gates tab reads USB. While the radio is binary a permanent orange line says so.
+  **No BENCH or AUTO run with the radio binary: log over USB.** The radio steps of H11b (4 to 7, 9) are bench tests with the wheels free; tick the radio box for them.
+- **Switch to binary.** A port whose box is ticked and that is not binary 1.5 s after opening gets the console line `BIN` (up to three tries, every
   2 s). This happens **only until the first binary frame after connecting**: if you then send `#TEXT` or `MODE_TEXT` the port stays text until you send `BIN` yourself (button or console). `BIN` does not make the firmware send `HELLO` (boot and `PING` only), so the tool sends `PING` (up to three times, 3 s apart) when a port is binary and no `HELLO` was seen. A build without the binary protocol (`fw 0.1-phase0`, `7019e63`) never answers: the port is then marked
-  "text console only" and the console tab still works. Untick *switch ports to binary* to keep a port in text.
-- **com1_mode.** When the radio is binary and the catalogue has parameter 901, the tool reads it and sets it to 1 if it is 0
-  (once per session). Parameters live in RAM and `com1_mode` is read at boot (D-93), so the switch that counts now is `BIN`;
-  the parameter only matters for a build that stores parameters. Untick *set com1_mode=1* to leave it alone.
+  "text console only" and the console tab still works. Untick the box of a port to keep it in text.
+- **com1_mode.** When the radio is binary and the catalogue has parameter 901, the tool reads it and, if *set com1_mode=1* is ticked, sets it to 1 if it is 0
+  (once per session, logged like every parameter change). Parameters live in RAM and `com1_mode` is read at boot (D-93), so the switch that counts now is `BIN`;
+  the parameter only matters for a build that stores parameters. It is off by default (see above); the demo ticks both.
 - **STOP.** The red button queues, in front of everything else, `s` on a text port and `STOP` + `STOPALL` (vid 0xFF) on a
   binary port. On the radio it still waits for the vehicle's window (§8.3, at most 100 ms).
 - **Build.** From the first `HELLO` the tool takes `git_hash`, finds the commit in this repository (7 and 8 hex digits,
@@ -52,7 +55,7 @@ can be connected at the same time; each has its own reader thread, its own log a
   catalogue and the names of modes and states of exactly the flashed build. The phase is taken from the catalogue
   (675 or 759 present: phase 7; 901 only: phase 4), not from branch history, because phase 4 is an ancestor of phase 7.
   `HELLO` fw 0.4 does not tell the builds apart (both said `0.4-phase4`); phase 7 reports **0.7** from the next flash on (D-102).
-  Unknown hash (e.g. flashed on another computer): choose *phase4* or *phase7* by hand. `DIRTY` means the flashed code had
+  The line also shows the **reset cause** of the first `HELLO` (field notes: plugging in USB resets the board, `0x02`); if every port open resets the board, check the DTR/RTS handling before anyone connects during a run. Unknown hash (e.g. flashed on another computer): choose *phase4* or *phase7* by hand. `DIRTY` means the flashed code had
   uncommitted changes, so the catalogue may not match.
 
 ## Tabs
@@ -136,7 +139,7 @@ so a second session on the same course gives the same result and **Corner means 
 
 - **Distance** `s` is the offset of the piece plus the straight distance from the pose where the piece began (`TELEM_FAST` x/y, EKF). In **AUTO** the leg follows `seg` by itself and every
   new piece of the same leg re-anchors `s` to its offset, which removes the drift. *Pause* sends `STOP` (`AUTO_STOPPED`, pose and segment kept), *Continue* sends `MODE AUTO` (resumes, D-87).
-  *Mode IDLE* and *Start AUTO* (asks first, sets the pose to the course start, REQ-MSN-02). In **BENCH** you drive with the `D`/`W` fields (the tool sends `#TEXT`, the command, `BIN` on the same port).
+  *Mode IDLE* and *Start AUTO* (asks first, sets the pose to the course start, REQ-MSN-02; the dialog reminds you of the 20 s standstill of `AUTO_INIT` (D-100), the straight bar for the wheels and the radio, which must not be binary). In **BENCH** you drive with the `D`/`W` fields (the tool sends `#TEXT`, the command, `BIN` on the same port).
 - **AUTO uses the course the vehicle really drives:** at *Begin* the tool reads `tools/<course>.yaml` **at the HELLO commit** (`git show`) and maps `seg` to legs with it. If it differs from the working
   copy (a regenerated course not flashed yet) you get a red warning and the legs follow the flashed one. Without a detectable build it falls back to the working copy and says so.
 - **Waypoints.** The STILL flag of `TELEM_FAST` at the press is stored; if the vehicle is moving the tool warns (the miss is measured at standstill) and the generated comment says so. The position (EKF x/y) is stored for the
@@ -165,17 +168,22 @@ so a second session on the same course gives the same result and **Corner means 
 - A waypoint at the end of the last leg (right before FINISH) is refused with the reason (spec 7.18.4: the segment before FINISH must end at the start point); mark it earlier or on the previous leg.
 - A bins face that is already in the file (also as an old commented line, after the leg numbers were remapped) is not written again; the provenance line in the header is replaced, not stacked.
 
-### What a boundary class does on the vehicle (read in the source 2026-12-03, not tried on the vehicle)
+### What a boundary class does on the vehicle (read in the source of `phase7-integration` at `ae07406`, 2026-12-03; not tried on the vehicle)
 
-- **`map_boundary()` (map.c) only tests `none` against everything else.** `grass` and `edging` behave the same; the class name is documentation until the firmware needs it.
-- **Any class except `none` switches on the S2 edge update in AUTO** (`msn_aid_edges`, D-85): an S2 edge event becomes an EKF update against a boundary at `w_right` from the path line. In `course_jardin.yaml` `w_right` is still the default 0.60 m, **not measured**
-  ("edge offset from the path line still to measure"); D-85 also notes that S2 only sees the boundary when the path line is `lat_y + D_obs` = 0.436 m from it. A wrong `w_right` pulls the pose sideways with every edge event.
-  The generator therefore prints a warning in the report whenever the new table has a right boundary and never sets `ref_side` or `w_*`. **Measure `w_right` (D-15, D-85) before flashing a course with boundaries.**
-- **The ground interlock does not read the table.** `gnd_side(RIGHT)` is `TOO_CLOSE` when S2 sees `EDGE_UP` or `DROP` (D-84), and `AUTO_RECOVER` (3 per segment, then `F_GND_INTERLOCK`) follows, whatever the class of the leg is.
-  So `edging` does **not** stop the interlock from halting AUTO along the raised rubber joint if S2 sees `EDGE_UP`; D-84 names this as a known limit. With the path line at 0.436 m S2 should see `PATH` there. This is the question to settle on the vehicle (H9, H12).
-- **`none` (flat edge):** no boundary, no edge update; the interlock still reacts to what S2 sees. **Bins:** only used with `lat_en` 675 = 1 (phase 5); a bin face reads `EDGE_UP`, which `lat_gnd_mask` masks near a face window (D-90).
+**It depends on the flashed build.** The generator reads the parameter catalogue of the build (HELLO hash): parameter **815** (`msn_edge_psi_max`) present means D-101 is in, and the report says which of the two cases applies.
 
-Not yet gated: the **jardin SIL already failed on 8a5515e** (before any change of this tool), so `make -C test` cannot confirm a regenerated course until that is resolved. The segment numbers change with every split; flashing a new course is vehicle track.
+- **All builds:** `map_boundary()` (map.c) tests only `none` against everything else. **Any class except `none` switches on the S2 edge update in AUTO** (`msn_aid_edges`, D-85): an S2 edge event becomes an EKF update against a boundary at `w_right` from the path line.
+  In `course_jardin.yaml` `w_right` is still the default 0.60 m, **not measured** ("lateral offsets path line → grass edge, → rubber joint, → bin faces" are the open measurement of D-101). A wrong `w_right` pulls the pose sideways with every edge event.
+  The generator never sets `ref_side` or `w_*` and warns in the report whenever the new table has a right boundary. **Measure `w_right` (D-15, D-85) before flashing a course with boundaries.**
+- **Without D-101 (builds up to `8a5515e`):** `grass` and `edging` behave the same, and the ground interlock does not read the table: a right `EDGE_UP` or `DROP` seen by S2 is `TOO_CLOSE` and ends in `AUTO_RECOVER`, then `F_GND_INTERLOCK` (D-84).
+- **With D-101 (`67ebc15`, `094a35a`):** on a LINE whose right boundary is **`edging`, `kerb_drop`, `step_drop` or `wall`** a raised edge is *expected* (`edge_bnd()` in `msn.c`): in DRIVE/FINAL a right `TOO_CLOSE` does not trip while the EKF heading is within `msn_edge_psi_max` (20°) **towards** the edge
+  and the contact is shorter than `msn_edge_t_max` (3 s); the path is shifted `msn_edge_bias_m` (0.20 m) to the left while S2 touches the edge; a TURN on the spot next to such a LINE tolerates the sweep; edge updates use their own gate `ekf_gate_edge` (524, 10σ);
+  and **the right EKF cross-track bound sits at `w_right` + `gnd_ey_max`**, so `w_right` also places that bound. A steep approach, a longer contact or any other state trips as before. **`grass` and `none` behave as before**: only the raised-edge classes get the tolerance.
+  A spurious `EDGE_UP` (a foot) on such a boundary can pull the estimate by up to its innovation: keep people off the right side.
+- **`none` (flat edge):** no boundary, no edge update. **Bins:** the plan of D-101 for leg 3 is "none at the bins 18.8–20.2 m" (a bin face is not a boundary the vehicle should steer on, and S2 reads it as `EDGE_UP`, D-90). The generator therefore writes `bnd_right: none` under every bins window
+  by default (tick box *bnd_right none under the bins*); the class resumes behind the bins without a new press. Bins faces as landmarks are only used with `lat_en` 675 = 1 (phase 5; `lat_gnd_mask` masks S2 near a face window).
+
+Not yet gated: the **jardin SIL still fails at the head of `phase7-integration`** (`ae07406`; fault `0x11` at about 517 s): the open D-98 point of the team (the corner re-estimate shifts the pose by about 0.2 m, so the next leg can start above `gnd_ey_max`). It is not caused by this tool. `make -C test` therefore cannot confirm a regenerated course until that is resolved. The segment numbers change with every split; flashing a new course is vehicle track.
 Marks of a session are in `map_marks.csv` (one row per mark: time, action, leg, `s`, pose, waypoint id/hold/still).
 
 ## Capture tab
