@@ -19,7 +19,7 @@ static const seg_t SEG[] = {
 };
 
 const course_t course_jardin = {
-    "jardin", "6f1b61e26c07663d73ed12e1e8857b7e3b3f7a59",
+    "jardin", "688d6a9a39285f2b6dbbe6921d21b3198c50f98d",
     0.0f, 0.0f, 0.0f,
     SEG, (uint16_t)(sizeof SEG / sizeof SEG[0]),
     NULL, 0U,
