@@ -1,0 +1,52 @@
+   0.094 mode IDLE state NONE flags INTERLOCK|STILL|IMU_OK|VL_OK seg 0 wp 255 gnd L UNKNOWN R TOO_CLOSE
+   0.125 ack type=32 seq=0 result=0
+   0.125 hello proto_ver=1 fw_major=0 fw_minor=7 reset_cause=2 git_hash=1414098 dirty=0 features=13 course= last_fault_code=0 last_fault_pc=0
+ 143.422 HELLO MR2006B fw 0.7-phase7 01593d2 Debug reset=0x02 calib=0
+ 143.422  1 sys_time OK
+ 143.438  2 mot      OK
+ 143.453  3 enc      OK
+ 143.453  4 par      OK
+ 143.547  6 clock    OK
+ 143.547  7 bat      OK
+ 143.547  8 imu      OK
+ 144.047  9 vl G1    absent
+ 144.047  9 vl G2    absent
+ 144.047  9 vl G3    absent
+ 144.047  9 vl G4    absent
+ 144.047  9 vl F1    OK
+ 144.047  9 vl F2    OK
+ 144.047  9 vl L1    OK
+ 144.047  9 vl S2    OK
+ 144.047 11 ekf      OK
+ 144.063 12 sched    OK
+ 144.063 ready, ? for help
+ 160.735 > ?
+ 160.750 D<mm> drive, V<mm/s> speed, T<ms>[ <ms>] ramps, W<deg> turn, -100..100 open loop %
+ 160.750 PWM <l%> <r%>, s or STOP stop, r reset counters (CLEAR in FAULT), p print, a auto, k params
+ 160.766 F[L|R]<Ks%> <Kv>, G<Kp> <Ki>, Y<Ksync>, P<id|name>=<v> set, P<id|name>? get, L dump
+ 160.781 S status, I info, IMU, IMUS stream, EKF, VL, EV events, FAULTS, CLEAR, MODE IDLE|BENCH|MANUAL|A
+ 160.781 RUN = MODE AUTO, M <mm/s> <mrad/s> manual drive (enters MANUAL; repeat at 2 Hz or faster, else 
+ 160.781 VLS [label] S2 stream, LATCAL S2 tilt check
+ 160.797 BIN binary protocol on this port (#TEXT returns), CAP <set> <decim> <s> capture
+ 174.906 > S
+ 174.938 L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+ 174.938 mode IDLE, faults 0x00000000, bat 11798 mV
+ 200.485 > I
+ 200.485 MR2006B fw 0.7-phase7 01593d2 calib=0
+ 200.485 reset cause 0x02, tick 1000.0 Hz, cpu 3.5 %
+ 200.485 S_CTRL max 233 us, overruns 0; S_FAST max 138 us
+ 200.500 S_CTRL period min 19976 max 20025 mean 20000.0 us n 2820; tick isr max 1.3 us
+ 200.516 boot failures 0x0000, par generation 0, m/cnt 63544 nm
+ 427.297 > BIN
+ 427.297 hello proto_ver=1 fw_major=0 fw_minor=7 reset_cause=2 git_hash=1414098 dirty=0 features=13 course= last_fault_code=0 last_fault_pc=0
+1384.875 ack type=47 seq=3 result=0
+1387.469 BIN, #TEunknown, ? for help
+1427.953 >elp
+1439.938 > ?
+1439.938 D<mm> drive, V<mm/s> speed, T<ms>[ <ms>] ramps, W<deg> turn, -100..100 open loop %
+1439.953 PWM <l%> <r%>, s or STOP stop, r reset counters (CLEAR in FAULT), p print, a auto, k params
+1439.953 F[L|R]<Ks%> <Kv>, G<Kp> <Ki>, Y<Ksync>, P<id|name>=<v> set, P<id|name>? get, L dump
+1439.969 S status, I info, IMU, IMUS stream, EKF, VL, EV events, FAULTS, CLEAR, MODE IDLE|BENCH|MANUAL|A
+1439.969 RUN = MODE AUTO, M <mm/s> <mrad/s> manual drive (enters MANUAL; repeat at 2 Hz or faster, else 
+1439.985 VLS [label] S2 stream, LATCAL S2 tilt check
+1439.985 BIN binary protocol on this port (#TEXT returns), CAP <set> <decim> <s> capture
