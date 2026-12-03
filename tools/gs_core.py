@@ -23,7 +23,7 @@ from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gs_log as L          # noqa: E402
-import course_gen as CG     # noqa: E402
+import gs_map as M          # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FW = "Challenge_TestHC/Core/Inc/"
@@ -757,180 +757,20 @@ def write_h11b_docs(results, label, logdir, date, doc4=DOC4, spec=SPEC):
     open(spec, "w", encoding="utf-8").write(s)
 
 
-# ---- map tagger (G-15) --------------------------------------------------------------------------------
+# ---- map (moved to gs_map.py) ---------------------------------------------------------------------------
 
-CLASS_BND = {"grass": "grass", "edging": "edging", "flat": "none"}      # Kerb (raised, EDGE_UP) -> edging, D-84
-
-
-class Course:
-    """Line legs of a course YAML in the order of the segment list (firmware seg index = YAML leg number - 1)."""
-
-    def __init__(self, path):
-        doc = CG.parse(open(path, encoding="utf-8").read())
-        self.doc = doc
-        segs, lms = CG.build(doc)
-        self.lines = [dict(seg=i, leg=s["leg"], len=math.hypot(s["g"][2] - s["g"][0], s["g"][3] - s["g"][1]),
-                           p0=s["g"][:2]) for i, s in enumerate(segs) if s["type"] == "line"]
-        self.seg_line = {l["seg"]: k for k, l in enumerate(self.lines)}
-        pts = [(s["g"][0], s["g"][1]) for s in segs if s["type"] == "line"][:1]
-        self.poly = pts + [(s["g"][2], s["g"][3]) for s in segs if s["type"] == "line"]      # corner points in the course frame
-        self.lm_pts = [(m["v"][2], m["v"][3]) for m in lms]
+Course, MapTagger, CLASS_BND, GenError = M.Course, M.MapTagger, M.CLASS_BND, M.GenError
 
 
-class MapTagger:
-    """Side feature marks along the course (right side). s = distance from the leg start pose (the pose when
-    the leg began: Corner button in BENCH, change of `seg` onto a line in AUTO)."""
-
-    def __init__(self, course):
-        self.c, self.k, self.start = course, None, None
-        self.base = None            # (class, s0) open base interval on the current leg
-        self.bins = None            # s0 of the open bins overlay
-        self.pose = (0.0, 0.0)
-        self.iv, self.bn, self.marks, self.ends = [], [], [], {}     # closed intervals: (k, class, s0, s1) / (k, s0, s1)
-        self.seg = None
-
-    def s(self):
-        return 0.0 if self.start is None else math.hypot(self.pose[0] - self.start[0], self.pose[1] - self.start[1]) / 1000.0
-
-    def on_pose(self, x_mm, y_mm, seg=None, auto=False, t=0.0):
-        self.pose = (x_mm, y_mm)
-        if auto and seg is not None and seg != self.seg:
-            self.seg = seg
-            if seg in self.c.seg_line and self.c.seg_line[seg] != self.k:
-                if self.k is not None:
-                    self._leave(t, "seg")
-                self._enter(self.c.seg_line[seg])
-
-    def _log(self, t, action, note=""):
-        k = self.k
-        self.marks.append(dict(t_s="%.2f" % t, action=action, line=0 if k is None else k + 1,
-                               yaml_leg=0 if k is None else self.c.lines[k]["leg"], s_m="%.3f" % self.s(),
-                               x_mm="%.0f" % self.pose[0], y_mm="%.0f" % self.pose[1], note=note))
-
-    def _enter(self, k, keep=None):
-        self.k, self.start, self.base, self.bins = k, self.pose, None, None
-        if keep:
-            self.base = (keep, 0.0)
-
-    def _close(self, s):
-        if self.base and s > self.base[1]:
-            self.iv.append((self.k, self.base[0], self.base[1], s))
-        if self.bins is not None and s > self.bins:
-            self.bn.append((self.k, self.bins, s))
-
-    def _leave(self, t, why):
-        s = self.s()
-        self.ends[self.k] = s
-        self._close(s)
-        self._log(t, "leg_end", why)
-
-    def begin(self, k=0, t=0.0):
-        """The vehicle is at the start of line `k` (0-based among the lines) now."""
-        self._enter(k)
-        self._log(t, "begin")
-
-    def press(self, action, t=0.0):
-        """action: grass | edging | flat | bins_on | bins_off | corner"""
-        if self.k is None:
-            raise ValueError("press Begin first")
-        s = self.s()
-        if action in CLASS_BND:
-            if self.base and s > self.base[1]:
-                self.iv.append((self.k, self.base[0], self.base[1], s))
-            self.base = (action, s)
-        elif action == "bins_on":
-            if self.bins is None:
-                self.bins = s
-        elif action == "bins_off":
-            if self.bins is not None and s > self.bins:
-                self.bn.append((self.k, self.bins, s))
-            self.bins = None
-        elif action == "corner":
-            keep = self.base[0] if self.base else None
-            note = "bins closed at the corner" if self.bins is not None else ""
-            self._leave(t, "corner")
-            if self.k + 1 >= len(self.c.lines):
-                self._log(t, "end", "last leg")
-                self.k, self.base, self.bins = self.k, None, None
-                return
-            self._enter(self.k + 1, keep)
-            self._log(t, "corner", note)
-            return
-        else:
-            raise ValueError(action)
-        self._log(t, action)
-
-    def finish(self, t=0.0):
-        if self.k is not None:
-            self._leave(t, "finish")
-            self.base = self.bins = None
-
-    def write(self, outdir):
-        if not self.marks:
-            return
-        with open(os.path.join(outdir, "map_marks.csv"), "w", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=list(self.marks[0]))
-            w.writeheader()
-            w.writerows(self.marks)
-        with open(os.path.join(outdir, "map_proposal.yaml"), "w") as f:
-            f.write(self.proposal())
-
-    def proposal(self):
-        """YAML `legs:` block for the whole course with the marked lines split at class changes, plus `landmarks:`.
-        Distances are scaled so that a leg closed by Corner ends at its taped length."""
-        legs, lms, notes = [], [], []
-        n = 0                                                    # YAML leg number being written
-        legs_src = self.c.doc["legs"]
-        li = {l["leg"]: k for k, l in enumerate(self.c.lines)}
-        for i, leg in enumerate(legs_src, 1):
-            (kind, a), = leg.items()
-            k = li.get(i)
-            ivs = sorted((x for x in self.iv if x[0] == k), key=lambda x: x[2]) if k is not None else []
-            if kind != "line" or not ivs:
-                n += 1
-                legs.append("  - %s: %s" % (kind, _flow(a)) + ("   # not marked" if kind == "line" else ""))
-                continue
-            L_nom = self.c.lines[k]["len"]
-            end = self.ends.get(k)
-            sc = L_nom / end if end and end > 1.0 else 1.0
-            cuts = [(s0 * sc, s1 * sc, cls) for _, cls, s0, s1 in ivs]
-            cuts[-1] = (cuts[-1][0], max(cuts[-1][1], L_nom if end else cuts[-1][1]), cuts[-1][2])
-            notes.append("# line %d (YAML leg %d, %.3f m): measured end %s, scale %.4f; %s" % (
-                k + 1, i, L_nom, "%.3f m" % end if end else "n/a (leg not closed by Corner)", sc,
-                " | ".join("%s %.2f-%.2f" % (c, s0, s1) for s0, s1, c in cuts)))
-            pos, subs = 0.0, []                                 # fill gaps as unmarked (none), keep order
-            for s0, s1, cls in cuts:
-                if s0 - pos > 0.02:
-                    subs.append((pos, s0, "none", True))
-                subs.append((s0, s1, cls, False))
-                pos = s1
-            if L_nom - pos > 0.02:
-                subs.append((pos, L_nom, "none", True))
-            first = n + 1
-            for s0, s1, cls, gap in subs:
-                n += 1
-                keys = dict(a)
-                keys.update(len=round(s1 - s0, 3), bnd_right=CLASS_BND[cls] if cls in CLASS_BND else cls)
-                legs.append("  - line: %s%s   # %.2f-%.2f m of line %d%s" % (
-                    _flow(keys), "", s0, s1, k + 1, ", gap between marks" if gap else ""))
-                sub_n = n
-                for _, b0, b1 in sorted(x for x in self.bn if x[0] == k):
-                    b0, b1 = b0 * sc, b1 * sc
-                    lo, hi = max(b0, s0), min(b1, s1)
-                    if hi - lo > 0.02:
-                        lms.append("  - {type: face, leg: %d, side: right, from: %.2f, to: %.2f, p: [TODO, TODO], "
-                                   "dir_deg: TODO, sigma: 0.02}   # bins %.2f-%.2f m of line %d" % (
-                                       sub_n, lo - s0, hi - s0, lo, hi, k + 1))
-        head = ["# Proposal from the map tagger (tools/gs_gui.py, G-15): review before it replaces tools/course_jardin.yaml.",
-                "# Lines are split where the right-hand class changes; `leg:` of the landmarks counts the split legs.",
-                "# Splitting adds segments, so seg indexes in the telemetry shift. Face positions p and dir_deg still need the tape."]
-        return "\n".join(head + notes + ["legs:"] + legs + (["landmarks:"] + lms if lms else [])) + "\n"
-
-
-def _flow(d):
-    def v(x):
-        return ("%g" % x) if isinstance(x, float) else str(x)
-    return "{" + ", ".join("%s: %s" % (k, v(x)) for k, x in d.items()) + "}"
+def course_at_commit(repo, ref, name):
+    """The course file as it was at the flashed commit (G-22): what the vehicle really drives. -> Course or None."""
+    text = git(repo, "show", "%s:tools/%s" % (ref, name))
+    if not text:
+        return None
+    try:
+        return M.Course(text=text)
+    except Exception:
+        return None
 
 
 # ---- selftest -----------------------------------------------------------------------------------------
@@ -1085,50 +925,11 @@ def selftest():
     finally:
         shutil.rmtree(tmp)
 
-    print("map tagger")
-    c = Course(os.path.join(ROOT, "tools", "course_jardin.yaml"))
-    check(len(c.lines) == 6 and c.lines[2]["leg"] == 5 and abs(c.lines[2]["len"] - 33.84) < 1e-6 and c.seg_line[4] == 2, "course: six lines, third is YAML leg 5, seg 4")
-    m = MapTagger(c)
-    m.on_pose(0, 0)
-    m.begin(2)
-    for x, act in [(0, "flat"), (4775, "grass"), (10410, "edging"), (18800, "bins_on"), (20200, "bins_off"), (33000, "corner")]:
-        m.on_pose(float(x), 0.0)
-        m.press(act, t=x / 1000.0)
-    iv = [(k, cl, round(s0, 2), round(s1, 2)) for k, cl, s0, s1 in m.iv]
-    check(iv == [(2, "flat", 0.0, 4.78), (2, "grass", 4.78, 10.41), (2, "edging", 10.41, 33.0)] if False else
-          iv[:3] == [(2, "flat", 0.0, 4.78), (2, "grass", 4.78, 10.41), (2, "edging", 10.41, 33.0)], "intervals per press: %s" % iv[:3])
-    check(len(m.bn) == 1 and round(m.bn[0][1], 2) == 18.8 and round(m.bn[0][2], 2) == 20.2 and m.base == ("edging", 0.0) and m.k == 3,
-          "bins overlay on top; the kerb runs on behind it and over the corner")
-    prop = m.proposal()
-    check("bnd_right: edging" in prop and "bnd_right: grass" in prop and "type: face" in prop and "scale 1.0255" in prop,
-          "proposal splits the leg, edging for the kerb, a face for the bins, scaled to the taped length")
-    tmp = tempfile.mkdtemp()
-    try:
-        p = os.path.join(tmp, "c.yaml")
-        yaml = open(os.path.join(ROOT, "tools", "course_jardin.yaml")).read()
-        # the proposal must be a valid course: substitute its legs block into the survey yaml and build it
-        head = yaml[:yaml.index("legs:")]
-        body = prop[prop.index("legs:"):]
-        body = body.split("landmarks:")[0]
-        lms = prop.split("landmarks:")[1] if "landmarks:" in prop else ""
-        lms = re.sub(r"p: \[TODO, TODO\], dir_deg: TODO", "p: [0.0, -1.0], dir_deg: 90", lms)
-        open(p, "w").write(head + body + ("landmarks:" + lms if lms else ""))
-        try:
-            Course(p)
-            valid = True
-        except Exception as e:
-            valid = False
-            print("   ", e)
-        check(valid, "the proposal builds with course_gen (checks of map_validate)")
-    finally:
-        shutil.rmtree(tmp)
-    # AUTO: the leg follows seg
-    m = MapTagger(c)
-    m.on_pose(0, 0, seg=0, auto=True)
-    check(m.k == 0, "AUTO: seg 0 is line 1")
-    m.on_pose(16450, 0, seg=1, auto=True)
-    m.on_pose(16500, 10, seg=2, auto=True)
-    check(m.k == 1 and m.start == (16500, 10) and m.s() == 0.0, "AUTO: new line seg starts the next leg at the current pose")
+    print("map tagger and course generator (gs_map)")
+    ok[0] = M.selftest(check) and ok[0]
+    cc = course_at_commit(repo, "24ce55e", "course_jardin.yaml")
+    check(cc is not None and len(cc.legs) == 6, "the course of the flashed commit is read with git show (%s)" % (cc and cc.describe()))
+    check(course_at_commit(repo, "24ce55e", "nothere.yaml") is None, "a missing course file at that commit gives None")
     print("port rules")
     selftest_port_rules(check)
     print("alerts, presets, parameter log, course polygon")

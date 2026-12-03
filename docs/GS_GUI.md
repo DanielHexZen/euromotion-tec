@@ -13,12 +13,12 @@ Status 2026-12-03: **host-tested only** (`gs_core.py --selftest`, `gs_gui.py --s
 python3 tools/gs_gui.py --demo                 # try the GUI on two simulated vehicles, no hardware; logs go to a temp folder
 python3 -m pip install pyserial matplotlib     # tkinter comes with python.org / Homebrew python-tk / apt python3-tk
 python3 tools/gs_gui.py
-python3 tools/gs_core.py --selftest            # logic only, no display needed
+python3 tools/gs_core.py --selftest            # logic only, no display needed (includes gs_map.py)
 xvfb-run -a python3 tools/gs_gui.py --selftest # logic + GUI smoke test with fake vehicles (Linux)
 ```
 
 Files: `tools/gs_gui.py` (Tk windows), `tools/gs_core.py` (everything testable without Tk: build detection, ports,
-session folder, H11b checks, doc writer, map tagger).
+session folder, H11b checks, doc writer), `tools/gs_map.py` (map tagger and course generator, no Tk).
 
 ## Safety and status
 
@@ -113,32 +113,52 @@ the tool asks whether to write them into `PHASE4_TELEMETRY.md` (ticks the passed
 failures as findings, the H11b row of the status table) and the H11b row of the spec §14.3. It edits the files only; `git diff docs/`
 and the commit are yours. Step 2 needs 15 minutes on USB, step 4 15 minutes on the radio: one window each.
 
-## Map tagger
+## Map tagger and course generator
 
-For the side classes of the course (`bnd_right`) and the bins, along a run. Right side only. Choose the course YAML, **BENCH** or **AUTO**,
-the port that delivers the pose, put the vehicle at the start of a line and press **Begin**. Buttons (hotkeys while the Map tab is open):
+Prepares the course table from bench runs (or AUTO runs): the class of the right-hand side along the path, bins and waypoints. Right side only.
+Code: `tools/gs_map.py` (no Tk, own selftest). Choose the course YAML (`tools/course_*.yaml`), **BENCH** or **AUTO**, the port that delivers the pose, put the vehicle
+at the start of a leg and press **Begin**.
 
-| Button | Meaning | In the course table |
+**Physical legs.** A run of `line` and `waypoint` legs with no `turn` between them is one stretch of path ("leg" in this tab, 1..6 for jardin). After a
+first generation a stretch is several YAML lines (one per class change, split at waypoints); marking and regenerating always starts from the stretch again,
+so a second session on the same course gives the same result and **Corner means the next turn**, never an invisible split point.
+
+| Button (hotkey, while the Map tab is open and you are not typing) | Meaning | In the course table |
 |---|---|---|
 | Grass `g` | grass beside the path | `bnd_right: grass` |
 | Kerb (raised) `k` | raised edge, the S2 `EDGE_UP` stretch (D-84) | `bnd_right: edging` |
 | Flat edge `f` | flush edge | `bnd_right: none` |
-| Bins `b` | on/off overlay; the base class runs on behind the bins | `type: face` landmark with `from`/`to` |
-| Corner `c` | next line (BENCH only) | closes the line at its end |
+| Bins `b` | on/off overlay; the base class runs on behind the bins | `type: face` landmark, as a commented line |
+| Waypoint `w` | a waypoint here; the id counts up (editable), hold time 10.5 s (`msn_wp_hold`, range 10 to 30 s from the catalogue) | `- waypoint: {id, hold_s}` between two line pieces |
+| Corner `c` | next leg (BENCH only; in AUTO the legs follow `seg`) | closes the leg |
+| Undo last `u` | takes back the last mark (a Corner is two rows) and the state before it | |
+| Delete selected | removes one mark from the middle of the list; the intervals are replayed. Leg changes can only be undone | |
 
-- **Distance** `s` is the straight distance from the pose at the start of the line (`TELEM_FAST` x/y, EKF). In **AUTO** the line
-  follows `seg` by itself and **Pause** sends `STOP` (`AUTO_STOPPED`, pose and segment are kept), **Continue** sends `MODE AUTO`, which
-  resumes where it stopped (D-87). In **BENCH** you drive with `D`/`W` (fields in the tab: the tool sends `#TEXT`, the command and `BIN` on the
-  same port, so one port, also the radio, drives and keeps the pose) and press **Corner** after every turn. Marks are possible while paused.
-- **Mode IDLE / Start AUTO (AUTO only).** *Mode IDLE* sends `MODE=0` (any mode to IDLE, wheels off, pose kept). *Start AUTO* asks whether the vehicle stands at the course start, then sends `MODE=3`: from IDLE the firmware sets the EKF pose to the course start (position, heading, their uncertainty; REQ-MSN-02), so no full reset is needed between runs. From `AUTO_STOPPED` the same command only resumes (that is *Continue*). `ZERO` of spec §9 is not implemented in the firmware. A refused start (course, fault, battery, IMU, sensors, moving) shows as `EV_START_REFUSED` in the console tab.
-- **Base class over a corner.** At a corner the open base class is carried onto the next line (fewer presses); bins are closed. Press the
-  right class again if the feature changes.
-- **Proposal.** `map_proposal.yaml` is a complete `legs:` block: lines that were marked are split at the class changes, gaps between
-  marks become `none`, distances are scaled so that a line closed by **Corner** ends at its taped length, and the face lines count the split
-  legs. Splitting adds segments, so the `seg` numbers of the telemetry change. `p` and `dir_deg` of the faces stay `TODO` (tape). The tool never
-  edits `course_jardin.yaml`; review the proposal, then copy it over by hand. *Show proposal* displays it during the run.
-- **Accuracy.** The EKF drifts 1–2 m over a circuit (`COURSE_SURVEY.md` §3); the per-line reset at **Corner** and the scaling keep the error
-  per line small, not zero. The marks are a first draft of the map, the tape survey stays authoritative.
+- **Distance** `s` is the offset of the piece plus the straight distance from the pose where the piece began (`TELEM_FAST` x/y, EKF). In **AUTO** the leg follows `seg` by itself and every
+  new piece of the same leg re-anchors `s` to its offset, which removes the drift. *Pause* sends `STOP` (`AUTO_STOPPED`, pose and segment kept), *Continue* sends `MODE AUTO` (resumes, D-87).
+  *Mode IDLE* and *Start AUTO* (asks first, sets the pose to the course start, REQ-MSN-02). In **BENCH** you drive with the `D`/`W` fields (the tool sends `#TEXT`, the command, `BIN` on the same port).
+- **AUTO uses the course the vehicle really drives:** at *Begin* the tool reads `tools/<course>.yaml` **at the HELLO commit** (`git show`) and maps `seg` to legs with it. If it differs from the working
+  copy (a regenerated course not flashed yet) you get a red warning and the legs follow the flashed one. Without a detectable build it falls back to the working copy and says so.
+- **Waypoints.** The STILL flag of `TELEM_FAST` at the press is stored; if the vehicle is moving the tool warns (the miss is measured at standstill) and the generated comment says so. The position (EKF x/y) is stored for the
+  H14 evaluation. A waypoint within `nav_final_dist` (0.30 m, parameter 706 of the flashed build) of the end of its leg snaps to the end, one that close after a corner snaps to the end of the previous leg;
+  a waypoint at the very start of the course is refused. `map_validate` has no minimum segment length, so nothing else is cut. A piece shorter than `nav_final_dist` in front of a waypoint gives a warning `[VERIFY]`.
+- **Live map** under the buttons: course (dashed), landmarks, course waypoints (diamonds, `WP<id>`), the vehicle, the driven track, the marks as coloured dots and the marked waypoints (squares).
+
+### Generate course YAML
+
+*End mapping* closes the last leg; *Generate course YAML ...* then does this, and writes nothing unless everything passes:
+
+1. Reads the working copy `tools/<course>.yaml` and applies the marks. **Kept verbatim:** header comments, `name`, `start`, `defaults`, the comments and lines of every leg without new marks, existing waypoints and the landmark lines
+   (their `leg:` numbers and `from`/`to` are remapped to the new pieces; an active landmark whose window would be cut by a new boundary or waypoint is an error, a commented one gets a note).
+2. **Rewrites only legs with new marks.** Lengths are carried in whole 0.1 mm: the last piece is the leg length minus the others, so the sum is exact and the circuit closes as before (tested with nine pieces on the 36.7843 m leg).
+   Marked distances are scaled to the taped length when the leg was closed by Corner (a warning above 10 % difference). Unmarked parts keep their old class. `ref_side` and the corridor widths are never set (D-15, D-85 stay open).
+3. Every new piece and waypoint carries a comment with the session, the range and `[VERIFY] tape` (bench values are not the tape survey). New bins faces are written as **commented** `# - {type: face, ... p: [TODO, TODO]}` lines (position and direction need the tape).
+4. Validates with `course_gen` (the checks of §7.18.4: closure, turn angles, widths, waypoint rules), checks that the corners of every leg did not move and that waypoint ids are unique. On an error it shows the message and writes nothing.
+5. Shows the report and the **unified diff**; *Write file* writes `tools/<course>.yaml`, a copy goes to the session folder as `map_course.yaml`. The tool does **not** run the C generator and does **not** commit. It prints the next commands:
+   `python3 tools/course_gen.py tools/<course>.yaml`, `make -C test`.
+
+Not yet gated: the **jardin SIL already failed on 8a5515e** (before any change of this tool), so `make -C test` cannot confirm a regenerated course until that is resolved. The segment numbers change with every split; flashing a new course is vehicle track.
+Marks of a session are in `map_marks.csv` (one row per mark: time, action, leg, `s`, pose, waypoint id/hold/still).
 
 ## Known limits
 

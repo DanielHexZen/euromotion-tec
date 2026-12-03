@@ -17,6 +17,7 @@ from collections import deque
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gs_core as C   # noqa: E402
+import gs_map as M    # noqa: E402
 import gs_log as L    # noqa: E402
 
 ROLES = ("usb", "radio")
@@ -38,7 +39,8 @@ class App:
         self.session, self.threads, self.build, self.hello_seen = None, {}, None, {}
         self.tagger, self.course, self.win, self.com1_state = None, None, {}, "idle"
         self.pending_set, self.prev_level, self.ev_shown = [], 0, ()
-        self.course_cache, self.course_shown = {}, None
+        self.course_cache, self.course_out, self.mwarn, self.last_still, self.map_texts = {}, None, "", None, []
+        self.review = self._review
         self.askstring = lambda title, msg: __import__("tkinter.simpledialog", fromlist=["x"]).askstring(title, msg, parent=self.root)
         self.presets_path = C.PRESETS
         self.ask_label = self._ask_label
@@ -358,33 +360,43 @@ class App:
                     a.autoscale_view()
                 self._overlay()
                 self.canvas.draw_idle()
+            self._map_draw()
         except Exception:
             traceback.print_exc()
         self.root.after(500, self.replot)
 
-    def _overlay(self):
-        """Course polyline and landmarks, and the map marks, in the course frame of the EKF pose."""
-        name = self.pcourse.get()
-        if name != self.course_shown:
-            self.course_shown = name
-            c = None
-            if name != "none":
-                if name not in self.course_cache:
-                    try:
-                        self.course_cache[name] = C.Course(os.path.join(self.repo, "tools", name))
-                    except Exception as e:
-                        self.course_cache[name] = None
-                        self.status.set("course overlay: %s" % e)
-                c = self.course_cache[name]
-            self.course_line.set_data([q[0] for q in c.poly], [q[1] for q in c.poly]) if c else self.course_line.set_data([], [])
-            self.lm_line.set_data([q[0] for q in c.lm_pts], [q[1] for q in c.lm_pts]) if c else self.lm_line.set_data([], [])
-        pts = {k: ([], []) for k in self.mark_lines}
+    def _course(self, name):
+        """Course of a YAML in tools/, cached until the file changes (a generated course is picked up at once)."""
+        path = os.path.join(self.repo, "tools", name)
+        try:
+            key = (name, os.path.getmtime(path))
+        except OSError:
+            return None
+        if key not in self.course_cache:
+            try:
+                self.course_cache[key] = M.Course(path)
+            except Exception as e:
+                self.course_cache[key] = None
+                self.status.set("course %s: %s" % (name, e))
+        return self.course_cache[key]
+
+    def _mark_points(self):
+        """Map marks as {class: ([x m], [y m])} in the course frame of the EKF pose."""
+        pts = {k: ([], []) for k in ("grass", "edging", "flat", "bins")}
         for m in (self.tagger.marks if self.tagger else []):
             k = {"grass": "grass", "edging": "edging", "flat": "flat", "bins_on": "bins", "bins_off": "bins"}.get(m["action"])
             if k:
                 pts[k][0].append(float(m["x_mm"]) / 1000.0)
                 pts[k][1].append(float(m["y_mm"]) / 1000.0)
-        for k, (xs, ys) in pts.items():
+        return pts
+
+    def _overlay(self):
+        """Course polyline and landmarks, and the map marks, in the course frame of the EKF pose."""
+        name = self.pcourse.get()
+        c = self._course(name) if name != "none" else None
+        self.course_line.set_data([q[0] for q in c.poly] if c else [], [q[1] for q in c.poly] if c else [])
+        self.lm_line.set_data([q[0] for q in c.lm_pts] if c else [], [q[1] for q in c.lm_pts] if c else [])
+        for k, (xs, ys) in self._mark_points().items():
             self.mark_lines[k].set_data(xs, ys)
 
     # ------------------------------------------------------------------ console tab
@@ -735,6 +747,8 @@ class App:
     # ------------------------------------------------------------------ map tab
     def _tab_map(self):
         tk, ttk = self.tk, self.ttk
+        from matplotlib.figure import Figure
+        from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
         f = ttk.Frame(self.nb)
         self.nb.add(f, text="Map")
         self.mtab = f
@@ -751,20 +765,30 @@ class App:
         ttk.Label(top, text="port").pack(side="left")
         self.msrc = tk.StringVar(value="usb")
         ttk.Combobox(top, textvariable=self.msrc, values=list(ROLES), width=7, state="readonly").pack(side="left", padx=4)
-        ttk.Label(top, text="start at line").pack(side="left")
+        ttk.Label(top, text="start at leg").pack(side="left")
         self.mline = tk.StringVar(value="1")
         ttk.Spinbox(top, from_=1, to=12, textvariable=self.mline, width=4).pack(side="left", padx=4)
-        ttk.Button(top, text="Begin (vehicle is at the start of that line)", command=self.m_begin).pack(side="left", padx=6)
+        ttk.Button(top, text="Begin (vehicle is at the start of that leg)", command=self.m_begin).pack(side="left", padx=6)
         big = ttk.Frame(f)
-        big.pack(fill="x", pady=8)
+        big.pack(fill="x", pady=6)
         self.mbtn = {}
         for key, txt, col in (("grass", "Grass  [g]", "#7cb342"), ("edging", "Kerb (raised)  [k]", "#8d6e63"),
                               ("flat", "Flat edge  [f]", "#bdbdbd"), ("bins", "Bins on/off  [b]", "#4fc3f7"),
-                              ("corner", "Corner  [c]", "#ffb74d")):
-            b = tk.Button(big, text=txt, bg=col, width=18, height=3, font=("TkDefaultFont", 12, "bold"),
+                              ("waypoint", "Waypoint  [w]", "#ce93d8"), ("corner", "Corner  [c]", "#ffb74d")):
+            b = tk.Button(big, text=txt, bg=col, width=15, height=3, font=("TkDefaultFont", 12, "bold"),
                           command=lambda k=key: self.m_press(k))
-            b.pack(side="left", padx=4)
+            b.pack(side="left", padx=3)
             self.mbtn[key] = b
+        wp = ttk.Frame(f)
+        wp.pack(fill="x", pady=2)
+        hold = "10.5"
+        ttk.Label(wp, text="next waypoint id").pack(side="left")
+        self.mwp_id = tk.StringVar(value="1")
+        ttk.Entry(wp, textvariable=self.mwp_id, width=4).pack(side="left", padx=4)
+        ttk.Label(wp, text="hold [s]").pack(side="left")
+        self.mwp_hold = tk.StringVar(value=hold)
+        ttk.Entry(wp, textvariable=self.mwp_hold, width=6).pack(side="left", padx=4)
+        ttk.Label(wp, text="(the vehicle should stand still when you press; the tool warns if it does not)").pack(side="left", padx=8)
         row = ttk.Frame(f)
         row.pack(fill="x", pady=4)
         self.mpause = ttk.Button(row, text="Pause (STOP)", command=self.m_pause)
@@ -774,12 +798,13 @@ class App:
         ttk.Button(row, text="Mode IDLE", command=self.m_idle).pack(side="left", padx=(14, 2))
         self.mstart = ttk.Button(row, text="Start AUTO (pose -> course start)", command=self.m_start)
         self.mstart.pack(side="left", padx=2)
-        ttk.Button(row, text="End mapping", command=self.m_end).pack(side="left", padx=10)
-        ttk.Button(row, text="Show proposal", command=self.m_show).pack(side="left")
+        ttk.Button(row, text="Undo last [u]", command=self.m_undo).pack(side="left", padx=(14, 2))
+        ttk.Button(row, text="Delete selected", command=self.m_delete).pack(side="left", padx=2)
+        ttk.Button(row, text="End mapping", command=self.m_end).pack(side="left", padx=(14, 2))
+        ttk.Button(row, text="Generate course YAML ...", command=self.m_generate).pack(side="left", padx=2)
         drv = ttk.Frame(f)
         drv.pack(fill="x", pady=4)
         self.mD, self.mW = tk.StringVar(value="1000"), tk.StringVar(value="90")
-        self.mdrive = []
         ttk.Label(drv, text="BENCH drive:  D [mm]").pack(side="left")
         ttk.Entry(drv, textvariable=self.mD, width=7).pack(side="left")
         b1 = ttk.Button(drv, text="Send D", command=lambda: self.m_drive("D", self.mD))
@@ -790,10 +815,56 @@ class App:
         b2.pack(side="left", padx=4)
         self.mdrive = [b1, b2]
         self.mstat = tk.StringVar(value="press Begin")
-        ttk.Label(f, textvariable=self.mstat, font=("TkDefaultFont", 12)).pack(anchor="w", pady=6)
-        self.mmarks = tk.Listbox(f, height=14)
-        self.mmarks.pack(fill="both", expand=True)
+        ttk.Label(f, textvariable=self.mstat, font=("TkDefaultFont", 12)).pack(anchor="w", pady=(4, 0))
+        self.mnote = tk.StringVar(value="")
+        tk.Label(f, textvariable=self.mnote, fg="#c62828", anchor="w", font=("TkDefaultFont", 10, "bold")).pack(fill="x")
+        low = ttk.Frame(f)
+        low.pack(fill="both", expand=True)
+        self.mmarks = tk.Listbox(low, width=62, font=("Courier", 9), exportselection=False)
+        self.mmarks.pack(side="left", fill="y")
+        self.mfig = Figure(figsize=(6, 4.2), dpi=80)
+        ax = self.max = self.mfig.add_subplot(111)
+        ax.set_aspect("equal", adjustable="datalim")
+        ax.grid(True, alpha=0.3)
+        ax.tick_params(labelsize=7)
+        self.mcourse_line, = ax.plot([], [], "--", color="#9e9e9e", lw=1.2, label="course")
+        self.mlm_line, = ax.plot([], [], "k^", ms=6, ls="none", label="landmark")
+        self.mwp_course, = ax.plot([], [], "D", color="#7b1fa2", ms=7, ls="none", label="waypoint (course)")
+        self.mwp_new, = ax.plot([], [], "s", color="#ab47bc", mfc="none", ms=9, ls="none", label="waypoint (marked)")
+        self.mtrail, = ax.plot([], [], "-", color="#1976d2", lw=1, label="driven")
+        self.mpose, = ax.plot([], [], "o", color="#d32f2f", ms=8, ls="none", label="vehicle")
+        self.mmark_lines = {k: ax.plot([], [], "o", color=c, ms=5, ls="none", label=k)[0]
+                            for k, c in (("grass", "#43a047"), ("edging", "#6d4c41"), ("flat", "#9e9e9e"), ("bins", "#0288d1"))}
+        ax.legend(fontsize=6, loc="upper left")
+        self.mcanvas = FigureCanvasTkAgg(self.mfig, master=low)
+        self.mcanvas.get_tk_widget().pack(side="left", fill="both", expand=True)
         self._map_mode()
+
+    def _map_draw(self):
+        """Live map: course, vehicle, driven track, marks and waypoints (only while the Map tab is shown)."""
+        if self.nb.select() != str(self.mtab):
+            return
+        c = self._course(self.mcourse.get())
+        self.mcourse_line.set_data([q[0] for q in c.poly] if c else [], [q[1] for q in c.poly] if c else [])
+        self.mlm_line.set_data([q[0] for q in c.lm_pts] if c else [], [q[1] for q in c.lm_pts] if c else [])
+        self.mwp_course.set_data([q[1] for q in c.wp_pts] if c else [], [q[2] for q in c.wp_pts] if c else [])
+        p = self.port(self.msrc.get())
+        fast = list(p.hist["telem_fast"])[-600:] if p else []
+        self.mtrail.set_data([r["x_mm"] / 1000.0 for _, r in fast], [r["y_mm"] / 1000.0 for _, r in fast])
+        self.mpose.set_data([fast[-1][1]["x_mm"] / 1000.0] if fast else [], [fast[-1][1]["y_mm"] / 1000.0] if fast else [])
+        for k, (xs, ys) in self._mark_points().items():
+            self.mmark_lines[k].set_data(xs, ys)
+        wps = self.tagger.wps if self.tagger else []
+        self.mwp_new.set_data([w["x"] / 1000.0 for w in wps], [w["y"] / 1000.0 for w in wps])
+        for t in self.map_texts:
+            t.remove()
+        self.map_texts = [self.max.annotate("WP%d" % w["id"], (w["x"] / 1000.0, w["y"] / 1000.0), fontsize=8, color="#6a1b9a",
+                                            xytext=(4, 4), textcoords="offset points") for w in wps]
+        self.map_texts += [self.max.annotate("WP%d" % q[0], (q[1], q[2]), fontsize=8, color="#4a148c", xytext=(4, -10),
+                                             textcoords="offset points") for q in (c.wp_pts if c else [])]
+        self.max.relim()
+        self.max.autoscale_view()
+        self.mcanvas.draw_idle()
 
     def _map_mode(self):
         auto = self.mmode.get() == "AUTO"
@@ -811,20 +882,40 @@ class App:
             return None
         return p
 
+    def _next_wp_id(self):
+        ids = [q[0] for q in (self._course(self.mcourse.get()).wp_pts if self._course(self.mcourse.get()) else [])]
+        ids += [w["id"] for w in (self.tagger.wps if self.tagger else [])]
+        return max(ids) + 1 if ids else 1
+
     def m_begin(self):
         p = self._mport()
         if p is None:
             return
-        try:
-            self.course = C.Course(os.path.join(self.repo, "tools", self.mcourse.get()))
-        except Exception as e:
-            self.err("Course", str(e))
+        name = self.mcourse.get()
+        working = self._course(name)
+        if working is None:
+            self.err("Course", "cannot read %s" % name)
             return
-        self.tagger = C.MapTagger(self.course)
+        auto = self.mmode.get() == "AUTO"
+        fw, warn = None, ""
+        if auto:
+            fw = C.course_at_commit(self.repo, self.build.ref, name) if self.build else None
+            if fw is None:
+                warn = "AUTO tracking uses the working copy: the course of the flashed build could not be read (no build detected, or no such file at that commit)"
+            elif M.courses_differ(fw, working):
+                warn = "The flashed course differs from the working copy (%s): the legs follow the FLASHED one until you flash the new course" % M.courses_differ(fw, working)
+        self.mwarn = warn
+        self.tagger = C.MapTagger(working, fw)
         self.session.marks = self.tagger
         self._map_feed()
-        self.tagger.begin(max(0, int(self.mline.get()) - 1), t=time.monotonic() - self.session.t0)
-        self.m_t0 = self.session.t0
+        k, off = min(max(0, int(self.mline.get() or 1) - 1), len(working.legs) - 1), 0.0
+        last = p.hist["telem_fast"][-1][1] if p.hist["telem_fast"] else None
+        if auto and last is not None and (fw or working).seg_pos.get(last["seg"]):
+            k, off = (fw or working).seg_pos[last["seg"]]
+        self.tagger.begin(k, t=time.monotonic() - self.session.t0, off=off)
+        self.mwp_id.set(str(self._next_wp_id()))
+        self.mnote.set(warn)
+        self._map_marks()
 
     def _map_feed(self):
         if not self.tagger:
@@ -832,54 +923,97 @@ class App:
         p = self.port(self.msrc.get())
         if p and p.hist["telem_fast"]:
             t, r = p.hist["telem_fast"][-1]
+            self.last_still = bool(r["flags"] & 4)
             self.tagger.on_pose(r["x_mm"], r["y_mm"], r["seg"], auto=self.mmode.get() == "AUTO", t=t)
+            if self.tagger.marks and len(self.tagger.marks) != self.mmarks.size():
+                self._map_marks()
         if p and p.mode != "bin":
-            self.mstat.set("%s is not in binary mode: no pose, marks would be at s = 0" % p.name)
+            self.mstat.set("%s is not in binary mode: no pose, marks would be at the same s" % p.name)
 
     def m_press(self, key):
         if not self.tagger or self.tagger.k is None:
             self.mstat.set("press Begin first")
             return
         t = time.monotonic() - self.session.t0
-        if key == "bins":
-            key = "bins_off" if self.tagger.bins is not None else "bins_on"
         try:
-            self.tagger.press(key, t=t)
+            if key == "waypoint":
+                try:
+                    wid, hold = int(self.mwp_id.get()), float(self.mwp_hold.get())
+                except ValueError:
+                    self.mnote.set("waypoint id must be a whole number, hold a number")
+                    return
+                q = self.build.by_id.get(814) if self.build else None
+                if q and not (q["min"] <= hold <= q["max"]):
+                    self.mnote.set("hold %g s is outside %g .. %g s (msn_wp_hold, P814): not marked" % (hold, q["min"], q["max"]))
+                    return
+                self.tagger.press("waypoint", t, wp=(wid, hold), still=bool(self.last_still))
+                self.mwp_id.set(str(wid + 1))
+                self.mnote.set("" if self.last_still else "WAYPOINT %d marked, but the vehicle was NOT STILL at the press: the miss is measured at standstill" % wid)
+            else:
+                if key == "bins":
+                    key = "bins_off" if self.tagger.bins is not None else "bins_on"
+                self.tagger.press(key, t)
         except ValueError as e:
             self.mstat.set(str(e))
             return
         self._map_marks()
 
+    def m_undo(self):
+        if self.tagger and self.tagger.marks:
+            row = self.tagger.undo()
+            self.mnote.set("undone: %s" % row["action"])
+            if row["action"] == "waypoint":
+                self.mwp_id.set(str(row["wp_id"]))             # the id is free again
+            self._map_marks()
+
+    def m_delete(self):
+        sel = self.mmarks.curselection()
+        if not (self.tagger and sel):
+            self.mnote.set("select a mark in the list first")
+            return
+        i = len(self.tagger.marks) - 1 - sel[0]
+        try:
+            self.tagger.delete(i)
+            self.mnote.set("deleted mark %d" % i)
+        except ValueError as e:
+            self.mnote.set(str(e))
+        self._map_marks()
+
     def _map_marks(self):
         self.mmarks.delete(0, "end")
-        for m in self.tagger.marks[-12:][::-1]:
-            self.mmarks.insert("end", "%7s s  line %s  s %6s m  %-8s %s" % (m["t_s"], m["line"], m["s_m"], m["action"], m["note"]))
+        n = len(self.tagger.marks)
+        for i, m in enumerate(reversed(self.tagger.marks)):
+            extra = "WP%s hold %s%s" % (m["wp_id"], m["hold_s"], "" if m["still"] in ("", 1) else " MOVING") if m["action"] == "waypoint" else m["note"]
+            self.mmarks.insert("end", "%3d %6s s  leg %s  s %7s m  %-9s %s" % (n - 1 - i, m["t_s"], m["line"], m["s_m"], m["action"], extra))
 
     def _map_status(self):
         t = self.tagger
         if not t or t.k is None:
             return
-        base = t.base[0] if t.base else "-"
-        self.mstat.set("line %d (YAML leg %d, %.2f m)   s = %.2f m   right side: %s   bins: %s" % (
-            t.k + 1, t.c.lines[t.k]["leg"], t.c.lines[t.k]["len"], t.s(), base, "ON" if t.bins is not None else "off"))
-        for k, col in (("bins", "#4fc3f7"),):
-            self.mbtn[k].configure(relief="sunken" if t.bins is not None else "raised")
+        g = t.c.legs[t.k]
+        if t.done:
+            self.mstat.set("mapping ended (%d marks): Generate course YAML, or Undo last to continue" % len(t.marks))
+            return
+        self.mstat.set("leg %d of %d (%.2f m)   s = %.2f m   right side: %s   bins: %s   waypoints marked: %d" % (
+            t.k + 1, len(t.c.legs), g["len"], t.s(), t.base[0] if t.base else "-", "ON" if t.bins is not None else "off", len(t.wps)))
+        self.mbtn["bins"].configure(relief="sunken" if t.bins is not None else "raised")
 
     def m_pause(self):
         p = self._mport()
         if p:
             p.txq.appendleft(L.parse_cmd("STOP", p.vid))
-            if self.tagger:
-                self.tagger.marks.append(dict(t_s="%.2f" % (time.monotonic() - self.session.t0), action="pause", line=self.tagger.k + 1 if self.tagger.k is not None else 0,
-                                              yaml_leg=0, s_m="%.3f" % self.tagger.s(), x_mm="%.0f" % self.tagger.pose[0], y_mm="%.0f" % self.tagger.pose[1], note="STOP"))
+            self._press_quiet("pause")
 
     def m_continue(self):
         p = self._mport()
         if p:
             p.send_cmd("MODE=3")
-            if self.tagger:
-                self.tagger.marks.append(dict(t_s="%.2f" % (time.monotonic() - self.session.t0), action="continue", line=self.tagger.k + 1 if self.tagger.k is not None else 0,
-                                              yaml_leg=0, s_m="%.3f" % self.tagger.s(), x_mm="%.0f" % self.tagger.pose[0], y_mm="%.0f" % self.tagger.pose[1], note="MODE AUTO"))
+            self._press_quiet("continue")
+
+    def _press_quiet(self, action):
+        if self.tagger and self.tagger.k is not None and not self.tagger.done:
+            self.tagger.press(action, time.monotonic() - self.session.t0)
+            self._map_marks()
 
     def _mode_req(self, p, n, name):
         """MODE n on a binary port, `MODE <name>` on a text port."""
@@ -922,21 +1056,73 @@ class App:
         if self.tagger:
             self.tagger.finish(t=time.monotonic() - self.session.t0)
             self._map_marks()
-            self.mstat.set("mapping ended; map_marks.csv and map_proposal.yaml are written when the session ends")
 
-    def m_show(self):
-        if not self.tagger:
-            return
-        w = self.tk.Toplevel(self.root)
-        w.title("map_proposal.yaml")
-        t = self.tk.Text(w, width=130, height=40)
-        t.insert("end", self.tagger.proposal())
+    def _review(self, title, body):
+        """Show the report and the diff; True if the operator chooses to write."""
+        tk = self.tk
+        w = tk.Toplevel(self.root)
+        w.title(title)
+        res = [False]
+        t = tk.Text(w, width=170, height=45, font=("Courier", 9))
+        t.insert("end", body)
+        t.configure(state="disabled")
         t.pack(fill="both", expand=True)
+        bar = self.ttk.Frame(w)
+        bar.pack(pady=4)
+
+        def go():
+            res[0] = True
+            w.destroy()
+        self.ttk.Button(bar, text="Write file", command=go).pack(side="left", padx=6)
+        self.ttk.Button(bar, text="Cancel", command=w.destroy).pack(side="left", padx=6)
+        w.transient(self.root)
+        w.grab_set()
+        self.root.wait_window(w)
+        return res[0]
+
+    def m_generate(self):
+        """Marks -> course YAML. Validated by course_gen first, shown as a diff, written only after confirmation; never run
+        through the C generator and never committed (host track)."""
+        if not self.tagger or not self.tagger.marks:
+            self.info("Generate course YAML", "Nothing marked yet.")
+            return
+        name = self.mcourse.get()
+        src = os.path.join(self.repo, "tools", name)
+        out = self.course_out or src
+        text = open(src, encoding="utf-8").read()
+        q = lambda i: self.build.by_id.get(i) if self.build else None      # noqa: E731
+        nav = q(706)["default"] if q(706) and q(706)["default"] else 0.30
+        hold = (q(814)["min"], q(814)["max"]) if q(814) else None
+        label = "%s %s" % (self.session.date, self.session.started.strftime("%H:%M"))
+        try:
+            new, rep = M.generate_course(text, self.tagger, label, nav, hold)
+        except M.GenError as e:
+            self.err("Generate course YAML", "Nothing was written.\n\n%s" % e)
+            return
+        diff = M.diff_text(text, new, name)
+        if not diff:
+            self.info("Generate course YAML", "The marks change nothing in %s." % name)
+            return
+        if not self.review("Generate %s" % name, "\n".join(rep) + "\n\n" + diff):
+            return
+        with open(out, "w", encoding="utf-8") as f:
+            f.write(new)
+        with open(os.path.join(self.session.dir, "map_course.yaml"), "w", encoding="utf-8") as f:
+            f.write(new)
+        rel = os.path.relpath(out, self.repo) if out.startswith(self.repo) else out
+        self.info("Course written", "%s written (a copy is in the session folder).\n\nNext, on the host (nothing is committed or flashed):\n"
+                  "  python3 tools/course_gen.py tools/%s\n  make -C test\n\n"
+                  "Note: the jardin SIL already failed on 8a5515e, before this change, so make -C test cannot gate the new course until that is resolved. "
+                  "The segment numbers change with every split; flashing the new course is vehicle track." % (rel, name))
+        self.mnote.set("course written: %s" % rel)
 
     def _key(self, e):
         if self.nb.select() != str(self.mtab) or self.typing(e.widget):
             return
-        k = {"g": "grass", "k": "edging", "f": "flat", "b": "bins", "c": "corner"}.get(e.char)
+        if e.char == "u":
+            self.m_undo()
+            return
+        k = {"g": "grass", "k": "edging", "f": "flat", "b": "bins", "w": "waypoint", "c": "corner"}.get(e.char)
         if k and not (k == "corner" and self.mmode.get() == "AUTO"):
             self.m_press(k)
 
@@ -989,6 +1175,7 @@ class FakeVehicle:
         self.out, self.rx, self.seq, self.last, self.slow = bytearray(), [], 0, 0.0, 0.0
         self.dec = L.Decoder(vid)
         self.params, self.x, self.vmode, self.fault = {161: 0.3, 901: 0.0, 902: 100.0}, 0.0, 0, False
+        self.seg, self.still = 0, True
         self.out += b"\r\nHELLO MR2006B fw 0.7-phase7 24ce55e-dirty Debug reset=0x02 calib=0\r\nready, ? for help\r\n> "
 
     def _frame(self, typ, payload):
@@ -1006,7 +1193,7 @@ class FakeVehicle:
                 self.last = now
                 t = int((now - self.t0) * 1000)
                 self.x += 10.0
-                self._frame(2, struct.pack("<IBBHiihhhhhBBhBB", t, self.vmode, 0, 0x80 if self.fault else 0, int(self.x), int(self.x / 4), int(self.x), 100, 0, 50, 50, 0, 255, 3, 0x09, 80))
+                self._frame(2, struct.pack("<IBBHiihhhhhBBhBB", t, self.vmode, 0, (0x80 if self.fault else 0) | (4 if self.still else 0), int(self.x), int(self.x / 4), int(self.x), 100, 0, 50, 50, self.seg, 255, 3, 0x09, 80))
             if now - self.slow >= 1.0:
                 self.slow = now
                 self._frame(3, struct.pack("<IHHHHhhhHBBHHHHHBBB", int((now - self.t0) * 1000), 7400, 12, 12, 30, 0, 0, 2200, 0x0A if self.fault else 0, 1 if self.fault else 0, 5, 0, 0, 0, 0, 3000, 7, 7, 0))
@@ -1282,6 +1469,115 @@ def selftest():
         app.pcourse.set("none")
         app.replot()
         check(len(app.course_line.get_xdata()) == 0, "overlay off")
+        # --- G-20 .. G-24: physical legs, waypoints, undo and delete, generate, AUTO tracking by the flashed course, live map
+        import hashlib
+        real_yaml = os.path.join(C.ROOT, "tools", "course_jardin.yaml")
+        sha0 = hashlib.sha256(open(real_yaml, "rb").read()).hexdigest()
+        app.mmode.set("BENCH")
+        app._map_mode()
+        app.msrc.set("usb")
+        app.mline.set("3")
+        vu.still = True
+        pump(0.6)
+        app.m_begin()
+        check(app.tagger.k == 2 and abs(app.tagger.c.legs[2]["len"] - 33.84) < 1e-9, "Begin at physical leg 3 (33.84 m)")
+
+        def at(x, key):
+            app.tagger.on_pose(float(x), 0.0)                  # no pump in between: the telemetry cannot move the pose
+            app.m_press(key)
+        for x, key in ((0, "flat"), (4775, "grass"), (10410, "edging")):
+            at(x, key)
+        app.mwp_id.set(str(app._next_wp_id()))
+        check(app.mwp_id.get() == "1", "the next waypoint id is 1 (the jardin course has none)")
+        at(25000, "waypoint")
+        check(app.mwp_id.get() == "2" and len(app.tagger.wps) == 1 and app.tagger.wps[0]["still"] in (1, "1") and app.mnote.get() == "",
+              "Waypoint: id 1 stored, the next id is 2, the vehicle was still: no warning")
+        vu.still = False
+        pump(1.0)
+        at(33700, "waypoint")
+        check("NOT STILL" in app.mnote.get() and len(app.tagger.wps) == 2, "a waypoint while the STILL flag is off is marked with a warning: %s" % app.mnote.get()[:50])
+        app.mwp_hold.set("5")
+        n_w = len(app.tagger.wps)
+        at(33800, "waypoint")
+        check(len(app.tagger.wps) == n_w and "outside" in app.mnote.get(), "a hold time outside the range of msn_wp_hold (10 .. 30 s) is refused")
+        app.mwp_hold.set("10.5")
+        n_m = len(app.tagger.marks)
+        at(33840, "corner")
+        check(app.tagger.k == 3 and len(app.tagger.marks) == n_m + 2, "Corner ends the physical leg and enters the next one")
+        app.m_undo()
+        check(app.tagger.k == 2 and len(app.tagger.marks) == n_m, "Undo last takes the Corner back (both rows)")
+        at(33840, "corner")
+        i_list = app.mmarks.size() - 1 - next(i for i, m in enumerate(app.tagger.marks) if m["action"] == "grass")
+        app.mmarks.selection_clear(0, "end")
+        app.mmarks.selection_set(i_list)
+        app.m_delete()
+        check(all(m["action"] != "grass" for m in app.tagger.marks), "Delete selected removes the grass mark")
+        app.mmarks.selection_set(0)
+        app.m_delete()
+        check("only be undone" in app.mnote.get() or "deleted" in app.mnote.get(), "deleting a leg change is refused: %s" % app.mnote.get()[:50])
+        # generate: refused, then confirmed, into a temp file
+        out_yaml = os.path.join(tmp, "course_out.yaml")
+        app.course_out = out_yaml
+        shown = []
+        app.review = lambda t, b: shown.append(b) or False
+        app.m_generate()
+        check(shown and "@@" in shown[0] and "legs rewritten: 3" in shown[0] and not os.path.exists(out_yaml), "Generate shows the report and the diff; Cancel writes nothing")
+        infos = []
+        app.info = lambda t, m: infos.append(m)
+        app.review = lambda t, b: True
+        app.m_generate()
+        check(os.path.exists(out_yaml) and os.path.exists(os.path.join(app.session.dir, "map_course.yaml")) and
+              hashlib.sha256(open(real_yaml, "rb").read()).hexdigest() == sha0, "Write file: the temp target and a copy in the session folder, the real course_jardin.yaml untouched")
+        g = M.Course(out_yaml)
+        check([x["g"][0] for x in g.segs if x["type"] == "waypoint"] == [1, 2] and g.describe() == C.Course(real_yaml).describe(),
+              "the written YAML is a valid course with waypoints 1 and 2 and unchanged leg lengths")
+        check(infos and "course_gen.py" in infos[-1] and "make -C test" in infos[-1] and "already failed" in infos[-1], "the next commands and the SIL warning are printed")
+        # errors are shown and nothing is written
+        errs = []
+        app.err = lambda t, m: errs.append(m)
+        app.tagger.press("pause", 1.0)
+        bad = app.tagger.wps[0]
+        app.tagger.wps.append(dict(bad))                       # two waypoints with one id
+        app.m_generate()
+        check(errs and "same id" in errs[-1], "a generation error is shown and nothing is written: %s" % (errs[-1][:60] if errs else ""))
+        app.tagger.rebuild()
+        app.err = lambda t, m: print("ERR", t, m)
+        # AUTO: the legs follow seg, taken from the course of the flashed commit
+        app.mmode.set("AUTO")
+        app._map_mode()
+        app.course_out = None
+        app.build.ref = "HEAD"
+        vu.seg = 4
+        pump(0.8)
+        app.m_begin()
+        check(app.tagger.k == 2 and app.tagger.fw is not app.tagger.c and app.mnote.get() == "",
+              "AUTO Begin: leg 3 from seg 4, the flashed course (git show HEAD) equals the working copy: no warning")
+        vu.seg = 6
+        pump(1.0)
+        acts = [m["action"] for m in app.tagger.marks][-2:]
+        check(app.tagger.k == 3 and acts == ["leg_end", "enter"], "AUTO: seg 6 is leg 4 of the course: leg_end and enter rows")
+        app.build.ref = "0000000"
+        app.m_begin()
+        check("working copy" in app.mnote.get(), "AUTO without a readable flashed course warns: %s" % app.mnote.get()[:60])
+        app.build.ref = "HEAD"
+        # live map
+        app.nb.select(app.mtab)
+        pump(1.0)
+        app._map_draw()
+        check(len(app.mcourse_line.get_xdata()) == 7 and len(app.mpose.get_xdata()) == 1 and len(app.mtrail.get_xdata()) > 3,
+              "live map: course, vehicle and driven track")
+        app.mmode.set("BENCH")
+        app._map_mode()
+        app.m_begin()
+        app.mwp_id.set("1")
+        app._key(K(app.mmarks, "w"))
+        app._key(K(app.mmarks, "u"))
+        app._map_draw()
+        check(len(app.tagger.wps) == 0 and len(app.tagger.marks) == 1 and app.mwp_id.get() == "1", "hotkeys w (waypoint) and u (undo); the id is free again")
+        app._key(K(app.mmarks, "w"))
+        app._map_draw()
+        check(len(app.mwp_new.get_xdata()) == 1 and any("WP1" in t.get_text() for t in app.map_texts), "marked waypoints are drawn and labelled")
+        app.nb.select(0)
         # end session
         app.ask_label = lambda: "smoke test"
         final = app.end_session()
@@ -1290,7 +1586,7 @@ def selftest():
         check(final and os.path.exists(os.path.join(final, "params_changed.csv")) and "Parameters changed" in open(os.path.join(final, "README.md")).read(),
               "params_changed.csv and the README section are written")
         check(final and os.path.isdir(final) and os.path.exists(os.path.join(final, "README.md")) and
-              os.path.exists(os.path.join(final, "map_marks.csv")) and os.path.exists(os.path.join(final, "map_proposal.yaml")) and
+              os.path.exists(os.path.join(final, "map_marks.csv")) and os.path.exists(os.path.join(final, "map_course.yaml")) and
               os.path.exists(os.path.join(final, "usb", "telem_fast.csv")) and os.path.exists(os.path.join(final, "radio", "raw.bin")),
               "label asked at the end, folder with README, CSVs, raw, map files: %s" % (final and os.path.relpath(final, tmp)))
         root.destroy()

@@ -45,6 +45,11 @@ Live plotter, logger, parameter panel and H11b runner for the MR2006B binary pro
 | G-17 | **Banner and event list**: level and text per port from `TELEM_FAST` flags, `TELEM_SLOW` faults, frame age and loss; alarm beeps once. |
 | G-18 | **STOP on Esc and space**; buttons cannot take focus. |
 | G-19 | **`--demo`**: the GUI on simulated vehicles, logs, docs and presets in a temp folder. **Course overlay** in the track plot. |
+| G-20 | **Physical legs** in the tagger: a run of `line`/`waypoint` legs without a `turn` is one stretch; Corner = next turn; AUTO maps `seg` to (leg, piece offset). Generation always starts from the physical leg (idempotent). |
+| G-21 | **Waypoint button** (`w`): id counts up, hold from `msn_wp_hold` (10 .. 30 s), STILL flag and pose stored, snap to leg ends within `nav_final_dist` (706, no invented threshold; `map_validate` has no minimum length). |
+| G-22 | **AUTO tracking uses the course of the flashed commit** (`git show <hash>:tools/<course>.yaml`); a difference from the working copy is a warning. |
+| G-23 | **Undo last / Delete selected**: the marks are a log, everything derived is replayed. |
+| G-24 | **Generate course YAML**: verbatim head, unchanged legs, landmarks (remapped); exact lengths in 0.1 mm; `[VERIFY] tape` provenance; new bins as comments; validated with `course_gen`, diff and confirmation before writing, no C generation, no commit; target path is an attribute (tests never touch the real file). **Live map** in the Map tab. |
 | G-13 | Dropped: joystick and DRIVE from the GUI, H11 link map (later, own package), new dependencies beyond pyserial and matplotlib (Tkinter from the standard library). |
 | G-14 | Tests: `gs_gui.py --selftest` without hardware: hash formatting and lookup, `par_table.h` and `msn.h` parsing at a commit, `a`-line parser on the logs of 2026-12-01, H11b evaluators on synthetic CSVs, doc writer on a copy. |
 
@@ -93,3 +98,16 @@ Live plotter, logger, parameter panel and H11b runner for the MR2006B binary pro
   The proposal is a complete `legs:` block with scaled distances (leg closed by Corner = taped length).
 - Port mode detection by content needed two rules found in tests: printable bytes right after a non-printable one stay in the decoder for 0.5 s, and in
   binary mode only a printable chunk of >= 4 bytes with CRLF counts as text (a lone 0x0A is data).
+
+## Deviations while building the map extension (2026-12-03)
+
+- The map code moved out of `gs_core.py` into `tools/gs_map.py`.
+- Review of the UI (advisor) led to four fixes: the space bar stops everywhere except where text is typed (an editable combobox counts as typing, a read-only one does not); the map hotkeys use the same rule; the 5 s confirmation of a Set starts when the PSET is sent
+  (a queue of 170 PGETs after *Get all shown* no longer makes Sets fail); the `com1_mode` auto-set goes through the parameter log.
+- The old `map_proposal.yaml` (a bare `legs:` block) is gone; the generator writes the whole course file.
+
+## Not built, offered (2026-12-03)
+
+- Continue from an earlier session's `map_marks.csv` (merge per physical leg, newest marks win): a full circuit may not be mapped in one go. **Recommended.**
+- S2 cross-check: log the `gnd` right-side state with each interval and flag where it disagrees with the operator's class.
+- Bin face `p` and `dir_deg` from a taped lateral distance (needs the landmark definition of §7.18 first).
