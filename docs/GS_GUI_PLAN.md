@@ -19,6 +19,9 @@ Live plotter, logger, parameter panel and H11b runner for the MR2006B binary pro
   F1, F2, L1, S2 (D-99). `TELEM_FAST` (10 Hz, binary) has the EKF pose, `v`, `w`, duties, `e_y`, `gnd`
   (S2 side class) and `fwd` (minimum forward range), but **no range per VL sensor**. Per-sensor ranges at the
   result rate come only from capture set 3 `VL` (`FEAT_CAPTURE`).
+- The course table (`tools/course_jardin.yaml`, `course_gen.py`) sets one `bnd_left`/`bnd_right`
+  (`none grass edging kerb_drop step_drop wall`) per `line` leg; a change of boundary inside a leg means
+  splitting the leg. Bins are landmark faces (`type: face`, `leg`, `from`, `to`), commented out until surveyed.
 - `ground_station/` speaks an older, different protocol (HELLO 0x80, other mode enum). Not used.
 
 ## Decisions
@@ -31,14 +34,22 @@ Live plotter, logger, parameter panel and H11b runner for the MR2006B binary pro
 | G-4 | The tool switches a port to binary itself when the vehicle is not in binary: console line `BIN` on that port (§8.1), for USB and radio. It may set `com1_mode` 901; because parameters are RAM-only and read at boot, `BIN` is what switches now, `P901` only matters for a build that stores parameters. Text consoles come back with `#TEXT` / `MODE_TEXT`. |
 | G-5 | Ports: USB (ST-Link VCP, USB VID 0x0483, 115200 Bd) and radio (HC-12 on FTDI, VID 0x0403, 19200 Bd, 9600 fallback D-35), auto-assigned, manual override. **Both at once** possible: one reader thread per port, each logs; radio uplink follows the §8.3 window (`Uplink` of `gs_log.py`), USB sends at once. `CAP_GET` offered on USB only. |
 | G-6 | One STOP button, always visible: `STOP` and `STOPALL` (vid 0xFF) on every binary port, `s` on every text port. |
-| G-7 | Plots, selectable source (one port plotted, both logged, link statistics for both): x/y track, `th`, `v`/`w`, duty L/R, `e_y`, battery, σ x/y/θ, frame loss over time, `fwd`, `gnd`/S2 class. **The whole `a` line can be plotted**: on a text port with auto-print the tool parses the status, `POSE` and `VL` lines (4 Hz) and plots wheel counts/positions/speeds, EKF pose, F1/F2/L1/S2 ranges with status and the S2 class. Typical parallel use: USB text with `a`, radio binary. |
+| G-7 | Plots from the binary telemetry, selectable source (one port plotted, both logged, link statistics for both): x/y track (EKF), `v`/`w`, duty L/R, `e_y`, battery, σ x/y/θ, frame loss over time. The `a` line is **not** parsed (decided 2026-12-03); `fwd` and `gnd` stay in the CSV. |
 | G-8 | Text console per port in the GUI (H11b mixes USB text and radio binary). |
 | G-9 | Parameter panel from the catalogue of G-2: id, name, unit, range, flag L/S, default, current value. GET/SET over binary (`PARAM_GET`/`PARAM_SET`, result shown, value read back) or `P<id>=`/`P<id>?` on a text port. Range checked before sending. Only `com1_mode` (G-4) is ever set without an operator action. |
 | G-10 | Logs in `tools/data/<YYYY-MM-DD>/<label>/`, date automatic, **label asked when the session ends** (written to a temporary folder until then). Content: raw `.bin` per port (replayable with `gs_log.py --file`), the `gs_log.py` CSVs per port, console transcript per port, `README.md` with build (hash, dirty, phase), ports, baud and the `L` dump (`PHASE7_INTEGRATION.md` §4.1). |
 | G-11 | H11b tab for both builds. Steps 1–10 of `PHASE4_TELEMETRY.md` §4; on a phase-7 build step 1 reads "radio shows text at boot, the tool's `BIN` switches it". Automatic checks from the CSVs: row counts, frame loss, `rx_err` 0, `stack_free` ≥ 2048, ACK results 0/0/5/5 (`MODE`), event 0x101 and `ev_drop` 0, capture index continuity, radio `CAPGET` → 5. Manual steps by operator prompt (pass/fail + note). |
 | G-12 | Doc update by the tool: after an H11b run it ticks the passed steps and writes a dated result block (build, steps, numbers, log folder) into `PHASE4_TELEMETRY.md` §4 and the status table; the spec H11b row (§14.3) the same way. The commit stays a human step. |
+| G-15 | **Map tagger** (tab of the GUI): during a run the operator presses the side feature next to the vehicle: `Grass`, `Kerb`, `Flat edge` (base layer, a press ends the previous base interval) and `Bins` (overlay, press on/press off; the base class runs on behind the bins). Each press is stamped with the latest pose (`TELEM_FAST` x/y, `seg`) and projected onto the legs of the selected course YAML to get leg and distance along the leg. Output in the session folder: `map_marks.csv` (every press) and `map_proposal.yaml` (intervals per leg in the survey-note style, proposed `bnd_right` per sub-leg, bins as `type: face` lines with `from`/`to`). The course YAML itself is not changed by the tool. Details in the open questions below. |
 | G-13 | Dropped: joystick and DRIVE from the GUI, H11 link map (later, own package), new dependencies beyond pyserial and matplotlib (Tkinter from the standard library). |
 | G-14 | Tests: `gs_gui.py --selftest` without hardware: hash formatting and lookup, `par_table.h` and `msn.h` parsing at a commit, `a`-line parser on the logs of 2026-12-01, H11b evaluators on synthetic CSVs, doc writer on a copy. |
+
+## Open (map tagger)
+
+- Side: right only (S2 side, the course is clockwise), or left too?
+- Class → `bnd_*` mapping: Grass → `grass`, Kerb → `kerb_drop` or `edging` (raised)? Flat edge → `none`?
+- Pose source and accuracy: EKF pose drifts 1–2 m over the circuit without aiding (`COURSE_SURVEY.md` §3);
+  the distance along the leg is only as good as that. Reset at each corner by the operator (`leg+`), or trust the pose?
 
 ## Branch
 
@@ -54,4 +65,5 @@ Live plotter, logger, parameter panel and H11b runner for the MR2006B binary pro
 5. Plots incl. `a`-line parser (G-7).
 6. Parameter panel (G-9).
 7. H11b tab and doc writer (G-11, G-12).
-8. Docs: usage in `PHASE4_TELEMETRY.md` (ground-station row and §4), this file to status "built".
+8. Map tagger (G-15).
+9. Docs: usage in `PHASE4_TELEMETRY.md` (ground-station row and §4), this file to status "built".
