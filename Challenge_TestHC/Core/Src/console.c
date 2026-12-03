@@ -419,6 +419,23 @@ void con_print_pose(com_port_t p, uint32_t t_ms)
     con_printf(p, "POSE t %lu x %s y %s th %s\r\n", (unsigned long)t_ms, a, b, c);
 }
 
+void con_print_vl(com_port_t p)
+{
+    char buf[96];
+    size_t n = (size_t)snprintf(buf, sizeof buf, "VL");
+    con_vl_t s;
+    for (uint32_t i = 0U; con_vl_snapshot(i, &s) && n < sizeof buf; i++) {
+        if (s.state == (int)ST_NODEV) { continue; }
+        if (s.state != 0 || !s.seen) {
+            n += (size_t)snprintf(buf + n, sizeof buf - n, " %s -", s.name);
+        } else {
+            n += (size_t)snprintf(buf + n, sizeof buf - n, " %s %ld/%u%s%s", s.name, mm(s.range_m), (unsigned)s.status,
+                                  (s.cls[0] != '\0') ? " " : "", s.cls);
+        }
+    }
+    con_printf(p, "%s\r\n", buf);
+}
+
 void con_print_status(com_port_t p, const con_status_t *s)
 {
     char xl[16], xr[16];

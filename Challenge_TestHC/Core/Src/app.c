@@ -625,6 +625,7 @@ static void app_tlm(void)
             t_print[i] = sys_ms();
             app_print_status((com_port_t)i);
             con_print_pose((com_port_t)i, t_print[i]);
+            con_print_vl((com_port_t)i);
         }
     }
 }

@@ -161,6 +161,14 @@ void t_con(void)
     clear_out();
     con_print_pose(COM_USB, 123456U);
     CHECK(says("POSE t 123456 x 1235 y -500 th 90.00"));                  /* D-92, autoprint */
+    clear_out();
+    con_print_vl(COM_USB);
+    CHECK(says("VL S2 215/0 PATH") && !says("G1"));                      /* D-99: absent sensors left out */
+    g_vl[1].seen = false;
+    clear_out();
+    con_print_vl(COM_USB);
+    CHECK(says("VL S2 -"));
+    g_vl[1].seen = true;
 
     REQ("REQ-CON-04: unknown, range and syntax errors");
     c = line("IMUX");    CHECK(c.type == CMD_NONE && says("ERR unknown, ? for help"));
