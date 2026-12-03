@@ -93,9 +93,9 @@ typedef struct {
     nav_t       nav;
     evd_t       evd;           /* evasion (§7.20); reset at every segment change and AUTO start */
     nav_cmd_t   fin;
-    uint32_t    t0, t_tmr, t_run0, t_prev_ms, still_t, last_ev, acc_prev, man_t;
-    bool        have_t, still_on, tmr_on, turn_enc, degraded, man_valid, man_to, disable_pending, il_prev;
-    float       dt, bias, bias_end, d_noref, s_prev, man_v, man_w;
+    uint32_t    t0, t_tmr, t_run0, t_prev_ms, still_t, last_ev, acc_prev, man_t, edge_t;
+    bool        have_t, still_on, tmr_on, turn_enc, degraded, man_valid, man_to, disable_pending, il_prev, edge_on;
+    float       dt, bias, bias_end, bias_now, d_noref, s_prev, man_v, man_w;
     float       rx_r0;         /* BENCH reflex: forward range when it braked (valid while rx_on) */
     bool        rx_on;
 } msn_t;

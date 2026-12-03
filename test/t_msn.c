@@ -355,8 +355,10 @@ static void interlock_recover(void)
     CHECK(msn_state(&h.m) == MSN_AUTO_DRIVE);
     steps(&h, 2);
     CHECK_NEAR(h.out.y_off, 0.05, 1e-6);                         /* away from the tripped right side: left */
-    for (int i = 0; i < 400; i++) { world(&h); step(&h); }       /* 2 m later the bias is gone */
-    CHECK(h.in.s_enc > 2.0f);
+    for (int i = 0; i < 400; i++) { world(&h); step(&h); }       /* held for 2 m ... */
+    CHECK(h.in.s_enc > 2.0f && h.out.y_off > 0.0f && h.out.y_off <= 0.05f);
+    for (int i = 0; i < 400; i++) { world(&h); step(&h); }       /* ... faded over the next 2 m (D-101) */
+    CHECK(h.in.s_enc > 4.0f);
     CHECK(h.out.y_off == 0.0f);
 
     /* interlock persists after backing -> F_GND_INTERLOCK, brake */
@@ -1116,6 +1118,94 @@ static void evade(void)
     CHECK(msn_state(&h.m) == MSN_AUTO_OBST_WAIT && h.m.evd.st == EVD_BLOCKED);
 }
 
+/* ---- D-101: expected edge on a surveyed raised boundary ---- */
+static void edge_course(h_t *h, bnd_t b)
+{
+    const course_t *c = map_course();
+    memcpy(g_seg, c->seg, c->n_seg * sizeof g_seg[0]);
+    g_seg[0].bnd_right = b;
+    g_course = *c;
+    g_course.seg = g_seg;
+    h->m.course = &g_course;
+    h->m.course_ok = (map_validate(&g_course) == ST_OK);
+}
+
+static void touch_right(h_t *h, bool on)
+{
+    h->in.interlock = on;
+    h->in.gnd_r = on ? GND_TOO_CLOSE : GND_FAR;
+}
+
+static void edge_drive(h_t *h, bnd_t b)
+{
+    h_init(h);
+    edge_course(h, b);
+    CHECK(h->m.course_ok);
+    to_drive(h);
+    steps_w(h, 100);
+    CHECK(msn_state(&h->m) == MSN_AUTO_DRIVE);
+}
+
+static void expected_edge(void)
+{
+    h_t h;
+    REQ("D-101: an expected raised edge reached at a glancing angle does not trip; a new contact restarts the clock");
+    edge_drive(&h, BND_EDGING);
+    touch_right(&h, true);
+    steps_w(&h, 125);                                            /* 2.5 s < msn_edge_t_max 3 s */
+    CHECK(msn_state(&h.m) == MSN_AUTO_DRIVE && h.out.cmd == MC_VEL);
+    CHECK(h.out.y_off > 0.0f);                                   /* steering away from the edge: msn_edge_bias_m to the left */
+    touch_right(&h, false);
+    steps_w(&h, 1);
+    touch_right(&h, true);
+    steps_w(&h, 125);
+    CHECK(msn_state(&h.m) == MSN_AUTO_DRIVE);
+
+    REQ("D-101: an expected edge held for msn_edge_t_max trips as before");
+    steps_w(&h, 30);                                             /* 3.1 s */
+    CHECK(seen(&h, MSN_AUTO_RECOVER));
+
+    REQ("D-101: a steep approach towards the edge (e_psi <= -msn_edge_psi_max) trips at once");
+    edge_drive(&h, BND_EDGING);
+    world(&h);
+    h.in.est.x[2] = -0.40f;                                      /* 23 deg towards the edge */
+    touch_right(&h, true);
+    clr(&h);
+    step(&h);
+    CHECK(msn_state(&h.m) == MSN_AUTO_RECOVER);
+
+    REQ("D-101: without a raised or dropping right boundary (none, grass) the right side trips at once");
+    edge_drive(&h, BND_NONE);
+    touch_right(&h, true);
+    clr(&h);
+    steps_w(&h, 1);
+    CHECK(msn_state(&h.m) == MSN_AUTO_RECOVER);
+    edge_drive(&h, BND_GRASS);
+    touch_right(&h, true);
+    clr(&h);
+    steps_w(&h, 1);
+    CHECK(msn_state(&h.m) == MSN_AUTO_RECOVER);
+
+    REQ("D-101, D-84: the EKF cross-track bound skips the right side of a LINE with a right boundary, keeps the left");
+    edge_drive(&h, BND_EDGING);
+    world(&h);
+    h.in.est.x[1] = -0.30f;                                      /* 0.30 m right of leg 1 */
+    clr(&h);
+    step(&h);
+    CHECK(msn_state(&h.m) == MSN_AUTO_DRIVE);
+    world(&h);
+    h.in.est.x[1] = 0.30f;
+    clr(&h);
+    step(&h);
+    CHECK(msn_state(&h.m) == MSN_AUTO_RECOVER);
+    edge_drive(&h, BND_NONE);
+    world(&h);
+    h.in.est.x[1] = -0.30f;
+    clr(&h);
+    step(&h);
+    CHECK(msn_state(&h.m) == MSN_AUTO_RECOVER);
+}
+
 void t_msn(void)
 {
     REQ("REQ-MSN-01: mode table (IDLE/BENCH/MANUAL/FAULT), STOP, fault reactions R2/R3, CLEAR");
@@ -1156,4 +1246,5 @@ void t_msn(void)
     evade_off();
     REQ("REQ-MSN-01/05/06, REQ-EVD-01..04: OBST_WAIT -> EVADE -> DRIVE, safety precedence, guards, right-only (evd_en 1)");
     evade();
+    expected_edge();
 }

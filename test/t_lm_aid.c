@@ -106,7 +106,7 @@ void t_lm_aid(void)
         uint32_t m_n = 0U;
         for (int i = 0; i < 1500; i++) {
             if (i == 450) {
-                if (k == 0) { r.m.bias = 0.15f; } else if (k == 1) { r.m.mode = MSN_MANUAL; } else { r.m.st = MSN_AUTO_PAUSE; }
+                if (k == 0) { r.m.bias = r.m.bias_now = 0.15f; r.m.bias_end = r.s_enc + 100.0f; } else if (k == 1) { r.m.mode = MSN_MANUAL; } else { r.m.st = MSN_AUTO_PAUSE; }
             }
             m_n += tick(&r, (r.s_enc >= 1.5f && r.s_enc <= 8.5f) ? 0.2f : ground());
         }

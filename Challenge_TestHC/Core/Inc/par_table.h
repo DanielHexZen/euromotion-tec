@@ -186,6 +186,9 @@
     X(812, msn_allow_nosensors, 0.0f,   "bool",    0.0f,    1.0f,   PAR_S) \
     X(813, msn_allow_bench_supply, 0.0f,"bool",    0.0f,    1.0f,   PAR_S) \
     X(814, msn_wp_hold,      10.5f,     "s",       10.0f,   30.0f,  PAR_S) \
+    X(815, msn_edge_psi_max, 0.35f,     "rad",     0.05f,   1.0f,   PAR_L) /* D-101: steeper than this at an expected edge trips */ \
+    X(816, msn_edge_t_max,   3.0f,      "s",       0.5f,    10.0f,  PAR_L) /* D-101: expected edge held longer than this trips */ \
+    X(817, msn_edge_bias_m,  0.20f,     "m",       0.0f,    0.5f,   PAR_L) /* D-101: path shifted away while S2 touches an expected edge */ \
     /* 10.5 communication */ \
     X(900, com_vid,          66.0f,     "-",       1.0f,    254.0f, PAR_S) \
     X(901, com1_mode,        0.0f,      "enum",    0.0f,    1.0f,   PAR_S) /* D-93: 0 text until H11b, then 1 binary */ \

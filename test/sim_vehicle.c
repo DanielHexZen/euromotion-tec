@@ -49,6 +49,7 @@ typedef struct {                 /* the world the filter does not know */
     double f_noise;               /* forward range noise, m */
     bool   landmarks;             /* course copy with a bin per leg */
     double lm_err;                /* true landmark position minus survey, m, perpendicular to the leg (outward) */
+    double edge_h, edge_off;      /* D-101: > 0: every right boundary is a raised edge edge_h high, edge_off beyond the S2 placement */
 } world_t;
 
 typedef struct { bool on; double x0, x1, y0, y1; } box_t;
@@ -165,6 +166,10 @@ static vl_meas_t s2_sample(sil_t *s, uint32_t t_us)
             return (vl_meas_t){ .range_m = (float)(dh / cos(tilt) + s->w.s2_noise_path * gauss(s)), .status = VL_ST_VALID,
                                 .signal_kcps = 10.0f, .t_us = t_us };
         }
+    }
+    if (s->w.edge_h > 0.0 && s->s2_grass) {                /* D-101: beyond a raised edge the ground is edge_h higher */
+        return (vl_meas_t){ .range_m = (float)((h0 - s->w.edge_h) / sin(tilt) + s->w.s2_noise_path * gauss(s)),
+                            .status = VL_ST_VALID, .signal_kcps = 10.0f, .t_us = t_us };
     }
     const double r = r_flat + (s->s2_grass ? s->w.s2_noise_grass / sin(tilt) : s->w.s2_noise_path) * gauss(s);   /* grass: height roughness (D-96) */
     return (vl_meas_t){ .range_m = (float)r, .status = VL_ST_VALID, .signal_kcps = 10.0f, .t_us = t_us };
@@ -404,6 +409,11 @@ static void sil_init(sil_t *s, const world_t *w, uint32_t seed, const course_t *
     for (uint16_t i = 0U; i < c->n_seg; i++) {
         s->seg[i] = c->seg[i];
         if (s->seg[i].bnd_right != BND_NONE) { s->seg[i].w_right = -sy; }
+        if (s->seg[i].bnd_right != BND_NONE && w->edge_h > 0.0) {   /* D-101: off the S2 placement, not tracked */
+            s->seg[i].bnd_right = BND_EDGING;
+            s->seg[i].w_right = (float)(-(double)sy + w->edge_off);
+            s->seg[i].ref_side = 0;
+        }
     }
     s->course.seg = s->seg;
     lat_init(&s->lat);
@@ -456,6 +466,7 @@ static bool run(const char *name, const world_t *w, uint32_t seed, int obs, doub
     for (int i = 0; i < s->n_wp; i++) {
         printf("  WP%d  estimate error %5.1f cm   true error %5.1f cm\n", s->wp[i].id, s->wp[i].est_err * 100.0,
                s->wp[i].true_err * 100.0);
+        if (w->edge_h > 0.0) { continue; }                      /* D-101 run: the start error is not aided on leg 1 */
         ok = ok && s->wp[i].true_err < TRUE_WP_MAX;
         if (w->landmarks) { ok = ok && s->wp[i].est_err < 0.05 && s->wp[i].true_err < 0.15; }   /* §14.2 limits [VERIFY] */
     }
@@ -503,6 +514,15 @@ int main(int argc, char **argv)
     wl.landmarks = true;
     wl.lm_err = 0.005;
     ok = run("rect10 with landmarks", &wl, seed, OBS_NONE, 0.0, &course_rect10) && ok;
+    /* D-101: started 1.5 deg off (the leg-1 error of 2026-12-02), every right boundary a 4 cm raised edge 12 cm beyond the
+     * S2 placement: the drift brings S2 onto it at a glancing angle; it has to finish without an interlock trip, aided */
+    world_t we = w;
+    we.th0 = -1.5 * M_PI / 180.0;                              /* clockwise: drifts to the right */
+    we.edge_h = 0.04;
+    we.edge_off = 0.12;
+    ok = run("rect10 drifting onto a raised edge", &we, seed, OBS_NONE, 0.0, &course_rect10) && ok;
+    we.th0 = -we.th0;                                         /* drifts left: S2 meets the edge only while turning at a corner */
+    ok = run("rect10 drifting left, raised edge at the corners", &we, seed, OBS_NONE, 0.0, &course_rect10) && ok;
     /* Jardín as flown (all switches off, no boundaries, no waypoints yet): finished without fault; closure printed */
     ok = run("jardin", &w, seed, OBS_NONE, 0.0, &course_jardin) && ok;
     printf("SIL %s\n", ok ? "PASS" : "FAIL");
