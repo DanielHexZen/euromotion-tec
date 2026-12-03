@@ -40,16 +40,22 @@ Live plotter, logger, parameter panel and H11b runner for the MR2006B binary pro
 | G-10 | Logs in `tools/data/<YYYY-MM-DD>/<label>/`, date automatic, **label asked when the session ends** (written to a temporary folder until then). Content: raw `.bin` per port (replayable with `gs_log.py --file`), the `gs_log.py` CSVs per port, console transcript per port, `README.md` with build (hash, dirty, phase), ports, baud and the `L` dump (`PHASE7_INTEGRATION.md` §4.1). |
 | G-11 | H11b tab for both builds. Steps 1–10 of `PHASE4_TELEMETRY.md` §4; on a phase-7 build step 1 reads "radio shows text at boot, the tool's `BIN` switches it". Automatic checks from the CSVs: row counts, frame loss, `rx_err` 0, `stack_free` ≥ 2048, ACK results 0/0/5/5 (`MODE`), event 0x101 and `ev_drop` 0, capture index continuity, radio `CAPGET` → 5. Manual steps by operator prompt (pass/fail + note). |
 | G-12 | Doc update by the tool: after an H11b run it ticks the passed steps and writes a dated result block (build, steps, numbers, log folder) into `PHASE4_TELEMETRY.md` §4 and the status table; the spec H11b row (§14.3) the same way. The commit stays a human step. |
-| G-15 | **Map tagger** (tab of the GUI): during a run the operator presses the side feature next to the vehicle: `Grass`, `Kerb`, `Flat edge` (base layer, a press ends the previous base interval) and `Bins` (overlay, press on/press off; the base class runs on behind the bins). Each press is stamped with the latest pose (`TELEM_FAST` x/y, `seg`) and projected onto the legs of the selected course YAML to get leg and distance along the leg. Output in the session folder: `map_marks.csv` (every press) and `map_proposal.yaml` (intervals per leg in the survey-note style, proposed `bnd_right` per sub-leg, bins as `type: face` lines with `from`/`to`). The course YAML itself is not changed by the tool. Details in the open questions below. |
+| G-15 | **Map tagger** (tab of the GUI): during a run the operator presses the side feature next to the vehicle: `Grass`, `Kerb`, `Flat edge` (base layer, a press ends the previous base interval) and `Bins` (overlay, press on/press off; the base class runs on behind the bins). Each press is stamped with the latest pose (`TELEM_FAST` x/y, `seg`) and projected onto the current leg of the selected course YAML to get the distance along the leg (details below). Output in the session folder: `map_marks.csv` (every press) and `map_proposal.yaml` (intervals per leg in the survey-note style, proposed `bnd_right` per sub-leg, bins as `type: face` lines with `from`/`to`). The course YAML itself is not changed by the tool. Details in the open questions below. |
 | G-13 | Dropped: joystick and DRIVE from the GUI, H11 link map (later, own package), new dependencies beyond pyserial and matplotlib (Tkinter from the standard library). |
 | G-14 | Tests: `gs_gui.py --selftest` without hardware: hash formatting and lookup, `par_table.h` and `msn.h` parsing at a commit, `a`-line parser on the logs of 2026-12-01, H11b evaluators on synthetic CSVs, doc writer on a copy. |
 
-## Open (map tagger)
+## Map tagger details (agreed 2026-12-03)
 
-- Side: right only (S2 side, the course is clockwise), or left too?
-- Class → `bnd_*` mapping: Grass → `grass`, Kerb → `kerb_drop` or `edging` (raised)? Flat edge → `none`?
-- Pose source and accuracy: EKF pose drifts 1–2 m over the circuit without aiding (`COURSE_SURVEY.md` §3);
-  the distance along the leg is only as good as that. Reset at each corner by the operator (`leg+`), or trust the pose?
+- Right side only (S2 side, the course runs clockwise).
+- Class → `bnd_right`: Grass → `grass`; Kerb (raised, the S2 `EDGE_UP` stretch, D-84) → `edging`;
+  Flat edge → `none`; Bins → overlay, `type: face` landmark line, the base class runs on behind them.
+- Distance along the leg: the EKF pose drifts 1–2 m per circuit without aiding, so the distance is measured
+  from the start of the current leg. In `AUTO` the leg follows `seg` of `TELEM_FAST` by itself; in a
+  `BENCH` drive (`D`/`W`) the operator presses `Corner` at every turn (next leg, distance 0).
+- `Pause` / `Continue`: in `AUTO` `Pause` sends `STOP` (→ `AUTO_STOPPED`, wheels stopped, pose and segment
+  kept) and `Continue` sends `MODE AUTO` (resumes the interrupted state, §7.21, D-87). In `BENCH` the vehicle
+  stops after every `D`/`W` anyway; the buttons then only stop the clock of the marks. Marks are allowed
+  while paused (the operator can walk ahead and look).
 
 ## Branch
 
