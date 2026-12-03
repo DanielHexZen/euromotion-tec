@@ -13,9 +13,9 @@
 #include "msn.h"
 #include "par.h"
 
-#define APP_VERSION  "0.4-phase4"
+#define APP_VERSION  "0.7-phase7"   /* D-100: phase 7 tells itself apart from phase4-telemetry (0.4) */
 #define APP_FW_MAJOR 0U
-#define APP_FW_MINOR 4U
+#define APP_FW_MINOR 7U
 
 typedef struct {
     drv_t       drv;
