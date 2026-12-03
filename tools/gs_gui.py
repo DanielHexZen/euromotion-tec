@@ -24,6 +24,8 @@ import gs_wp as WP    # noqa: E402
 import gs_log as L    # noqa: E402
 
 ROLES = ("usb", "radio")
+RADIO_WARN = ("RADIO IS BINARY: a transmitting HC-12 disturbs the IMU (field test 2026-12-02). No BENCH or AUTO runs with the radio binary, log over USB. "
+              "Radio telemetry is for bench protocol tests (H11b, H11).")
 DEFAULT_BAUD = {"usb": 115200, "radio": 19200}
 
 
@@ -107,10 +109,13 @@ class App:
         cb = ttk.Combobox(f, textvariable=self.manual, values=["auto", "phase4", "phase7"], width=8, state="readonly")
         cb.grid(row=2, column=5, sticky="w")
         cb.bind("<<ComboboxSelected>>", lambda e: self.redetect(force=True))
-        self.autobin = tk.BooleanVar(value=True)
-        self.setcom1 = tk.BooleanVar(value=True)
-        ttk.Checkbutton(f, text="switch ports to binary (BIN)", variable=self.autobin, command=self._apply_autobin).grid(row=3, column=0, columnspan=2, sticky="w")
-        ttk.Checkbutton(f, text="set com1_mode=1 on the radio (RAM only, D-93)", variable=self.setcom1).grid(row=3, column=2, columnspan=4, sticky="w")
+        # A transmitting HC-12 corrupts the IMU (field test 2026-12-02, PHASE7_INTEGRATION.md): the radio is only touched when you ask for it.
+        self.autobin_usb = tk.BooleanVar(value=True)
+        self.autobin_radio = tk.BooleanVar(value=False)
+        self.setcom1 = tk.BooleanVar(value=False)
+        ttk.Checkbutton(f, text="USB: switch to binary (BIN)", variable=self.autobin_usb, command=self._apply_autobin).grid(row=3, column=0, columnspan=2, sticky="w")
+        ttk.Checkbutton(f, text="radio: switch to binary (BIN)  -  a transmitting HC-12 disturbs the IMU", variable=self.autobin_radio, command=self._apply_autobin).grid(row=3, column=2, columnspan=3, sticky="w")
+        ttk.Checkbutton(f, text="set com1_mode=1 (RAM only, D-93)", variable=self.setcom1).grid(row=3, column=5, sticky="w")
         b = ttk.Frame(self.root)
         b.pack(fill="x", padx=4)
         self.stop_btn = tk.Button(b, text="STOP (all ports)", bg="#c62828", fg="white", font=("TkDefaultFont", 12, "bold"),
@@ -121,6 +126,8 @@ class App:
         ttk.Label(b, text="Esc / Space = STOP").pack(side="left", padx=8)
         self.banner = tk.Label(self.root, text="no port open", anchor="w", bg="#bdbdbd", font=("TkDefaultFont", 11, "bold"))
         self.banner.pack(fill="x", padx=4, pady=2)
+        self.radio_warn = tk.Label(self.root, text="", anchor="w", bg="#ffe0b2", fg="#bf360c", font=("TkDefaultFont", 10, "bold"))
+        self.radio_warn.pack(fill="x", padx=4)
         self.evlist = tk.Listbox(self.root, height=4, font=("Courier", 9), activestyle="none")
         self.evlist.pack(fill="x", padx=4)
 
@@ -161,7 +168,7 @@ class App:
                 self.session = C.Session(self.datadir)
             p = self.session.ports.get(role) or self.session.add_port(role, role, baud)
             p.baud = baud
-            p.auto_bin = self.autobin.get()
+            p.auto_bin = (self.autobin_usb if role == "usb" else self.autobin_radio).get()
             p.text_only, p.bin_tries, p.opened = False, 0, None
             ser = self.factory(dev, baud)
             self.threads[role] = C.PortThread(p, ser)
@@ -183,7 +190,7 @@ class App:
 
     def _apply_autobin(self):
         for p in self.open_ports():
-            p.auto_bin = self.autobin.get()
+            p.auto_bin = (self.autobin_usb if p.role == "usb" else self.autobin_radio).get()
 
     def stop_all(self):
         for p in self.open_ports():
@@ -244,6 +251,9 @@ class App:
             levels.append(lvl)
             texts.append("%s: %s" % (role, txt))
             evs += [(t, role, e) for t, e in ev]
+        rp = self.port("radio")
+        self.radio_warn.configure(text=RADIO_WARN if (rp is not None and rp.mode == "bin" and "radio" in self.threads) else "",
+                                  bg="#ffe0b2" if (rp is not None and rp.mode == "bin" and "radio" in self.threads) else self.root.cget("bg"))
         lvl = max(levels)
         self.banner.configure(text="   |   ".join(texts) or "no port open", bg=("#bdbdbd", "#66bb6a", "#ffb74d", "#e53935")[0 if not texts else lvl + 1],
                               fg="white" if lvl == 2 else "black")
@@ -655,6 +665,9 @@ class App:
         ttk.Label(left, text="Results go into PHASE4_TELEMETRY.md and the spec\nwhen the session ends (you are asked).", justify="left").pack(pady=6)
         right = ttk.Frame(f)
         right.pack(side="left", fill="both", expand=True, padx=4, pady=4)
+        ttk.Label(right, text="Radio steps (4 to 7, 9) make the HC-12 transmit. Field test 2026-12-02: a transmitting HC-12 corrupts the IMU; the team plans to fix the "
+                              "interference before H11b (PHASE7_INTEGRATION.md). Run these steps on the bench, wheels free, and nothing that needs the IMU at the same time.",
+                  wraplength=820, justify="left", foreground="#bf360c").pack(anchor="w", pady=(0, 4))
         self.htitle = tk.StringVar()
         ttk.Label(right, textvariable=self.htitle, wraplength=800, justify="left").pack(anchor="w")
         row = ttk.Frame(right)
@@ -1365,7 +1378,7 @@ class App:
         ttk.Combobox(top, textvariable=self.gcourse, values=yamls, width=20, state="readonly").pack(side="left", padx=4)
         cb.bind("<<ComboboxSelected>>", lambda e: self.gcourse.set(WP.GATES[self.gate.get()]["course"]))
         ttk.Label(top, text="port").pack(side="left")
-        self.gport = tk.StringVar(value="radio")
+        self.gport = tk.StringVar(value="usb")
         ttk.Combobox(top, textvariable=self.gport, values=list(ROLES), width=7, state="readonly").pack(side="left", padx=4)
         ttk.Label(top, text="run").pack(side="left")
         self.grun = tk.StringVar(value="last")
@@ -1645,7 +1658,7 @@ class FakeVehicle:
                     if res == 0:
                         rec = {0: 2048, 1: 2048, 2: 2048, 3: 3072}[cs]
                         self.cap = dict(set=cs, n=max(1, min(rec, int(dur / 10.0 * 50 / max(1, dec)))))
-                        self.cap_until = time.monotonic() + min(dur / 10.0, 1.2)
+                        self.cap_until = time.monotonic() + min(dur / 10.0, 2.5)
                     self._frame(5, struct.pack("<BBB", typ, seq, res))
                 elif typ == 0x27:
                     frm, cnt = struct.unpack("<HH", pl)
@@ -1724,17 +1737,28 @@ def selftest():
         app.err = lambda t, m: print("ERR", t, m)
         app.dev["usb"].set("fake-usb")
         app.dev["radio"].set("fake-radio")
+        check(app.autobin_usb.get() and not app.autobin_radio.get() and not app.setcom1.get() and app.gport.get() == "usb",
+              "defaults after the field finding (a transmitting HC-12 disturbs the IMU): BIN on USB only, the radio and com1_mode are left alone, Gates read USB")
         app.connect("usb")
         app.connect("radio")
         up, rp = app.port("usb"), app.port("radio")
+        check(pump(6, lambda: up.mode == "bin" and up.hello) and pump(2.5, lambda: False) is False and rp.mode == "text" and
+              not any(b"BIN" in x for x in vehicles["fake-radio"].rx) and app.radio_warn.cget("text") == "",
+              "with the defaults the radio is left in text: no BIN is sent to it and there is no radio warning")
+        app.disconnect("radio")
+        app.autobin_radio.set(True)                                # the bench tests of the protocol opt in
+        app.setcom1.set(True)
+        app.connect("radio")
+        up, rp = app.port("usb"), app.port("radio")
         check(pump(6, lambda: up.mode == "bin" and rp.mode == "bin" and up.hello and rp.hello and len(up.hist["telem_fast"]) > 15),
-              "both ports start in text, the tool switches them to binary and sees HELLO")
+              "with the opt-in both ports start in text, the tool switches them to binary and sees HELLO")
+        check(pump(3, lambda: "disturbs the IMU" in app.radio_warn.cget("text")), "while the radio is binary a permanent warning says that a transmitting HC-12 disturbs the IMU")
         check(app.build is not None and app.build.phase == "phase7" and "AUTO_EVADE" in L.STATES and "24ce55e" in app.build_var.get(),
               "build detected from the HELLO hash: %s" % app.build_var.get())
         check(any(b == b"BIN\r\n" for b in vehicles["fake-usb"].rx) and any(L.Decoder(0x42).feed(b) and L.Decoder(0x42).feed(b)[0][1] == 0x20
                                                                               for b in vehicles["fake-usb"].rx if b[-1:] == b"\0"),
               "BIN sent on USB, then a PING because BIN brings no HELLO")
-        check(pump(3, lambda: app.com1_state == "done") and vehicles["fake-radio"].params[901] == 1.0, "com1_mode set to 1 on the radio")
+        check(pump(10, lambda: app.com1_state == "done" and vehicles["fake-radio"].params[901] == 1.0), "com1_mode set to 1 on the radio")
         app.replot()
         check(len(app.lines["track"].get_xdata()) > 5 and len(app.lines["bat"].get_xdata()) >= 1, "plots hold telemetry")
         app.stop_all()
@@ -2202,6 +2226,8 @@ def build_demo(root):
     shutil.copy(C.PRESETS, app.presets_path)
     app.preset_box.configure(values=sorted(C.load_presets(app.presets_path)))
     root.title("MR2006B ground station  -  DEMO (simulated vehicle, logs in %s)" % tmp)
+    app.autobin_radio.set(True)                      # the demo shows the whole tool, so the simulated radio goes binary too
+    app.setcom1.set(True)
     app.dev["usb"].set("demo-usb")
     app.dev["radio"].set("demo-radio")
     app.connect("usb")
