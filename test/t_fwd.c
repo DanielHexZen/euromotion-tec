@@ -39,9 +39,10 @@ void t_fwd(void)
     t = both(&f, 1.4f, t, 3U, 0.3f);
     t = both(&f, 1.2f, t, 3U, 0.3f);
     t = both(&f, 0.9f, t, 3U, 0.3f);
-    CHECK_NEAR(fwd_v_limit(&f), par()->fwd_v_slow, 1e-6);    /* governor below 1.0 m */
+    CHECK(isinf(fwd_v_limit(&f)));                           /* fwd_slow_range 0.6 m (D-100) */
     t = both(&f, 0.6f, t, 3U, 0.3f);
     t = both(&f, 0.4f, t, 3U, 0.3f);
+    CHECK_NEAR(fwd_v_limit(&f), par()->fwd_v_slow, 1e-6);    /* governor below fwd_slow_range */
     t = both(&f, 0.25f, t, 3U, 0.3f);
     CHECK(fwd_reflex(&f));
     fwd_t r;

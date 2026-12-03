@@ -240,15 +240,17 @@ static void done(ekf_t *e, int type, float d2)
     e->nis_sum[type] += d2;
 }
 
-static st_t upd1(ekf_t *e, int type, const float *H, float nu, float R)
+static st_t upd1_gate(ekf_t *e, int type, const float *H, float nu, float R, float gate)
 {
     const float d2 = nu * nu / h_s(e, H, R);
-    if (accept(e, type, d2, par()->ekf_gate1) != ST_OK) { return ST_REJECT; }
+    if (accept(e, type, d2, gate) != ST_OK) { return ST_REJECT; }
     float dx[5];
     kal1(e, H, nu, R, dx);
     done(e, type, d2);
     return ST_OK;
 }
+
+static st_t upd1(ekf_t *e, int type, const float *H, float nu, float R) { return upd1_gate(e, type, H, nu, R, par()->ekf_gate1); }
 
 st_t ekf_update_zupt(ekf_t *e, float rate_mean_radps, float T_s)
 {
@@ -283,12 +285,17 @@ static void foot(const ekf_t *e, const ekf_back_t *bk, float rx, float ry,
     *fy += e->x[1] - bk->dy;
 }
 
-st_t ekf_update_edge(ekf_t *e, const ekf_line_t *ln, float sx, float sy, const ekf_back_t *bk)
+st_t ekf_update_edge_gate(ekf_t *e, const ekf_line_t *ln, float sx, float sy, const ekf_back_t *bk, float gate)
 {
     float fx, fy, dx, dy;
     foot(e, bk, sx, sy, &fx, &fy, &dx, &dy);
     const float H[5] = { ln->nx, ln->ny, ln->nx * dx + ln->ny * dy, 0, 0 };
-    return upd1(e, EKF_U_EDGE, H, -(ln->nx * fx + ln->ny * fy - ln->d), sqf(par()->ekf_sig_edge));
+    return upd1_gate(e, EKF_U_EDGE, H, -(ln->nx * fx + ln->ny * fy - ln->d), sqf(par()->ekf_sig_edge), gate);
+}
+
+st_t ekf_update_edge(ekf_t *e, const ekf_line_t *ln, float sx, float sy, const ekf_back_t *bk)
+{
+    return ekf_update_edge_gate(e, ln, sx, sy, bk, par()->ekf_gate1);
 }
 
 st_t ekf_update_face_range(ekf_t *e, const ekf_line_t *ln, float sx, float sy,

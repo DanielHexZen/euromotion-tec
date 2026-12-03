@@ -18,6 +18,16 @@ void t_ekf_gate(void)
     CHECK(s.e.n_rej[EKF_U_EDGE] == 1U && s.e.n_acc[EKF_U_EDGE] == 0U);
     CHECK_NEAR(s.e.x[1], 0.0, 1.0e-9);
 
+    REQ("REQ-EKF-05, D-101: an 8 sigma edge is rejected by ekf_gate1 and taken by ekf_gate_edge (10 sigma)");
+    sim_init(&s);
+    {
+        const ekf_line_t ln = { 0.0f, 1.0f, 0.1f - 0.18f };
+        const ekf_back_t bk = { 0 };
+        CHECK(ekf_update_edge_gate(&s.e, &ln, 0.2f, 0.1f, &bk, par()->ekf_gate1) == ST_REJECT);
+        CHECK(ekf_update_edge_gate(&s.e, &ln, 0.2f, 0.1f, &bk, par()->ekf_gate_edge) == ST_OK);
+        CHECK(s.e.x[1] < -0.02f);                     /* pulled towards the edge */
+    }
+
     REQ("REQ-EKF-05: a 2 sigma one is accepted, pulls the state and shrinks P");
     sim_init(&s);
     const float pyy = s.e.P[1][1];

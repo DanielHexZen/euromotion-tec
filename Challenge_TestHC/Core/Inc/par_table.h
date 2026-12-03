@@ -91,7 +91,7 @@
     X(513, ekf_sig_edge,     0.02f,     "m",       0.005f,  0.2f,   PAR_L) \
     X(514, ekf_sig_post,     0.03f,     "m",       0.005f,  0.3f,   PAR_L) \
     X(515, ekf_edge_skip,    0.25f,     "m",       0.0f,    1.0f,   PAR_L) \
-    X(516, ekf_bg_conv,      3.5e-4f,   "rad/s",   1.0e-5f, 1.0e-2f,PAR_L) \
+    X(516, ekf_bg_conv,      6.0e-5f,    "rad/s",   1.0e-5f, 1.0e-2f,PAR_L) /* D-100 */ \
     X(517, ekf_p0_xy,        0.01f,     "m",       1.0e-3f, 1.0f,   PAR_S) \
     X(518, ekf_p0_th,        0.0087f,   "rad",     1.0e-3f, 0.5f,   PAR_S) \
     X(519, ekf_p0_bg,        0.087f,    "rad/s",   1.0e-4f, 0.1f,   PAR_S) \
@@ -99,6 +99,7 @@
     X(521, ekf_sf_corr,      6.2832f,   "rad",     0.1f,    100.0f, PAR_L) \
     X(522, ekf_slip_T,       0.04f,     "s",       0.02f,   0.5f,   PAR_L) \
     X(523, ekf_bg_drive,     EKF_BG_DRIVE,"rad/s",   -1.0e-2f, 1.0e-2f,PAR_L) /* D-97: extra gyro offset while driving, [VERIFY] */ \
+    X(524, ekf_gate_edge,    100.0f,    "-",       1.0f,    1000.0f,PAR_L) /* D-101: NIS gate of edge updates on edging/drop/wall boundaries (10 sigma) */ \
     /* 10.4 sensors (D-70: G1-G4 not fitted, gnd runs on S2) */ \
     X(600, vl_tb_ms,         20.0f,     "ms",      20.0f,   100.0f, PAR_S) \
     X(601, vl_imp_ms,        20.0f,     "ms",      20.0f,   200.0f, PAR_S) \
@@ -125,7 +126,7 @@
     X(632, fwd_t_lat,        0.10f,     "s",       0.02f,   0.5f,   PAR_L) \
     X(633, fwd_a_brake,      0.5f,      "m/s2",    0.1f,    3.0f,   PAR_L) \
     X(634, fwd_margin,       0.15f,     "m",       0.05f,   0.5f,   PAR_L) \
-    X(635, fwd_slow_range,   1.0f,      "m",       0.3f,    2.0f,   PAR_L) \
+    X(635, fwd_slow_range,   0.6f,      "m",       0.3f,    2.0f,   PAR_L) /* D-100 */ \
     X(636, fwd_v_slow,       0.25f,     "m/s",     0.05f,   0.45f,  PAR_L) \
     X(637, fwd_reflex_bench, 0.0f,      "bool",    0.0f,    1.0f,   PAR_L) \
     X(638, fwd_zone_ang,     0.118f,    "rad",     0.02f,   0.3f,   PAR_S) /* zone bearing off the boresight, [VERIFY] D-6xx proposal */ \
@@ -171,8 +172,8 @@
     X(757, evd_wp_guard,     1.5f,      "m",       0.0f,    5.0f,   PAR_L) \
     X(758, evd_back_m,       0.0f,      "m",       0.0f,    2.0f,   PAR_L) /* back-off before EVADE, [DECIDE] D-6xx proposal; 0 = spec as written */ \
     X(759, evd_en,           0.0f,      "bool",    0.0f,    1.0f,   PAR_S) /* D-93: AUTO_EVADE (phase 6); 0 = wait in OBST_WAIT as phase 3 */ \
-    X(800, msn_init_min_s,   3.0f,      "s",       1.0f,    60.0f,  PAR_L) \
-    X(801, msn_init_max_s,   30.0f,     "s",       5.0f,    300.0f, PAR_L) \
+    X(800, msn_init_min_s,   20.0f,     "s",       1.0f,    60.0f,  PAR_L) /* D-100 */ \
+    X(801, msn_init_max_s,   60.0f,     "s",       5.0f,    300.0f, PAR_L) /* D-100 */ \
     X(802, msn_preturn_s,    1.0f,      "s",       0.0f,    5.0f,   PAR_L) \
     X(803, msn_obst_wait_s,  3.0f,      "s",       0.0f,    60.0f,  PAR_L) \
     X(804, msn_rec_back_m,   0.10f,     "m",       0.02f,   0.5f,   PAR_L) \
@@ -186,6 +187,9 @@
     X(812, msn_allow_nosensors, 0.0f,   "bool",    0.0f,    1.0f,   PAR_S) \
     X(813, msn_allow_bench_supply, 0.0f,"bool",    0.0f,    1.0f,   PAR_S) \
     X(814, msn_wp_hold,      10.5f,     "s",       10.0f,   30.0f,  PAR_S) \
+    X(815, msn_edge_psi_max, 0.35f,     "rad",     0.05f,   1.0f,   PAR_L) /* D-101: steeper than this at an expected edge trips */ \
+    X(816, msn_edge_t_max,   3.0f,      "s",       0.5f,    10.0f,  PAR_L) /* D-101: expected edge held longer than this trips */ \
+    X(817, msn_edge_bias_m,  0.20f,     "m",       0.0f,    0.5f,   PAR_L) /* D-101: path shifted away while S2 touches an expected edge */ \
     /* 10.5 communication */ \
     X(900, com_vid,          66.0f,     "-",       1.0f,    254.0f, PAR_S) \
     X(901, com1_mode,        0.0f,      "enum",    0.0f,    1.0f,   PAR_S) /* D-93: 0 text until H11b, then 1 binary */ \

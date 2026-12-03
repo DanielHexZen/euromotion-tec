@@ -1,0 +1,164 @@
+> ?
+D<mm> drive, V<mm/s> speed, T<ms>[ <ms>] ramps, W<deg> turn, -100..100 open loop %
+PWM <l%> <r%>, s or STOP stop, r reset counters (CLEAR in FAULT), p print, a auto, k params
+F[L|R]<Ks%> <Kv>, G<Kp> <Ki>, Y<Ksync>, P<id|name>=<v> set, P<id|name>? get, L dump
+S status, I info, IMU, IMUS stream, EKF, VL, EV events, FAULTS, CLEAR, MODE IDLE|BENCH|MANUAL|A
+RUN = MODE AUTO, M <mm/s> <mrad/s> manual drive (enters MANUAL; repeat at 2 Hz or faster, else 
+VLS [label] S2 stream, LATCAL S2 tilt check
+BIN binary protocol on this port (#TEXT returns), CAP <set> <decim> <s> capture
+> I
+MR2006B fw 0.4-phase4 b3400df calib=0
+reset cause 0x02, tick 1000.0 Hz, cpu 3.5 %
+S_CTRL max 230 us, overruns 0; S_FAST max 40 us
+S_CTRL period min 19975 max 20025 mean 20000.0 us n 716; tick isr max 1.3 us
+boot failures 0x0000, par generation 0, m/cnt 63544 nm
+> IMU
+IMU alive  w 4.04 -4.52 -2.08 deg/s  T 22.9 C
+roll 0.78 pitch -2.69 deg  bg -2.026 deg/s  n 94011 drop 340 sat 0 glitch 1/81 spi 16
+> EKF
+EKF x 0.1 y -0.0 mm th -0.57 deg bg -2.026 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.51 deg bg 0.003 deg/s; slips 2, step 158 us
+ZUPT acc 73 rej 43 nis 0.86
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+
+HELLO MR2006B fw 0.4-phase4 b3400df Debug reset=0x02 calib=0
+ 1 sys_time OK
+ 2 mot      OK
+ 3 enc      OK
+ 4 par      OK
+ 6 clock    OK
+ 7 bat      OK
+ 8 imu      OK
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    OK
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 778 mm st 2 sig 656 amb 10512 age 25 ms 
+F2 575 mm st 1 sig 1952 amb 9080 age 35 ms 
+L1 735 mm st 2 sig 272 amb 352 age 19 ms 
+S2 157 mm st 0 sig 6280 amb 512 age 15 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 734 mm st 1 sig 1680 amb 11152 age 18 ms 
+F2 501 mm st 0 sig 9328 amb 8976 age 44 ms 
+L1 795 mm st 2 sig 16 amb 368 age 26 ms 
+S2 160 mm st 0 sig 6104 amb 544 age 22 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 705 mm st 1 sig 2048 amb 11920 age 17 ms 
+F2 767 mm st 1 sig 2008 amb 10488 age 27 ms 
+L1 737 mm st 2 sig 0 amb 344 age 37 ms 
+S2 155 mm st 0 sig 6152 amb 488 age 21 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 770 mm st 0 sig 3184 amb 11696 age 16 ms 
+F2 686 mm st 0 sig 1256 amb 10528 age 28 ms 
+L1 647 mm st 2 sig 0 amb 328 age 24 ms 
+S2 158 mm st 0 sig 6656 amb 432 age 20 ms PATH
+> D500kjsdfijofdjldf
+ERR syntax, use D<mm>
+> IMU
+IMU alive  w 3.57 -4.32 -2.01 deg/s  T 23.1 C
+roll 0.60 pitch -2.86 deg  bg -2.101 deg/s  n 32662 drop 411 sat 0 glitch 0/13 spi 16
+> EKF
+EKF x 0.0 y 0.0 mm th 0.00 deg bg -2.101 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.003 deg/s; slips 0, step 157 us
+ZUPT acc 40 rej 0 nis 0.63
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> D
+ERR syntax, use D<mm>
+> r
+Counters reset
+> D5000
+Move 5000 mm: Vmax 300 mm/s, T 17667 ms
+DONE L=4998.0 R=4998.0 sync_max=0.9 t=18260
+> EKF
+EKF x 4990.7 y -229.3 mm th -4.77 deg bg -2.110 deg/s s 1.0000 STILL
+sigma x 35.0 y 47.1 mm th 0.59 deg bg 0.004 deg/s; slips 0, step 157 us
+ZUPT acc 53 rej 1 nis 0.94
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> #real 221mm oto the right
+ERR unknown, ? for help
+
+HELLO MR2006B fw 0.4-phase4 b3400df Debug reset=0x02 calib=0
+ 1 sys_time OK
+ 2 mot      OK
+ 3 enc      OK
+ 4 par      OK
+ 6 clock    OK
+ 7 bat      OK
+ 8 imu      OK
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    OK
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 781 mm st 0 sig 1440 amb 13272 age 35 ms 
+F2 696 mm st 2 sig 856 amb 11728 age 19 ms 
+L1 713 mm st 2 sig 0 amb 488 age 15 ms 
+S2 163 mm st 0 sig 6072 amb 768 age 25 ms PATH
+> IMU
+IMU alive  w 3.76 -4.52 -1.96 deg/s  T 22.4 C
+roll 0.32 pitch -3.30 deg  bg -1.940 deg/s  n 6720 drop 375 sat 0 glitch 0/3 spi 16
+> EKF
+EKF x 0.0 y 0.0 mm th 0.00 deg bg -1.939 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.005 deg/s; slips 0, step 146 us
+ZUPT acc 9 rej 0 nis 0.91
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> D5000
+Move 5000 mm: Vmax 300 mm/s, T 17667 ms
+DONE L=4998.3 R=4998.0 sync_max=0.9 t=18280
+> EKF
+EKF x 4979.9 y -369.5 mm th -7.84 deg bg -1.939 deg/s s 1.0000 STILL
+sigma x 35.1 y 46.9 mm th 0.58 deg bg 0.004 deg/s; slips 0, step 157 us
+ZUPT acc 27 rej 3 nis 0.67
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> #real: 364mm
+ERR unknown, ? for help

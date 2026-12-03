@@ -18,7 +18,7 @@ Packages 1–6 written (D-76, D-80) on `phase4-telemetry`, which holds phase 2 (
 | Capture (`FEAT_CAPTURE` 1, 48 KB, REQ-TLM-01): sets 0 `WHEEL`, 1 `EST`, 2 `NAV`, 3 `VL`; console `CAP` | vehicle | **written**; set 1 `bg` in 1e-5 rad/s (D-80 item 3); sets 2/3 per D-89 |
 | `TELEM_SLOW` `stack_free` (stack painting), `rx_err` (D-80 item 5) | vehicle | **written** |
 | Ground station `tools/gs_log.py` | host | logger (package 3) plus `--bin`, `--cmd` (all uplink commands, `WAIT`, `TEXT`), live print of replies, named events and mode/state changes (D-88), `cap_wheel.csv`/`cap_est.csv`/`cap_nav.csv`/`cap_vl.csv`. No link map by distance yet (H11) |
-| Ground-station GUI `tools/gs_gui.py` (D-100) | host | **written 2026-12-03**, host-tested with a simulated vehicle, not used on real ports: USB and radio in parallel, build detection from the `HELLO` hash, `BIN` switch, live plots, parameter panel, session logs, H11b runner with doc update, map tagger. Usage `GS_GUI.md`, decisions `GS_GUI_PLAN.md` |
+| Ground-station GUI `tools/gs_gui.py` (D-102) | host | **written 2026-12-03**, host-tested with a simulated vehicle, not used on real ports: USB and radio in parallel, build detection from the `HELLO` hash, `BIN` switch, live plots, parameter panel, session logs, H11b runner with doc update, map tagger. Usage `GS_GUI.md`, decisions `GS_GUI_PLAN.md` |
 | Radio hardware | vehicle | both HC-12 at 19200 Bd, CH001, P8, vehicle module on 5 V (D-51, D-71) |
 | H11b | vehicle | not started (§4) |
 | H11 | vehicle | not started (§5); needs the link map in `gs_log.py` |

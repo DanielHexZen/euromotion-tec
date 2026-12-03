@@ -1,0 +1,105 @@
+> I
+MR2006B fw 0.4-phase4 fc2457c calib=0
+reset cause 0x02, tick 1000.0 Hz, cpu 3.5 %
+S_CTRL max 234 us, overruns 0; S_FAST max 138 us
+S_CTRL period min 19975 max 20025 mean 19999.9 us n 6450; tick isr max 1.4 us
+boot failures 0x0000, par generation 0, m/cnt 63544 nm
+> ?
+D<mm> drive, V<mm/s> speed, T<ms>[ <ms>] ramps, W<deg> turn, -100..100 open loop %
+PWM <l%> <r%>, s or STOP stop, r reset counters (CLEAR in FAULT), p print, a auto, k params
+F[L|R]<Ks%> <Kv>, G<Kp> <Ki>, Y<Ksync>, P<id|name>=<v> set, P<id|name>? get, L dump
+S status, I info, IMU, IMUS stream, EKF, VL, EV events, FAULTS, CLEAR, MODE IDLE|BENCH|MANUAL|A
+RUN = MODE AUTO, M <mm/s> <mrad/s> manual drive (enters MANUAL; repeat at 2 Hz or faster, else 
+VLS [label] S2 stream, LATCAL S2 tilt check
+BIN binary protocol on this port (#TEXT returns), CAP <set> <decim> <s> capture
+> P523?
+ERR unknown parameter 523
+> W90
+Turn 90 deg (gyro)
+Turn (gyro) 89.9 of 90.0 deg
+DONE L=-170.3 R=170.7 sync_max=2.0 t=2200
+> W90
+Turn 90 deg (gyro)
+Turn (gyro) 90.3 of 90.0 deg
+DONE L=-3.2 R=3.4 sync_max=0.5 t=620
+> W90
+Turn 90 deg (gyro)
+Turn (gyro) 89.5 of 90.0 deg
+DONE L=-170.6 R=170.9 sync_max=1.2 t=2320
+> W90
+Turn 90 deg (gyro)
+Turn (gyro) 89.1 of 90.0 deg
+DONE L=-170.3 R=170.7 sync_max=1.2 t=2280
+> 'sieht gut aus
+ERR unknown, ? for help
+> r
+Counters reset
+> '2. Laufe
+ERR unknown, ? for help
+> p
+L=-5 (-0.3 mm, 0 mm/s)  R=7 (0.4 mm, 0 mm/s)  IDLE OFF
+> r
+Counters reset
+> p
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+> W90
+Turn 90 deg (gyro)
+Turn (gyro) 89.3 of 90.0 deg
+DONE L=-170.5 R=170.7 sync_max=1.0 t=2220
+> W90
+Turn 90 deg (gyro)
+Turn (gyro) 89.0 of 90.0 deg
+DONE L=-170.6 R=170.5 sync_max=1.1 t=2220
+> W90
+Turn 90 deg (gyro)
+Turn (gyro) 90.4 of 90.0 deg
+DONE L=-3.1 R=3.0 sync_max=0.3 t=620
+> W90
+Turn 90 deg (gyro)
+Turn (gyro) 90.6 of 90.0 deg
+DONE L=-2.9 R=3.3 sync_max=0.4 t=620
+>  W-90
+Turn -90 deg (gyro)
+Turn (gyro) -89.6 of -90.0 deg
+DONE L=2.3 R=-2.7 sync_max=0.5 t=620
+> W-90
+Turn -90 deg (gyro)
+Turn (gyro) -89.2 of -90.0 deg
+DONE L=1.3 R=-0.9 sync_max=0.8 t=620
+> W-90
+Turn -90 deg (gyro)
+Turn (gyro) -89.2 of -90.0 deg
+DONE L=170.8 R=-170.7 sync_max=1.6 t=2320
+> W-90
+Turn -90 deg (gyro)
+Turn (gyro) -89.5 of -90.0 deg
+DONE L=1.0 R=-1.3 sync_max=1.0 t=620
+> r
+Counters reset
+> W-90
+Turn -90 deg (gyro)
+Turn (gyro) -89.5 of -90.0 deg
+DONE L=1.5 R=-0.9 sync_max=0.6 t=620
+> W-90
+Turn -90 deg (gyro)
+Turn (gyro) -89.7 of -90.0 deg
+DONE L=2.4 R=-2.3 sync_max=0.8 t=620
+> W-90
+Turn -90 deg (gyro)
+Turn (gyro) -89.1 of -90.0 deg
+DONE L=170.8 R=-170.6 sync_max=1.7 t=2320
+> W-90
+Turn -90 deg (gyro)
+Turn (gyro) -89.2 of -90.0 deg
+DONE L=170.5 R=-170.2 sync_max=2.2 t=2280
+> IMU
+IMU alive  w 3.92 -4.71 -2.20 deg/s  T 23.8 C
+roll 0.47 pitch -2.38 deg  bg -1.976 deg/s  n 980054 drop 376 sat 0 glitch 3/455 spi 16
+> EKF
+EKF x -2.2 y -0.6 mm th 9.59 deg bg -1.977 deg/s s 1.0000 STILL
+sigma x 12.3 y 11.9 mm th 2.24 deg bg 0.003 deg/s; slips 7, step 159 us
+ZUPT acc 1050 rej 95 nis 0.91
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00

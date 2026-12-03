@@ -40,9 +40,9 @@ void t_fwd_zones(void)
     CHECK_NEAR(fwd_range(&f, 1U), 2.0f, 1e-6);
     fwd_init(&f);
     t = cycle(&f, far3, far3, 0U, 3U, 0.3f);
-    const float mid[3] = { 0.8f, 2.0f, 2.0f };
+    const float mid[3] = { 0.5f, 2.0f, 2.0f };                       /* inside fwd_slow_range 0.6 m (D-100) */
     t = cycle(&f, far3, mid, t, 3U, 0.3f);
-    CHECK(!fwd_reflex(&f));                                          /* 0.8 m: governor, no reflex */
+    CHECK(!fwd_reflex(&f));                                          /* 0.5 m: governor, no reflex */
     CHECK_NEAR(fwd_v_limit(&f), q->fwd_v_slow, 1e-6);
 
     REQ("REQ-FWD-02: up to 6 points (bearing, range) in the body frame, from the sensor mount and the zone bearing");

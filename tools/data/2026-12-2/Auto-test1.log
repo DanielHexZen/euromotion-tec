@@ -1,0 +1,116 @@
+> ?
+D<mm> drive, V<mm/s> speed, T<ms>[ <ms>] ramps, W<deg> turn, -100..100 open loop %
+PWM <l%> <r%>, s or STOP stop, r reset counters (CLEAR in FAULT), p print, a auto, k params
+F[L|R]<Ks%> <Kv>, G<Kp> <Ki>, Y<Ksync>, P<id|name>=<v> set, P<id|name>? get, L dump
+S status, I info, IMU, IMUS stream, EKF, VL, EV events, FAULTS, CLEAR, MODE IDLE|BENCH|MANUAL|A
+RUN = MODE AUTO, M <mm/s> <mrad/s> manual drive (enters MANUAL; repeat at 2 Hz or faster, else 
+VLS [label] S2 stream, LATCAL S2 tilt check
+BIN binary protocol on this port (#TEXT returns), CAP <set> <decim> <s> capture
+> IMU
+IMU alive  w 4.36 -4.66 -2.22 deg/s  T 23.8 C
+roll -0.09 pitch -1.11 deg  bg -1.955 deg/s  n 21298 drop 342 sat 0 glitch 0/5 spi 16
+> EKF
+EKF x 0.0 y 0.0 mm th 0.00 deg bg -1.955 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.003 deg/s; slips 0, step 157 us
+ZUPT acc 26 rej 0 nis 0.62
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> #now we move to the start
+ERR unknown, ? for help
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 1399 mm st 4 sig 0 amb 20696 age 18 ms 
+F2 19 mm st 0 sig 50192 amb 280 age 38 ms 
+L1 66 mm st 0 sig 15328 amb 1560 age 34 ms 
+S2 14 mm st 0 sig 45704 amb 744 age 22 ms EDGE_UP
+> IMU
+IMU alive  w 4.71 -4.76 -1.58 deg/s  T 23.8 C
+roll -0.06 pitch -1.74 deg  bg -1.599 deg/s  n 67368 drop 342 sat 0 glitch 12/52 spi 16
+> EKF
+EKF x -0.1 y 0.0 mm th 0.03 deg bg -1.860 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.015 deg/s; slips 0, step 157 us
+ZUPT acc 51 rej 31 nis 0.78
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+WARN tick rate 599.5 Hz, TIM6 misconfigured?
+> I
+MR2006B fw 0.4-phase4 52f75d5 calib=0
+reset cause 0x02, tick 1000.0 Hz, cpu 3.5 %
+S_CTRL max 230 us, overruns 0; S_FAST max 139 us
+S_CTRL period min 19976 max 688003 mean 20134.0 us n 4983; tick isr max 1.3 us
+boot failures 0x0000, par generation 0, m/cnt 63544 nm
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 7 mm st 0 sig 58144 amb 1280 age 35 ms 
+F2 38 mm st 0 sig 25176 amb 2880 age 21 ms 
+L1 1630 mm st 4 sig 0 amb 10208 age 17 ms 
+S2 158 mm st 0 sig 7008 amb 6032 age 27 ms PATH
+
+HELLO MR2006B fw 0.4-phase4 52f75d5 Debug reset=0x02 calib=0
+ 1 sys_time OK
+ 2 mot      OK
+ 3 enc      OK
+ 4 par      OK
+ 6 clock    OK
+ 7 bat      OK
+ 8 imu      OK
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    OK
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+> IMU
+IMU alive  w 3.83 -4.62 -1.61 deg/s  T 24.1 C
+roll 1.27 pitch -2.07 deg  bg -2.207 deg/s  n 2822 drop 342 sat 0 glitch 0/1 spi 16
+> EKF
+EKF x 0.0 y 0.0 mm th 0.00 deg bg -2.207 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.015 deg/s; slips 0, step 139 us
+ZUPT acc 1 rej 3 nis 0.20
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> #Start
+ERR unknown, ? for help
+> I
+MR2006B fw 0.4-phase4 52f75d5 calib=0
+reset cause 0x02, tick 1000.0 Hz, cpu 3.4 %
+S_CTRL max 230 us, overruns 0; S_FAST max 139 us
+S_CTRL period min 19975 max 20024 mean 20000.0 us n 2823; tick isr max 1.3 us
+boot failures 0x0000, par generation 0, m/cnt 63544 nm
+> EKF
+EKF x 0.0 y 0.0 mm th 0.00 deg bg -1.970 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.003 deg/s; slips 0, step 156 us
+ZUPT acc 120 rej 5 nis 0.73
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> RUN
+ERR AUTO refused: course invalid
+> RUN
+ERR AUTO refused: course invalid
+> r
+Counters reset
+> RUN
+ERR AUTO refused: course invalid
+> V300
+Vnom 300 mm/s
+> RUN
+ERR AUTO refused: course invalid

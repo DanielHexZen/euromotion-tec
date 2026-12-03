@@ -6,7 +6,7 @@
 #include "par.h"
 
 /* Literals of the spec that have no parameter ID. */
-#define MSN_BIAS_LEN_M     2.0f    /* §7.21.3 RECOVER: bias holds for the next 2 m */
+#define MSN_BIAS_LEN_M     2.0f    /* §7.21.3 RECOVER: bias holds for the next 2 m, then fades over 2 m (D-101) */
 #define MSN_FINISH_S       2.0f    /* AUTO_FINISHED -> IDLE */
 #define MSN_OBST_EV_S      10.0f   /* AUTO_OBST_WAIT: event period */
 #define MSN_FWD_STALE_V    0.15f   /* §11 F_FWD_STALE in MANUAL: forward limit, m/s */
@@ -86,10 +86,58 @@ static void with_ey_limit(const msn_t *m, const msn_in_t *raw, msn_in_t *in)
     if (sg->type != SEG_LINE && sg->type != SEG_ARC) { return; }
     map_frame_t f;
     map_seg_frame(sg, raw->est.x[0], raw->est.x[1], raw->est.x[2], &f);
-    const float ey = f.e_y - m->evd.y_off;           /* against the path as shifted by an evasion in progress */
-    if (!(fabsf(ey) > par()->gnd_ey_max)) { return; }
+    const float ey = f.e_y - m->evd.y_off - m->bias_now; /* against the path as shifted by an evasion or a bias in progress */
+    /* D-101: with a surveyed right boundary the right-side bound sits gnd_ey_max beyond it (S2 watches up to it) */
+    const float lim_r = (sg->type == SEG_LINE && sg->bnd_right != BND_NONE) ? sg->w_right + par()->gnd_ey_max : par()->gnd_ey_max;
+    if (!(ey > par()->gnd_ey_max || -ey > lim_r)) { return; }
     in->interlock = true;
     if (ey > 0.0f) { in->gnd_l = GND_TOO_CLOSE; } else { in->gnd_r = GND_TOO_CLOSE; }
+}
+
+/* D-101: on a LINE with a raised or dropping right boundary, S2 reaching it at a glancing angle
+ * (e_psi > -msn_edge_psi_max, i.e. not steeply towards it) is the expected edge: msn_aid_edges corrects the EKF and nav steers
+ * back. It trips as before when the approach is steep, when it lasts msn_edge_t_max, off such a
+ * LINE, or outside DRIVE/FINAL. The angle is the EKF's: a heading error it does not know about is
+ * caught by the time limit. A TURN on the spot next to such a LINE does not move sideways, so S2
+ * sweeping over that edge there is expected too, without the limits. While S2 touches the edge the
+ * path is shifted msn_edge_bias_m to the left (as after RECOVER). */
+static bool edge_bnd(const seg_t *sg) { return sg->type == SEG_LINE && (sg->bnd_right == BND_EDGING ||
+    sg->bnd_right == BND_KERB_DROP || sg->bnd_right == BND_STEP_DROP || sg->bnd_right == BND_WALL); }
+
+static bool turn_at_edge(const msn_t *m)
+{
+    const seg_t *c = m->course->seg;
+    for (uint16_t k = m->seg; k > 0U && m->seg - k < 3U; k--) {          /* back over WAYPOINT/PAUSE to the LINE */
+        if (c[k - 1U].type == SEG_LINE) { if (edge_bnd(&c[k - 1U])) { return true; } break; }
+    }
+    return (uint16_t)(m->seg + 1U) < m->course->n_seg && edge_bnd(&c[m->seg + 1U]);
+}
+
+static void expected_edge(msn_t *m, msn_in_t *in)
+{
+    if (in->gnd_r != GND_TOO_CLOSE || m->mode != MSN_AUTO) { m->edge_on = false; return; }
+    const seg_t *sg = cur(m);
+    bool ok = false;
+    if ((m->st == MSN_AUTO_DRIVE || m->st == MSN_AUTO_FINAL) && edge_bnd(sg)) {
+        if (!m->edge_on) {
+            m->edge_on = true;
+            m->edge_t = in->t_ms;
+            /* steer away until S2 leaves the edge: that crossing is the event the EKF learns from (a contact
+             * that began before the LINE gives none). ponytail: one fixed step; ramp it if 0.2 m is not enough */
+            if (m->bias == 0.0f) { m->bias = par()->msn_edge_bias_m; m->bias_end = in->s_enc + MSN_BIAS_LEN_M; }
+        }
+        map_frame_t f;
+        map_seg_frame(sg, in->est.x[0], in->est.x[1], in->est.x[2], &f);
+        const par_t *p = par();
+        ok = f.e_psi > -p->msn_edge_psi_max && el_s(in->t_ms, m->edge_t) < p->msn_edge_t_max;   /* steep only towards the edge */
+    } else {
+        m->edge_on = false;
+        ok = (m->st == MSN_AUTO_TURN) && sg->type == SEG_TURN && turn_at_edge(m);
+    }
+    if (ok) {
+        in->gnd_r = GND_NOMINAL;
+        in->interlock = (in->gnd_l == GND_TOO_CLOSE);
+    }
 }
 
 /* REQ-MSN-05 after the fault reaction: interlock, then reflex. Returns the state to go to, or the
@@ -177,7 +225,12 @@ static msn_state_t follow(msn_t *m, const msn_in_t *in, msn_out_t *o, bool evadi
     const par_t *p = par();
     const msn_state_t sf = !evading ? safety(m, in, true) : (in->interlock ? MSN_AUTO_RECOVER : m->st);
     if (sf != m->st) { return sf; }
-    if (m->bias != 0.0f && in->s_enc >= m->bias_end) { m->bias = 0.0f; }
+    m->bias_now = 0.0f;
+    if (m->bias != 0.0f) {                            /* holds to bias_end, then fades over the next MSN_BIAS_LEN_M (D-101) */
+        const float k = 1.0f - (in->s_enc - m->bias_end) / MSN_BIAS_LEN_M;
+        m->bias_now = m->bias * fminf(1.0f, fmaxf(0.0f, k));
+        if (k <= 0.0f) { m->bias = 0.0f; }
+    }
     map_frame_t f;
     map_seg_frame(cur(m), in->est.x[0], in->est.x[1], in->est.x[2], &f);
     const float y_ev = evd_step(&m->evd, &f, in->gnd_l, in->gnd_r, m->dt);
@@ -191,7 +244,7 @@ static msn_state_t follow(msn_t *m, const msn_in_t *in, msn_out_t *o, bool evadi
             vl = 0.0f;
         }
     }
-    const float y = m->bias + y_ev;
+    const float y = m->bias_now + y_ev;
     const nav_cmd_t c = nav_follow(&m->nav, &in->est, vl, y, m->dt);
     o->y_off = y;
     switch (c.type) {
@@ -566,7 +619,7 @@ static void handle_req(msn_t *m, const msn_in_t *in, msn_out_t *o)
             o->pose[2] = m->course->start_theta;
             m->seg = 0U;
             m->rec_cnt = 0U;
-            m->bias = 0.0f;
+            m->bias = m->bias_now = 0.0f;
             evd_init(&m->evd);
             m->disable_pending = false;
             set_mode(m, MSN_AUTO, o);
@@ -659,6 +712,7 @@ void msn_step(msn_t *m, const msn_in_t *in_raw, msn_out_t *o)
     msn_in_t ein;
     const msn_in_t *in = &ein;
     with_ey_limit(m, in_raw, &ein);
+    expected_edge(m, &ein);
     memset(o, 0, sizeof *o);
     const float dt_raw = m->have_t ? (float)(uint32_t)(in->t_ms - m->t_prev_ms) * 1.0e-3f : CTRL_DT_S;
     m->dt = whl_dt_guard(dt_raw, NULL);
@@ -716,7 +770,8 @@ uint8_t msn_aid_edges(const msn_t *m, gnd_t *g, ekf_t *e)
         map_frame_t f;
         map_seg_frame(sg, e->x[0] - bk.dx, e->x[1] - bk.dy, wrap_pi(e->x[2] - bk.dth), &f);
         if (f.s < skip || f.s > f.L - skip) { continue; }
-        if (ekf_update_edge(e, &ln, sx, sy, &bk) == ST_OK) { n++; }
+        const float gate = edge_bnd(sg) ? par()->ekf_gate_edge : par()->ekf_gate1;   /* D-101: the first contact may be far off */
+        if (ekf_update_edge_gate(e, &ln, sx, sy, &bk, gate) == ST_OK) { n++; }
     }
     return n;
 }
@@ -727,7 +782,7 @@ uint8_t msn_aid_landmarks(const msn_t *m, lat_t *l, ekf_t *e)
     const course_t *c = m->course;
     const seg_t *sg = &c->seg[m->seg];
     if (l->seg != sg) { lat_begin_segment(l, sg, c->lm, c->n_lm); }
-    lat_ctx_t cx = { .theta_rad = e->x[2], .y_off_m = m->bias,
+    lat_ctx_t cx = { .theta_rad = e->x[2], .y_off_m = m->bias_now,
                      .drive = (m->mode == MSN_AUTO) && (m->st == MSN_AUTO_DRIVE || m->st == MSN_AUTO_FINAL) };
     if (sg->type == SEG_LINE) {
         map_frame_t f;
