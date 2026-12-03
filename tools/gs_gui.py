@@ -1,0 +1,973 @@
+#!/usr/bin/env python3
+"""MR2006B ground-station GUI: live plots, console, parameters, H11b runner, map tagger (docs/GS_GUI_PLAN.md, D-100).
+
+    python3 tools/gs_gui.py                     # needs python3 with tkinter, pyserial, matplotlib
+    python3 tools/gs_gui.py --selftest          # headless logic + (with a display, e.g. xvfb-run) a GUI smoke test
+
+USB (ST-Link, 115200 Bd) and radio (HC-12 on FTDI, 19200 Bd) can be open together. The tool reads the HELLO git hash,
+looks up par_table.h and msn.h at that commit and switches a text port to binary with `BIN` itself. Logs go to
+tools/data/<date>/<label>/ (label asked when the session ends). Usage: docs/PHASE4_TELEMETRY.md, section Ground station.
+"""
+import os
+import struct
+import sys
+import time
+import traceback
+from collections import deque
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gs_core as C   # noqa: E402
+import gs_log as L    # noqa: E402
+
+ROLES = ("usb", "radio")
+DEFAULT_BAUD = {"usb": 115200, "radio": 19200}
+
+
+def default_factory(device, baud):
+    import serial
+    return serial.Serial(device, baud, timeout=0.005)
+
+
+class App:
+    def __init__(self, root, serial_factory=default_factory, datadir=C.DATA, repo=C.ROOT, devices=None):
+        import tkinter as tk
+        from tkinter import ttk
+        self.tk, self.ttk, self.root = tk, ttk, root
+        self.factory, self.datadir, self.repo = serial_factory, datadir, repo
+        self.session, self.threads, self.build, self.hello_seen = None, {}, None, {}
+        self.tagger, self.course, self.win, self.com1_state = None, None, {}, "idle"
+        self.ask_label = self._ask_label
+        self.confirm = lambda title, msg: __import__("tkinter.messagebox", fromlist=["x"]).askyesno(title, msg)
+        self.info = lambda title, msg: __import__("tkinter.messagebox", fromlist=["x"]).showinfo(title, msg)
+        self.err = lambda title, msg: __import__("tkinter.messagebox", fromlist=["x"]).showerror(title, msg)
+        root.title("MR2006B ground station")
+        root.geometry("1280x860")
+        self.devices = devices if devices is not None else self._scan()
+        self._top()
+        self.nb = ttk.Notebook(root)
+        self.nb.pack(fill="both", expand=True)
+        self._tab_plots()
+        self._tab_console()
+        self._tab_params()
+        self._tab_h11b()
+        self._tab_map()
+        self.status = tk.StringVar(value="not connected")
+        ttk.Label(root, textvariable=self.status, anchor="w", relief="sunken").pack(fill="x")
+        root.bind_all("<Key>", self._key)
+        root.protocol("WM_DELETE_WINDOW", self.quit)
+        self.tick()
+        self.replot()
+
+    # ------------------------------------------------------------------ top bar
+    def _scan(self):
+        try:
+            return C.list_serial()
+        except Exception:
+            return []
+
+    def _top(self):
+        tk, ttk = self.tk, self.ttk
+        f = ttk.Frame(self.root)
+        f.pack(fill="x", padx=4, pady=3)
+        self.dev, self.baud, self.stat = {}, {}, {}
+        for r, role in enumerate(ROLES):
+            ttk.Label(f, text="USB (ST-Link)" if role == "usb" else "Radio (HC-12)", width=14).grid(row=r, column=0, sticky="w")
+            names = [d["device"] for d in self.devices]
+            auto = next((d["device"] for d in self.devices if d["role"] == role), "")
+            self.dev[role] = tk.StringVar(value=auto)
+            ttk.Combobox(f, textvariable=self.dev[role], values=names, width=30).grid(row=r, column=1)
+            self.baud[role] = tk.StringVar(value=str(DEFAULT_BAUD[role]))
+            ttk.Entry(f, textvariable=self.baud[role], width=8).grid(row=r, column=2, padx=3)
+            ttk.Button(f, text="Connect", command=lambda x=role: self.connect(x)).grid(row=r, column=3)
+            ttk.Button(f, text="Disconnect", command=lambda x=role: self.disconnect(x)).grid(row=r, column=4, padx=2)
+            self.stat[role] = tk.StringVar(value="-")
+            ttk.Label(f, textvariable=self.stat[role], width=70).grid(row=r, column=5, sticky="w", padx=6)
+        ttk.Button(f, text="Rescan", command=self.rescan).grid(row=0, column=6)
+        self.build_var = tk.StringVar(value="build: unknown (no HELLO yet)")
+        ttk.Label(f, textvariable=self.build_var, width=75).grid(row=2, column=0, columnspan=4, sticky="w")
+        self.manual = tk.StringVar(value="auto")
+        ttk.Label(f, text="build by hand:").grid(row=2, column=4, sticky="e")
+        cb = ttk.Combobox(f, textvariable=self.manual, values=["auto", "phase4", "phase7"], width=8, state="readonly")
+        cb.grid(row=2, column=5, sticky="w")
+        cb.bind("<<ComboboxSelected>>", lambda e: self.redetect(force=True))
+        self.autobin = tk.BooleanVar(value=True)
+        self.setcom1 = tk.BooleanVar(value=True)
+        ttk.Checkbutton(f, text="switch ports to binary (BIN)", variable=self.autobin, command=self._apply_autobin).grid(row=3, column=0, columnspan=2, sticky="w")
+        ttk.Checkbutton(f, text="set com1_mode=1 on the radio (RAM only, D-93)", variable=self.setcom1).grid(row=3, column=2, columnspan=4, sticky="w")
+        b = ttk.Frame(self.root)
+        b.pack(fill="x", padx=4)
+        self.stop_btn = tk.Button(b, text="STOP (all ports)", bg="#c62828", fg="white", font=("TkDefaultFont", 12, "bold"),
+                                  command=self.stop_all)
+        self.stop_btn.pack(side="left", padx=4, pady=2)
+        ttk.Button(b, text="Dump L to the log", command=self.dump_l).pack(side="left", padx=4)
+        ttk.Button(b, text="End session ...", command=self.end_session).pack(side="left", padx=4)
+
+    def rescan(self):
+        self.devices = self._scan()
+        for role in ROLES:
+            auto = next((d["device"] for d in self.devices if d["role"] == role), "")
+            if auto and not self.dev[role].get():
+                self.dev[role].set(auto)
+
+    # ------------------------------------------------------------------ ports
+    def connect(self, role):
+        try:
+            dev, baud = self.dev[role].get().strip(), int(self.baud[role].get())
+            if not dev:
+                raise ValueError("choose a port")
+            if self.session is None:
+                self.session = C.Session(self.datadir)
+            p = self.session.ports.get(role) or self.session.add_port(role, role, baud)
+            p.baud = baud
+            p.auto_bin = self.autobin.get()
+            p.text_only, p.bin_tries, p.opened = False, 0, None
+            ser = self.factory(dev, baud)
+            self.threads[role] = C.PortThread(p, ser)
+            self.threads[role].start()
+        except Exception as e:
+            self.err("Connect %s" % role, str(e))
+
+    def disconnect(self, role):
+        t = self.threads.pop(role, None)
+        if t:
+            t.stop_flag = True
+            t.join(1.0)
+
+    def port(self, role):
+        return self.session.ports.get(role) if self.session else None
+
+    def open_ports(self):
+        return [p for r, p in (self.session.ports.items() if self.session else []) if r in self.threads]
+
+    def _apply_autobin(self):
+        for p in self.open_ports():
+            p.auto_bin = self.autobin.get()
+
+    def stop_all(self):
+        for p in self.open_ports():
+            p.stop_all()
+        self.status.set("STOP sent on %d port(s)" % len(self.open_ports()))
+
+    def dump_l(self):
+        for p in self.open_ports():
+            if p.mode == "text":
+                p.send_console("L")
+                self.status.set("L requested on %s; the transcript goes into README.md" % p.name)
+                return
+        self.info("Dump L", "Needs a port in text mode: switch one with the console tab (#TEXT) first.")
+
+    # ------------------------------------------------------------------ periodic work
+    def tick(self):
+        try:
+            self._tick()
+        except Exception:
+            self.status.set("internal error: " + traceback.format_exc().strip().splitlines()[-1])
+            traceback.print_exc()
+        self.root.after(100, self.tick)
+
+    def _tick(self):
+        now = time.monotonic()
+        for role in ROLES:
+            p = self.port(role)
+            if p is None:
+                continue
+            while p.out:
+                self._console_add(role, p.out.popleft())
+            th = self.threads.get(role)
+            h = p.hello
+            txt = ("%s | mode %s%s | loss %.2f %% (10 s) | frames %d crc %d cobs %d" % (
+                "open" if th and th.is_alive() else "CLOSED" + (" (%s)" % th.error if th and th.error else ""),
+                p.mode, ", text console only (no binary protocol answered)" if p.text_only else "",
+                p.loss_hist[-1][1] if p.loss_hist else 0.0, p.dec.st["ok"], p.dec.st["crc"], p.dec.st["cobs"]))
+            self.stat[role].set(txt + (" | fw %d.%d" % (h["fw_major"], h["fw_minor"]) if h else ""))
+            if h and self.hello_seen.get(role) != (h["git_hash"], h["dirty"]):
+                self.hello_seen[role] = (h["git_hash"], h["dirty"])
+                self.redetect()
+        self._com1(now)
+        self._map_feed()
+        self._param_values()
+        self._map_status()
+
+    def redetect(self, force=False):
+        hello = next((p.hello for p in (self.session.ports.values() if self.session else []) if p.hello), None)
+        manual = None if self.manual.get() == "auto" else self.manual.get()
+        if hello is None and not (force and manual):
+            return
+        b = C.detect_build(self.repo, hello, manual)
+        self.build = b
+        if self.session:
+            self.session.build = b
+        if b:
+            b.apply_names()
+            self.build_var.set("build: " + b.summary() + (", fw " + b.fw if b.fw else ""))
+            self._fill_params()
+            self._h11b_show()
+        else:
+            self.build_var.set("build: hash %07x not in this repository: choose phase4 or phase7 by hand" % hello["git_hash"]
+                               if hello else "build: unknown")
+            self.status.set("unknown firmware hash: choose the build by hand (parameter catalogue and state names)")
+
+    def _com1(self, now):
+        """G-4: radio in binary and com1_mode read back as 0 -> set 1 once (RAM only; BIN is what switches now)."""
+        p = self.port("radio")
+        if not (self.setcom1.get() and p and p.mode == "bin" and self.build and 901 in self.build.by_id):
+            return
+        if self.com1_state == "idle":
+            p.send_cmd("PGET=901")
+            self.com1_state = "asked"
+        elif self.com1_state == "asked" and 901 in p.params:
+            v, res, _ = p.params[901]
+            if res == 0 and v < 0.5:
+                p.send_cmd("PSET=901:1")
+                self.status.set("com1_mode set to 1 on the radio (RAM only, D-93)")
+            self.com1_state = "done"
+
+    # ------------------------------------------------------------------ plots tab
+    def _tab_plots(self):
+        tk, ttk = self.tk, self.ttk
+        from matplotlib.figure import Figure
+        from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+        f = ttk.Frame(self.nb)
+        self.nb.add(f, text="Plots")
+        bar = ttk.Frame(f)
+        bar.pack(fill="x")
+        ttk.Label(bar, text="source").pack(side="left")
+        self.src = tk.StringVar(value="usb")
+        ttk.Combobox(bar, textvariable=self.src, values=list(ROLES), width=7, state="readonly").pack(side="left", padx=4)
+        ttk.Label(bar, text="window s (0 = all)").pack(side="left")
+        self.span = tk.StringVar(value="120")
+        ttk.Entry(bar, textvariable=self.span, width=6).pack(side="left", padx=4)
+        ttk.Label(bar, text="telemetry only; both ports are logged either way").pack(side="left", padx=10)
+        self.fig = Figure(figsize=(12, 7), dpi=80)
+        names = ["track x/y [m]", "v [mm/s], w [mrad/s]", "duty L/R [1/1000]", "e_y [mm]", "th [deg]", "battery [V]",
+                 "sigma x, y [mm], th [0.01 deg]", "frame loss, 10 s window [%]"]
+        self.ax = [self.fig.add_subplot(4, 2, i + 1) for i in range(8)]
+        for a, n in zip(self.ax, names):
+            a.set_title(n, fontsize=8)
+            a.tick_params(labelsize=7)
+            a.grid(True, alpha=0.3)
+        self.ax[0].set_aspect("equal", adjustable="datalim")
+        self.fig.tight_layout()
+        self.lines = {}
+        spec = {"track": (0, 1), "v": (1, 1), "w": (1, 1), "dl": (2, 1), "dr": (2, 1), "ey": (3, 1), "th": (4, 1), "bat": (5, 1),
+                "sx": (6, 1), "sy": (6, 1), "sth": (6, 1), "loss": (7, 1)}
+        for k, (i, _) in spec.items():
+            self.lines[k], = self.ax[i].plot([], [], lw=1, label=k)
+        for i in (1, 2, 6):
+            self.ax[i].legend(fontsize=6, loc="upper left")
+        self.canvas = FigureCanvasTkAgg(self.fig, master=f)
+        self.canvas.get_tk_widget().pack(fill="both", expand=True)
+
+    def replot(self):
+        try:
+            p = self.port(self.src.get())
+            if p:
+                fast, slow = list(p.hist["telem_fast"]), list(p.hist["telem_slow"])
+                try:
+                    span = float(self.span.get())
+                except ValueError:
+                    span = 0.0
+                if fast and span > 0:
+                    t1 = fast[-1][0]
+                    fast = [r for r in fast if r[0] >= t1 - span]
+                    slow = [r for r in slow if r[0] >= t1 - span]
+                T = [r[0] for r in fast]
+                g = lambda k, f=1.0: [r[1][k] * f for r in fast]      # noqa: E731
+                gs = lambda k, f=1.0: [r[1][k] * f for r in slow]     # noqa: E731
+                Ts = [r[0] for r in slow]
+                loss = [x for x in p.loss_hist if not fast or x[0] >= fast[0][0]]
+                data = {"track": ([v / 1000 for v in g("x_mm")], [v / 1000 for v in g("y_mm")]), "v": (T, g("v_mmps")),
+                        "w": (T, g("w_mradps")), "dl": (T, g("duty_l")), "dr": (T, g("duty_r")), "ey": (T, g("e_y_mm")),
+                        "th": (T, g("th_cdeg", 0.01)), "bat": (Ts, gs("bat_mv", 0.001)), "sx": (Ts, gs("sig_x_mm")),
+                        "sy": (Ts, gs("sig_y_mm")), "sth": (Ts, gs("sig_th_cdeg")), "loss": ([x[0] for x in loss], [x[1] for x in loss])}
+                for k, (xs, ys) in data.items():
+                    self.lines[k].set_data(xs, ys)
+                for a in self.ax:
+                    a.relim()
+                    a.autoscale_view()
+                self.canvas.draw_idle()
+        except Exception:
+            traceback.print_exc()
+        self.root.after(500, self.replot)
+
+    # ------------------------------------------------------------------ console tab
+    def _tab_console(self):
+        tk, ttk = self.tk, self.ttk
+        f = ttk.Frame(self.nb)
+        self.nb.add(f, text="Console")
+        self.cons, self.cmd = {}, {}
+        for role in ROLES:
+            lf = ttk.LabelFrame(f, text=role)
+            lf.pack(side="left", fill="both", expand=True, padx=3, pady=3)
+            t = tk.Text(lf, height=30, width=70, state="disabled", font=("Courier", 9))
+            t.pack(fill="both", expand=True)
+            self.cons[role] = t
+            row = ttk.Frame(lf)
+            row.pack(fill="x")
+            e = tk.StringVar()
+            self.cmd[role] = e
+            en = ttk.Entry(row, textvariable=e)
+            en.pack(side="left", fill="x", expand=True)
+            en.bind("<Return>", lambda ev, r=role: self._send_line(r))
+            ttk.Button(row, text="Send", command=lambda r=role: self._send_line(r)).pack(side="left")
+            row2 = ttk.Frame(lf)
+            row2.pack(fill="x")
+            for txt, fn in (("BIN", lambda r=role: self._con(r, "console", "BIN")), ("#TEXT", lambda r=role: self._con(r, "console", "#TEXT")),
+                            ("MODE_TEXT", lambda r=role: self._con(r, "cmd", "MODETEXT")), ("PING", lambda r=role: self._con(r, "cmd", "PING")),
+                            ("a (auto print)", lambda r=role: self._con(r, "console", "a"))):
+                ttk.Button(row2, text=txt, command=fn).pack(side="left")
+
+    def _con(self, role, kind, text):
+        p = self.port(role)
+        if p is None or role not in self.threads:
+            self.status.set("%s is not connected" % role)
+            return
+        (p.send_console if kind == "console" else p.send_cmd)(text)
+
+    def _send_line(self, role):
+        line = self.cmd[role].get().strip()
+        if line:
+            self._con(role, "console", line)
+            self.cmd[role].set("")
+
+    def _console_add(self, role, line):
+        t = self.cons[role]
+        t.configure(state="normal")
+        t.insert("end", line + "\n")
+        if int(t.index("end-1c").split(".")[0]) > 5000:
+            t.delete("1.0", "1000.0")
+        t.see("end")
+        t.configure(state="disabled")
+
+    # ------------------------------------------------------------------ parameters tab
+    def _tab_params(self):
+        tk, ttk = self.tk, self.ttk
+        f = ttk.Frame(self.nb)
+        self.nb.add(f, text="Parameters")
+        bar = ttk.Frame(f)
+        bar.pack(fill="x", pady=3)
+        ttk.Label(bar, text="filter").pack(side="left")
+        self.pfilter = tk.StringVar()
+        self.pfilter.trace_add("write", lambda *a: self._fill_params())
+        ttk.Entry(bar, textvariable=self.pfilter, width=20).pack(side="left", padx=4)
+        ttk.Label(bar, text="port").pack(side="left")
+        self.psrc = tk.StringVar(value="usb")
+        ttk.Combobox(bar, textvariable=self.psrc, values=list(ROLES), width=7, state="readonly").pack(side="left", padx=4)
+        self.pval = tk.StringVar()
+        ttk.Entry(bar, textvariable=self.pval, width=14).pack(side="left", padx=4)
+        ttk.Button(bar, text="Get", command=self.param_get).pack(side="left")
+        ttk.Button(bar, text="Set", command=self.param_set).pack(side="left", padx=4)
+        ttk.Button(bar, text="Get all shown", command=self.param_get_all).pack(side="left")
+        self.pinfo = tk.StringVar(value="parameters are only written by Set (and com1_mode, see the top bar)")
+        ttk.Label(bar, textvariable=self.pinfo).pack(side="left", padx=10)
+        cols = ("id", "name", "value", "default", "unit", "min", "max", "flag")
+        self.ptree = ttk.Treeview(f, columns=cols, show="headings", height=28)
+        for c, w in zip(cols, (50, 170, 90, 90, 90, 80, 80, 60)):
+            self.ptree.heading(c, text=c)
+            self.ptree.column(c, width=w, anchor="w")
+        sb = ttk.Scrollbar(f, command=self.ptree.yview)
+        self.ptree.configure(yscrollcommand=sb.set)
+        self.ptree.pack(side="left", fill="both", expand=True)
+        sb.pack(side="left", fill="y")
+        self.ptree.bind("<<TreeviewSelect>>", lambda e: self._param_select())
+
+    def _fill_params(self):
+        self.ptree.delete(*self.ptree.get_children())
+        if not self.build:
+            return
+        flt = self.pfilter.get().lower()
+        for q in self.build.params:
+            if flt in q["name"].lower() or flt in str(q["id"]):
+                fmt = lambda v: "-" if v is None else "%.6g" % v    # noqa: E731
+                self.ptree.insert("", "end", iid=str(q["id"]), values=(q["id"], q["name"], "", fmt(q["default"]), q["unit"],
+                                                                      fmt(q["min"]), fmt(q["max"]), q["flags"].replace("PAR_", "")))
+
+    def _param_values(self):
+        p = self.port(self.psrc.get())
+        if not p:
+            return
+        for i, (v, res, _) in list(p.params.items()):
+            if self.ptree.exists(str(i)):
+                self.ptree.set(str(i), "value", "%.6g%s" % (v, "" if res == 0 else " (result %d)" % res))
+
+    def _param_select(self):
+        s = self.ptree.selection()
+        if s and self.build:
+            q = self.build.by_id[int(s[0])]
+            self.pinfo.set("%s: %s .. %s %s, %s" % (q["name"], q["min"], q["max"], q["unit"],
+                                                    "live" if "L" in q["flags"].replace("PAR_", "") else "stationary only"))
+
+    def _sel_param(self):
+        s = self.ptree.selection()
+        if not s:
+            self.pinfo.set("select a parameter first")
+            return None, None
+        p = self.port(self.psrc.get())
+        if p is None or self.psrc.get() not in self.threads:
+            self.pinfo.set("%s is not connected" % self.psrc.get())
+            return None, None
+        return int(s[0]), p
+
+    def param_get(self):
+        i, p = self._sel_param()
+        if i is not None:
+            self._pget(p, i)
+
+    def _pget(self, p, i):
+        if p.mode == "bin":
+            p.send_cmd("PGET=%d" % i)
+        else:
+            p.send_console("P%d?" % i)
+
+    def param_get_all(self):
+        p = self.port(self.psrc.get())
+        if p and self.psrc.get() in self.threads:
+            for i in self.ptree.get_children():
+                self._pget(p, int(i))
+            self.pinfo.set("reading %d parameters, one per radio period (10/s)" % len(self.ptree.get_children()))
+
+    def param_set(self):
+        i, p = self._sel_param()
+        if i is None:
+            return
+        q = self.build.by_id[i]
+        try:
+            v = float(self.pval.get())
+        except ValueError:
+            self.pinfo.set("not a number")
+            return
+        if (q["min"] is not None and v < q["min"]) or (q["max"] is not None and v > q["max"]):
+            self.pinfo.set("%s: %g is outside %g .. %g, not sent" % (q["name"], v, q["min"], q["max"]))
+            return
+        fast = p.hist["telem_fast"]
+        if "S" in q["flags"].replace("PAR_", "") and fast and fast[-1][1]["mode"] in (2, 3):
+            self.pinfo.set("%s is stationary only, the vehicle is in %s: not sent" % (q["name"], L.name_of(L.MODES, fast[-1][1]["mode"])))
+            return
+        if p.mode == "bin":
+            p.send_cmd("PSET=%d:%r" % (i, v))
+        else:
+            p.send_console("P%d=%r" % (i, v))
+        self._pget(p, i)                                    # read back what the vehicle holds
+        self.pinfo.set("%s = %g sent, reading back" % (q["name"], v))
+
+    # ------------------------------------------------------------------ H11b tab
+    def _tab_h11b(self):
+        tk, ttk = self.tk, self.ttk
+        f = ttk.Frame(self.nb)
+        self.nb.add(f, text="H11b")
+        left = ttk.Frame(f)
+        left.pack(side="left", fill="y", padx=4, pady=4)
+        self.hlist = tk.Listbox(left, width=34, height=14, exportselection=False)
+        self.hlist.pack(fill="y")
+        self.hlist.bind("<<ListboxSelect>>", lambda e: self._h11b_show())
+        ttk.Label(left, text="Results go into PHASE4_TELEMETRY.md and the spec\nwhen the session ends (you are asked).", justify="left").pack(pady=6)
+        right = ttk.Frame(f)
+        right.pack(side="left", fill="both", expand=True, padx=4, pady=4)
+        self.htitle = tk.StringVar()
+        ttk.Label(right, textvariable=self.htitle, wraplength=800, justify="left").pack(anchor="w")
+        row = ttk.Frame(right)
+        row.pack(fill="x", pady=4)
+        ttk.Button(row, text="1  Start window", command=self.h_start).pack(side="left")
+        ttk.Button(row, text="2  Send step commands", command=self.h_cmds).pack(side="left", padx=4)
+        ttk.Button(row, text="3  Stop + evaluate", command=self.h_stop).pack(side="left")
+        ttk.Label(row, text="  battery from S [mV] (step 2):").pack(side="left")
+        self.hbat = tk.StringVar()
+        ttk.Entry(row, textvariable=self.hbat, width=7).pack(side="left")
+        self.hres = tk.Text(right, height=14, width=100, state="disabled")
+        self.hres.pack(fill="x")
+        row = ttk.Frame(right)
+        row.pack(fill="x", pady=4)
+        self.hverdict = tk.StringVar(value="pass")
+        for v in ("pass", "fail", "skip"):
+            ttk.Radiobutton(row, text=v, variable=self.hverdict, value=v).pack(side="left")
+        ttk.Label(row, text=" note").pack(side="left")
+        self.hnote = tk.StringVar()
+        ttk.Entry(row, textvariable=self.hnote, width=50).pack(side="left", padx=4)
+        ttk.Button(row, text="Save verdict", command=self.h_save).pack(side="left")
+        self.hstate = {}
+        self._h11b_show()
+
+    def _h11b_steps(self):
+        return C.h11b_steps(self.build)
+
+    def _h11b_show(self):
+        steps = self._h11b_steps()
+        sel = (self.hlist.curselection() or (0,))[0]
+        self.hlist.delete(0, "end")
+        for s in steps:
+            v = self.session.h11b.get(s["n"], ("", ""))[0] if self.session else ""
+            self.hlist.insert("end", "%2d  %-5s %s" % (s["n"], v, s["title"].split(":")[0][:30]))
+        self.hlist.selection_set(min(sel, len(steps) - 1))
+        self.htitle.set("Step %d: %s" % (steps[sel]["n"], steps[sel]["title"]))
+        self.hsel = steps[sel]
+
+    def _hlog(self, lines):
+        self.hres.configure(state="normal")
+        self.hres.delete("1.0", "end")
+        self.hres.insert("end", "\n".join(lines))
+        self.hres.configure(state="disabled")
+
+    def h_start(self):
+        if not self.session or not self.open_ports():
+            self._hlog(["connect a port first"])
+            return
+        n = self.hsel["n"]
+        self.win[n] = {p.name: [p.sink.idx + 1, None] for p in self.open_ports()}
+        if n == 4 and self.port("radio") and "radio" in self.threads:
+            self.port("radio").ping_every = 10.0
+        self._hlog(["window of step %d started at frame %s" % (n, {k: v[0] for k, v in self.win[n].items()})])
+
+    def h_cmds(self):
+        if not self.session:
+            return
+        sent = []
+        for role, cmd in self.hsel["cmds"]:
+            p = self.port(role)
+            if p and role in self.threads:
+                p.send_cmd(cmd)
+                sent.append("%s: %s" % (role, cmd))
+        self._hlog(["sent: " + (", ".join(sent) or "nothing (needed port not open, or step has no helper commands)")])
+
+    def h_stop(self):
+        n = self.hsel["n"]
+        w = self.win.get(n)
+        if not w or not self.session:
+            self._hlog(["start the window first"])
+            return
+        for p in self.open_ports():
+            if p.name in w:
+                w[p.name][1] = p.sink.idx
+        if self.port("radio"):
+            self.port("radio").ping_every = 0.0
+        if not self.hsel["ev"]:
+            self._hlog(["no automatic check for this step: judge it yourself, set the verdict"])
+            return
+        try:
+            bat = int(self.hbat.get()) if self.hbat.get().strip() else None
+        except ValueError:
+            bat = None
+        res = C.run_eval(self.hsel["ev"], self.session, {k: tuple(v) for k, v in w.items()}, bat_s_mv=bat)
+        self._hlog(["%s  %s   %s" % ("PASS" if ok else "FAIL", name, detail) for name, ok, detail in res])
+        self.hverdict.set("pass" if all(ok for _, ok, _ in res) else "fail")
+
+    def h_save(self):
+        if not self.session:
+            return
+        self.session.h11b[self.hsel["n"]] = (self.hverdict.get(), self.hnote.get())
+        self._h11b_show()
+
+    # ------------------------------------------------------------------ map tab
+    def _tab_map(self):
+        tk, ttk = self.tk, self.ttk
+        f = ttk.Frame(self.nb)
+        self.nb.add(f, text="Map")
+        self.mtab = f
+        top = ttk.Frame(f)
+        top.pack(fill="x", pady=4)
+        ttk.Label(top, text="course").pack(side="left")
+        import glob
+        yamls = sorted(os.path.basename(x) for x in glob.glob(os.path.join(self.repo, "tools", "course_*.yaml")))
+        self.mcourse = tk.StringVar(value="course_jardin.yaml" if "course_jardin.yaml" in yamls else (yamls[0] if yamls else ""))
+        ttk.Combobox(top, textvariable=self.mcourse, values=yamls, width=22, state="readonly").pack(side="left", padx=4)
+        self.mmode = tk.StringVar(value="BENCH")
+        for v in ("BENCH", "AUTO"):
+            ttk.Radiobutton(top, text=v, variable=self.mmode, value=v, command=self._map_mode).pack(side="left", padx=4)
+        ttk.Label(top, text="port").pack(side="left")
+        self.msrc = tk.StringVar(value="usb")
+        ttk.Combobox(top, textvariable=self.msrc, values=list(ROLES), width=7, state="readonly").pack(side="left", padx=4)
+        ttk.Label(top, text="start at line").pack(side="left")
+        self.mline = tk.StringVar(value="1")
+        ttk.Spinbox(top, from_=1, to=12, textvariable=self.mline, width=4).pack(side="left", padx=4)
+        ttk.Button(top, text="Begin (vehicle is at the start of that line)", command=self.m_begin).pack(side="left", padx=6)
+        big = ttk.Frame(f)
+        big.pack(fill="x", pady=8)
+        self.mbtn = {}
+        for key, txt, col in (("grass", "Grass  [g]", "#7cb342"), ("edging", "Kerb (raised)  [k]", "#8d6e63"),
+                              ("flat", "Flat edge  [f]", "#bdbdbd"), ("bins", "Bins on/off  [b]", "#4fc3f7"),
+                              ("corner", "Corner  [c]", "#ffb74d")):
+            b = tk.Button(big, text=txt, bg=col, width=18, height=3, font=("TkDefaultFont", 12, "bold"),
+                          command=lambda k=key: self.m_press(k))
+            b.pack(side="left", padx=4)
+            self.mbtn[key] = b
+        row = ttk.Frame(f)
+        row.pack(fill="x", pady=4)
+        self.mpause = ttk.Button(row, text="Pause (STOP)", command=self.m_pause)
+        self.mpause.pack(side="left", padx=4)
+        self.mcont = ttk.Button(row, text="Continue (MODE AUTO)", command=self.m_continue)
+        self.mcont.pack(side="left")
+        ttk.Button(row, text="End mapping", command=self.m_end).pack(side="left", padx=10)
+        ttk.Button(row, text="Show proposal", command=self.m_show).pack(side="left")
+        drv = ttk.Frame(f)
+        drv.pack(fill="x", pady=4)
+        self.mD, self.mW = tk.StringVar(value="1000"), tk.StringVar(value="90")
+        self.mdrive = []
+        ttk.Label(drv, text="BENCH drive:  D [mm]").pack(side="left")
+        ttk.Entry(drv, textvariable=self.mD, width=7).pack(side="left")
+        b1 = ttk.Button(drv, text="Send D", command=lambda: self.m_drive("D", self.mD))
+        b1.pack(side="left", padx=4)
+        ttk.Label(drv, text="W [deg]").pack(side="left")
+        ttk.Entry(drv, textvariable=self.mW, width=7).pack(side="left")
+        b2 = ttk.Button(drv, text="Send W", command=lambda: self.m_drive("W", self.mW))
+        b2.pack(side="left", padx=4)
+        self.mdrive = [b1, b2]
+        self.mstat = tk.StringVar(value="press Begin")
+        ttk.Label(f, textvariable=self.mstat, font=("TkDefaultFont", 12)).pack(anchor="w", pady=6)
+        self.mmarks = tk.Listbox(f, height=14)
+        self.mmarks.pack(fill="both", expand=True)
+        self._map_mode()
+
+    def _map_mode(self):
+        auto = self.mmode.get() == "AUTO"
+        self.mbtn["corner"].configure(state="disabled" if auto else "normal")
+        self.mpause.configure(state="normal" if auto else "disabled")
+        self.mcont.configure(state="normal" if auto else "disabled")
+        for b in self.mdrive:
+            b.configure(state="disabled" if auto else "normal")
+
+    def _mport(self):
+        p = self.port(self.msrc.get())
+        if p is None or self.msrc.get() not in self.threads:
+            self.mstat.set("%s is not connected" % self.msrc.get())
+            return None
+        return p
+
+    def m_begin(self):
+        p = self._mport()
+        if p is None:
+            return
+        try:
+            self.course = C.Course(os.path.join(self.repo, "tools", self.mcourse.get()))
+        except Exception as e:
+            self.err("Course", str(e))
+            return
+        self.tagger = C.MapTagger(self.course)
+        self.session.marks = self.tagger
+        self._map_feed()
+        self.tagger.begin(max(0, int(self.mline.get()) - 1), t=time.monotonic() - self.session.t0)
+        self.m_t0 = self.session.t0
+
+    def _map_feed(self):
+        if not self.tagger:
+            return
+        p = self.port(self.msrc.get())
+        if p and p.hist["telem_fast"]:
+            t, r = p.hist["telem_fast"][-1]
+            self.tagger.on_pose(r["x_mm"], r["y_mm"], r["seg"], auto=self.mmode.get() == "AUTO", t=t)
+        if p and p.mode != "bin":
+            self.mstat.set("%s is not in binary mode: no pose, marks would be at s = 0" % p.name)
+
+    def m_press(self, key):
+        if not self.tagger or self.tagger.k is None:
+            self.mstat.set("press Begin first")
+            return
+        t = time.monotonic() - self.session.t0
+        if key == "bins":
+            key = "bins_off" if self.tagger.bins is not None else "bins_on"
+        try:
+            self.tagger.press(key, t=t)
+        except ValueError as e:
+            self.mstat.set(str(e))
+            return
+        self._map_marks()
+
+    def _map_marks(self):
+        self.mmarks.delete(0, "end")
+        for m in self.tagger.marks[-12:][::-1]:
+            self.mmarks.insert("end", "%7s s  line %s  s %6s m  %-8s %s" % (m["t_s"], m["line"], m["s_m"], m["action"], m["note"]))
+
+    def _map_status(self):
+        t = self.tagger
+        if not t or t.k is None:
+            return
+        base = t.base[0] if t.base else "-"
+        self.mstat.set("line %d (YAML leg %d, %.2f m)   s = %.2f m   right side: %s   bins: %s" % (
+            t.k + 1, t.c.lines[t.k]["leg"], t.c.lines[t.k]["len"], t.s(), base, "ON" if t.bins is not None else "off"))
+        for k, col in (("bins", "#4fc3f7"),):
+            self.mbtn[k].configure(relief="sunken" if t.bins is not None else "raised")
+
+    def m_pause(self):
+        p = self._mport()
+        if p:
+            p.txq.appendleft(L.parse_cmd("STOP", p.vid))
+            if self.tagger:
+                self.tagger.marks.append(dict(t_s="%.2f" % (time.monotonic() - self.session.t0), action="pause", line=self.tagger.k + 1 if self.tagger.k is not None else 0,
+                                              yaml_leg=0, s_m="%.3f" % self.tagger.s(), x_mm="%.0f" % self.tagger.pose[0], y_mm="%.0f" % self.tagger.pose[1], note="STOP"))
+
+    def m_continue(self):
+        p = self._mport()
+        if p:
+            p.send_cmd("MODE=3")
+            if self.tagger:
+                self.tagger.marks.append(dict(t_s="%.2f" % (time.monotonic() - self.session.t0), action="continue", line=self.tagger.k + 1 if self.tagger.k is not None else 0,
+                                              yaml_leg=0, s_m="%.3f" % self.tagger.s(), x_mm="%.0f" % self.tagger.pose[0], y_mm="%.0f" % self.tagger.pose[1], note="MODE AUTO"))
+
+    def m_drive(self, c, var):
+        p = self._mport()
+        if p is None:
+            return
+        try:
+            n = int(var.get())
+        except ValueError:
+            self.mstat.set("D and W need a whole number")
+            return
+        p.bench_drive("%s%d" % (c, n))
+
+    def m_end(self):
+        if self.tagger:
+            self.tagger.finish(t=time.monotonic() - self.session.t0)
+            self._map_marks()
+            self.mstat.set("mapping ended; map_marks.csv and map_proposal.yaml are written when the session ends")
+
+    def m_show(self):
+        if not self.tagger:
+            return
+        w = self.tk.Toplevel(self.root)
+        w.title("map_proposal.yaml")
+        t = self.tk.Text(w, width=130, height=40)
+        t.insert("end", self.tagger.proposal())
+        t.pack(fill="both", expand=True)
+
+    def _key(self, e):
+        if self.nb.select() != str(self.mtab) or e.widget.winfo_class() in ("Entry", "TEntry", "Text", "Spinbox", "TSpinbox"):
+            return
+        k = {"g": "grass", "k": "edging", "f": "flat", "b": "bins", "c": "corner"}.get(e.char)
+        if k and not (k == "corner" and self.mmode.get() == "AUTO"):
+            self.m_press(k)
+
+    # ------------------------------------------------------------------ end
+    def _ask_label(self):
+        from tkinter import simpledialog
+        return simpledialog.askstring("End session", "Label for this log folder:", parent=self.root)
+
+    def end_session(self):
+        if not self.session:
+            return
+        label = self.ask_label()
+        if label is None:
+            return
+        if self.tagger:
+            self.tagger.finish(t=time.monotonic() - self.session.t0)
+        for r in list(self.threads):
+            self.disconnect(r)
+        s, self.session = self.session, None
+        self.tagger, self.com1_state, self.hello_seen = None, "idle", {}
+        final = s.close(label)
+        msg = "Log folder: " + final
+        if s.h11b and s.build:
+            if self.confirm("H11b", "Write the H11b result (%d steps) into PHASE4_TELEMETRY.md and the spec?\nThe commit stays yours." % len(s.h11b)):
+                try:
+                    C.write_h11b_docs(s.h11b, s.build.label, os.path.relpath(final, C.ROOT), s.date)
+                    msg += "\nDocs updated (git diff docs/)."
+                except Exception as e:
+                    msg += "\nDocs NOT updated: %s" % e
+        self.info("Session saved", msg)
+        self.status.set(msg.splitlines()[0])
+        return final
+
+    def quit(self):
+        if self.session and self.confirm("Quit", "A session is running. End it and save the log?"):
+            if self.end_session() is None and self.session:
+                return
+        for r in list(self.threads):
+            self.disconnect(r)
+        self.root.destroy()
+
+
+# ---- test double and selftest -----------------------------------------------------------------------------
+
+class FakeVehicle:
+    """A port with a vehicle behind it: text console, `BIN` switches to binary (HELLO, TELEM_FAST 10 Hz, answers)."""
+
+    def __init__(self, git_hash=0x24ce55e, vid=0x42, v=0.0):
+        self.t0, self.mode, self.vid, self.hash = time.monotonic(), "text", vid, git_hash
+        self.out, self.rx, self.seq, self.last, self.slow = bytearray(), [], 0, 0.0, 0.0
+        self.dec = L.Decoder(vid)
+        self.params, self.x = {161: 0.3, 901: 0.0, 902: 100.0}, 0.0
+        self.out += b"\r\nHELLO MR2006B fw 0.7-phase7 24ce55e-dirty Debug reset=0x02 calib=0\r\nready, ? for help\r\n> "
+
+    def _frame(self, typ, payload):
+        self.seq = (self.seq + 1) & 255
+        self.out += L.encode_frame(self.vid, typ, self.seq, payload)
+
+    def _hello(self):
+        self._frame(1, struct.pack("<BBBBIBB8sII", 1, 0, 7, 2, self.hash, 1, 5, b"jardin", 0, 0))
+
+    def read(self, n=1):
+        time.sleep(0.004)
+        now = time.monotonic()
+        if self.mode == "bin":
+            if now - self.last >= 0.1:
+                self.last = now
+                t = int((now - self.t0) * 1000)
+                self.x += 10.0
+                self._frame(2, struct.pack("<IBBHiihhhhhBBhBB", t, 1, 0, 0, int(self.x), int(self.x / 4), int(self.x), 100, 0, 50, 50, 0, 255, 3, 0x09, 80))
+            if now - self.slow >= 1.0:
+                self.slow = now
+                self._frame(3, struct.pack("<IHHHHhhhHBBHHHHHBBB", int((now - self.t0) * 1000), 7400, 12, 12, 30, 0, 0, 2200, 0, 0, 5, 0, 0, 0, 0, 3000, 7, 7, 0))
+        d = bytes(self.out[:n])
+        del self.out[:n]
+        return d
+
+    @property
+    def in_waiting(self):
+        return len(self.out)
+
+    def write(self, b):
+        self.rx.append(bytes(b))
+        if self.mode == "text":
+            for line in bytes(b).split(b"\n"):
+                line = line.strip()
+                if line == b"BIN":
+                    self.mode = "bin"
+                    self._hello()
+                elif line:
+                    self.out += b"> " + line + b"\r\n"
+                    if line.startswith(b"P") and line.endswith(b"?"):
+                        i = int(line[1:-1])
+                        self.out += b"P%d name=%g unit\r\n" % (i, self.params.get(i, 0.0))
+        else:
+            if b"#TEXT" in bytes(b):
+                self.mode = "text"
+                self.out += b"\r\nconsole\r\n> "
+                return
+            for fr in self.dec.feed(bytes(b)):
+                _, typ, seq, pl = fr
+                if typ == 0x20:
+                    self._frame(5, struct.pack("<BBB", typ, seq, 0))
+                    self._hello()
+                elif typ in (0x21, 0x22, 0x2F):
+                    self._frame(5, struct.pack("<BBB", typ, seq, 5 if (typ == 0x22 and pl[0] >= 2) else 0))
+                    if typ == 0x2F:
+                        self.mode = "text"
+                        self.out += b"\r\nconsole\r\n> "
+                elif typ == 0x24:
+                    i = struct.unpack("<H", pl)[0]
+                    self._frame(6, struct.pack("<HfB", i, self.params.get(i, 0.0), 0))
+                elif typ == 0x25:
+                    i, v = struct.unpack("<Hf", pl)
+                    self.params[i] = v
+                    self._frame(6, struct.pack("<HfB", i, v, 0))
+
+    def close(self):
+        pass
+
+
+def selftest():
+    ok = C.selftest()
+    try:
+        import tkinter as tk
+        root = tk.Tk()
+    except Exception as e:
+        print("GUI smoke test skipped: %s (needs tkinter and a display, e.g. xvfb-run)" % e)
+        return ok
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp()
+    res = []
+
+    def check(c, what):
+        res.append(c)
+        print(("  ok   " if c else "  FAIL ") + what)
+
+    def pump(sec, until=None):
+        t = time.monotonic() + sec
+        while time.monotonic() < t:
+            root.update()
+            time.sleep(0.01)
+            if until and until():
+                return True
+        return until() if until else True
+
+    print("GUI smoke test (fake vehicles)")
+    vehicles = {}
+
+    def factory(device, baud):
+        vehicles[device] = FakeVehicle()
+        return vehicles[device]
+    try:
+        app = App(root, serial_factory=factory, datadir=tmp, devices=[])
+        app.confirm = lambda *a: True
+        app.info = lambda *a: None
+        app.err = lambda t, m: print("ERR", t, m)
+        app.dev["usb"].set("fake-usb")
+        app.dev["radio"].set("fake-radio")
+        app.connect("usb")
+        app.connect("radio")
+        up, rp = app.port("usb"), app.port("radio")
+        check(pump(6, lambda: up.mode == "bin" and rp.mode == "bin" and up.hello and rp.hello and len(up.hist["telem_fast"]) > 15),
+              "both ports start in text, the tool switches them to binary and sees HELLO")
+        check(app.build is not None and app.build.phase == "phase7" and "AUTO_EVADE" in L.STATES and "24ce55e" in app.build_var.get(),
+              "build detected from the HELLO hash: %s" % app.build_var.get())
+        check(any(b == b"BIN\r\n" for b in vehicles["fake-usb"].rx), "BIN sent on USB")
+        check(pump(3, lambda: app.com1_state == "done") and vehicles["fake-radio"].params[901] == 1.0, "com1_mode set to 1 on the radio")
+        app.replot()
+        check(len(app.lines["track"].get_xdata()) > 5 and len(app.lines["bat"].get_xdata()) >= 1, "plots hold telemetry")
+        app.stop_all()
+        pump(0.5)
+        check(any(L.Decoder(0xFF).feed(b) and L.Decoder(0xFF).feed(b)[0][0] == 0xFF for b in vehicles["fake-radio"].rx if b and b[-1] == 0), "STOP and STOPALL reached the vehicle")
+        # parameters
+        app.psrc.set("radio")
+        app.ptree.selection_set("161")
+        app._param_select()
+        app.pval.set("0.25")
+        app.param_set()
+        check(pump(3, lambda: abs(rp.params.get(161, (0,))[0] - 0.25) < 1e-6), "Set P161 = 0.25 over the radio, read back")
+        app.pval.set("9")
+        app.param_set()
+        check("outside" in app.pinfo.get() and vehicles["fake-radio"].params[161] == 0.25, "a value outside the range is not sent")
+        # text-port parameter read: the radio switches to text
+        # H11b step 6 and 5 over the radio
+        app.hlist.selection_clear(0, "end")
+        app.hlist.selection_set(5)
+        app._h11b_show()
+        app.h_start()
+        app.h_cmds()
+        pump(3)
+        app.h_stop()
+        check("PASS" in app.hres.get("1.0", "end") and app.hverdict.get() == "pass", "H11b step 6 evaluates MODE results 0,0,5,5 from the log")
+        app.hnote.set("fake")
+        app.h_save()
+        # map: BENCH
+        app.msrc.set("usb")
+        app.m_begin()
+        for k in ("grass", "bins", "bins", "edging", "corner"):
+            app.m_press(k)
+            pump(0.3)
+        check(app.tagger.k == 1 and len(app.tagger.iv) >= 2 and len(app.tagger.bn) == 1, "map tagger: presses become intervals, Corner starts the next line")
+        app.m_drive("D", app.mD)
+        pump(2.0)
+        sent = [b for b in vehicles["fake-usb"].rx]
+        check(b"#TEXT\r\n" in sent and b"D1000\r\n" in sent and sent[-1] == b"BIN\r\n" or b"BIN\r\n" in sent[-3:],
+              "BENCH drive: #TEXT, D1000, BIN on one port")
+        check(pump(3, lambda: up.mode == "bin"), "USB is binary again after the drive")
+        # end session
+        app.ask_label = lambda: "smoke test"
+        final = app.end_session()
+        check(final and os.path.isdir(final) and os.path.exists(os.path.join(final, "README.md")) and
+              os.path.exists(os.path.join(final, "map_marks.csv")) and os.path.exists(os.path.join(final, "map_proposal.yaml")) and
+              os.path.exists(os.path.join(final, "usb", "telem_fast.csv")) and os.path.exists(os.path.join(final, "radio", "raw.bin")),
+              "label asked at the end, folder with README, CSVs, raw, map files: %s" % (final and os.path.relpath(final, tmp)))
+    except Exception:
+        traceback.print_exc()
+        res.append(False)
+    finally:
+        try:
+            root.destroy()
+        except Exception:
+            pass
+        shutil.rmtree(tmp, ignore_errors=True)
+    print("GUI " + ("PASS" if all(res) else "FAIL"))
+    return ok and all(res)
+
+
+def main():
+    import tkinter as tk
+    root = tk.Tk()
+    App(root)
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    if "--selftest" in sys.argv:
+        sys.exit(0 if selftest() else 1)
+    main()

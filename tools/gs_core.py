@@ -158,7 +158,7 @@ class Port:
         self.text_only = False
         self.loss_hist, self._loss_t, self._loss_prev = deque(maxlen=7200), 0.0, deque(maxlen=10)
         self.ping_every, self._ping_t = 0.0, None
-        self.seen_text = False
+        self.seen_text, self.bin_probe = False, 0.0
         self.params = {}                   # id -> (value, result, time) of the last PARAM_VAL
 
     # -- receive
@@ -169,11 +169,15 @@ class Port:
         rel = now - self.t0
         if self.role == "radio":
             self.up.on_bytes(now)
-        as_text = printable(data) and (self.mode != "bin" or now - self.last_frame > 1.5) and \
-            (len(data) >= 6 or b"\n" in data or self.mode == "text")
+        if not printable(data) and self.mode != "bin":
+            self.bin_probe = now + 0.5               # binary may have started: even printable bytes go to the decoder
+        nl = b"\r\n" in data and len(data) >= 4 if self.mode == "bin" else b"\n" in data   # a lone 0x0A is binary data
+        as_text = printable(data) and (nl or (now >= self.bin_probe and (
+            self.mode == "text" or (self.mode == "unknown" and len(data) >= 6))))
         if as_text:
             if self.mode != "text":
                 self.mode = "text"
+                self.dec.buf.clear()
             self.seen_text = True
             self._text(data, rel)
             return
@@ -181,7 +185,6 @@ class Port:
         for f in frames:
             if self.mode != "bin":
                 self.mode, self.text_only = "bin", False
-                self.dec.buf.clear()
             self.last_frame = now
             if self.role == "radio":
                 self.up.on_frame()
@@ -862,6 +865,16 @@ def selftest():
             x = pr.poll_tx(t)
             out.append(x)
         check([x for x in out if x] == [b"#TEXT\r\n", b"D1000\r\n", b"BIN\r\n"], "bench drive: #TEXT, command, BIN with pauses")
+        pb = Port("bytewise", "usb", 115200, 0x42, tmp, t0=0.0)
+        pb.feed(b"ready\r\n> ", 0.0)
+        blob = L.encode_frame(0x42, 0x01, 1, struct.pack("<BBBBIBB8sII", 1, 0, 7, 2, 0x24ce55e, 1, 5, b"jardin", 0, 0)) + fr
+        for k, b in enumerate(blob):
+            pb.feed(bytes([b]), 0.1 + k * 0.0001)                   # one byte per read, some of them printable
+        check(pb.mode == "bin" and pb.hello and pb.hello["git_hash"] == 0x24ce55e and len(pb.hist["telem_fast"]) == 1,
+              "text -> binary, byte by byte: HELLO and TELEM_FAST decode (printable bytes do not leak into the text path)")
+        pb.feed(b"console\r\n> ", 5.0)
+        check(pb.mode == "text" and any("console" in o for o in pb.out), "binary -> text: a text line with CRLF switches back at once")
+        pb.close()
         ps = Port("old", "usb", 115200, 0x42, tmp, t0=0.0)
         ps.feed(b"MR2006B fw 0.1-phase0 7019e63\r\n", 0.0)
         sent = [ps.poll_tx(t) for t in (2.0, 4.1, 6.2, 8.3, 10.4)]
