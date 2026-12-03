@@ -203,7 +203,8 @@ static msn_state_t cy_seg(msn_t *m, const msn_in_t *in, msn_out_t *o)
  * (D-6xx proposal): in EVADE the latched reflex is ignored. While an obstacle point lies inside the swept width
  * (|y| < veh_w/2) closer than the current d_stop, measured from the sensors, forward speed is held at 0 and
  * nav keeps steering (it turns towards the offset path in place); if that has turned the vehicle by more than
- * MSN_EVADE_PSI_MAX without clearing the point, stop (OBST_STOP). [DECIDE] MSN_EVADE_PSI_MAX. */
+ * MSN_EVADE_PSI_MAX without clearing the point, stop (OBST_STOP). [DECIDE] MSN_EVADE_PSI_MAX.
+ * D-104: the same stop after evd_blk_s held at v = 0 (a phantom point otherwise holds it there for ever). */
 #define MSN_EVADE_PSI_MAX 1.05f     /* rad (60 deg) */
 
 static bool front_blocked(const msn_in_t *in)
@@ -240,8 +241,11 @@ static msn_state_t follow(msn_t *m, const msn_in_t *in, msn_out_t *o, bool evadi
     if (evading) {
         vl = fminf(vl, p->fwd_v_slow);
         if (front_blocked(in)) {
-            if (fabsf(f.e_psi) > MSN_EVADE_PSI_MAX) { return MSN_AUTO_OBST_STOP; }
+            if (!m->blk_on) { m->blk_on = true; m->blk_t = in->t_ms; }
+            if (fabsf(f.e_psi) > MSN_EVADE_PSI_MAX || el_s(in->t_ms, m->blk_t) > p->evd_blk_s) { return MSN_AUTO_OBST_STOP; }   /* D-104 */
             vl = 0.0f;
+        } else {
+            m->blk_on = false;
         }
     }
     const float y = m->bias_now + y_ev;
@@ -297,6 +301,7 @@ static msn_state_t cy_drive(msn_t *m, const msn_in_t *in, msn_out_t *o)
 static void en_evade(msn_t *m, const msn_in_t *in, msn_out_t *o)
 {
     (void)o;
+    m->blk_on = false;
     if (m->ev_fly) {                                             /* D-103: entered at speed, keep the profile */
         m->ev_fly = false;
         m->ev_ph = 2U;

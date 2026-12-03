@@ -173,6 +173,7 @@
     X(758, evd_back_m,       0.0f,      "m",       0.0f,    2.0f,   PAR_L) /* back-off before EVADE, [DECIDE] D-6xx proposal; 0 = spec as written */ \
     X(759, evd_en,           0.0f,      "bool",    0.0f,    1.0f,   PAR_S) /* D-93: AUTO_EVADE (phase 6); 0 = wait in OBST_WAIT as phase 3 */ \
     X(760, evd_fly_range,    0.0f,      "m",       0.0f,    1.3f,   PAR_L) /* D-103: > 0: plan the evasion while driving when an obstacle is nearer; no stop, no back-off */ \
+    X(761, evd_blk_s,        3.0f,      "s",       0.5f,    30.0f,  PAR_L) /* D-104: EVADE held at v = 0 this long -> OBST_STOP, [DECIDE] */ \
     X(800, msn_init_min_s,   20.0f,     "s",       1.0f,    60.0f,  PAR_L) /* D-100 */ \
     X(801, msn_init_max_s,   60.0f,     "s",       5.0f,    300.0f, PAR_L) /* D-100 */ \
     X(802, msn_preturn_s,    1.0f,      "s",       0.0f,    5.0f,   PAR_L) \

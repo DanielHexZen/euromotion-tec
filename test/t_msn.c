@@ -1164,6 +1164,51 @@ static void evade_flying(void)
     CHECK(msn_state(&h.m) == MSN_AUTO_OBST_STOP);
 }
 
+/* D-104: a phantom point straight ahead (F1/F2 short-mode wrap, classroom 2026-12-03) held the flying evasion at
+ * v = 0 beside the box for ever; after evd_blk_s it stops (OBST_STOP) and waits. */
+static void phantom(h_t *h)
+{
+    world(h);
+    h->in.obst[0] = (fwd_pt_t){ 0.0f, 0.10f };
+    h->in.n_obst = 1U;
+    h->in.reflex = true;
+}
+
+static void evade_blocked_timeout(void)
+{
+    h_t h;
+    REQ("D-104: EVADE held at v = 0 by a point ahead stays in EVADE until evd_blk_s, then OBST_STOP");
+    h_init(&h);
+    CHECK(par_set(759, 1.0f) == ST_OK);
+    CHECK(par_set(760, 1.0f) == ST_OK);
+    wide_course(&h, 0U);
+    to_drive(&h);
+    steps_w(&h, 100);
+    h.in.v_limit = 0.25f;
+    h.in.gnd_r = GND_FAR;
+    g_ox = h.in.est.x[0] + 1.2f;
+    g_ylo = -0.05f;
+    g_yhi = 0.05f;
+    for (int i = 0; i < 1500 && !(h.in.est.x[0] > g_ox - 0.2f && fabsf(h.in.est.x[1] - h.m.evd.y_off) < 0.01f); i++) { owld(&h); step(&h); }   /* at the offset beside the box, as in the log */
+    CHECK(msn_state(&h.m) == MSN_AUTO_EVADE);
+    const int n_blk = (int)(par()->evd_blk_s * 1000.0f) / (int)DT_MS;
+    clr(&h);
+    int i = 0;
+    for (; i < n_blk + 5 && msn_state(&h.m) == MSN_AUTO_EVADE; i++) {
+        phantom(&h);
+        step(&h);
+        if (msn_state(&h.m) == MSN_AUTO_EVADE) { CHECK(h.out.v == 0.0f); }
+    }
+    CHECK(i > n_blk - 2 && msn_state(&h.m) == MSN_AUTO_OBST_STOP);
+    CHECK(!seen(&h, MSN_AUTO_STOPPED));
+
+    REQ("D-104: the phantom stays: wait, a new EVADE from rest turns to 60 deg and stops again, then waits; no fault");
+    clr(&h);
+    for (int k = 0; k < 20000 / (int)DT_MS; k++) { phantom(&h); step(&h); }
+    CHECK(seen(&h, MSN_AUTO_OBST_WAIT) && seen(&h, MSN_AUTO_EVADE) && msn_state(&h.m) == MSN_AUTO_OBST_WAIT);
+    CHECK(!seen(&h, MSN_AUTO_STOPPED) && !seen(&h, MSN_AUTO_RECOVER) && !cmd(&h, MC_MOVE));
+}
+
 /* ---- D-101: expected edge on a surveyed raised boundary ---- */
 static void edge_course(h_t *h, bnd_t b)
 {
@@ -1305,4 +1350,5 @@ void t_msn(void)
     evade();
     expected_edge();
     evade_flying();
+    evade_blocked_timeout();
 }
