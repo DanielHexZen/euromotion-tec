@@ -4,11 +4,11 @@ Gate for `FIRMWARE_SPEC.md` §15 phase 7: **H16** (Release build `-O2`: H3 and H
 
 Content (§15): Release build first, full-circuit runs, tuning with captures, offline optimisation of scale, wheelbase and landmark offsets from recorded runs.
 
-## Status (2026-11-30)
+## Status (2026-12-03, spec 1.44)
 
-2026-12-01/02 (D-95, spec 1.38): S2 remounted 40 mm outside the body over the right wheel, `lat_y` 651 = 0.215 m `[VERIFY]` (S2 placement 0.538 m); L1 height `lm_h` 682 = 0.175 m (measured).
+Field tests 2026-12-01/02 on the vehicle (Debug, flashed up to `228c37e`), findings below. S2 remounted over the right wheel at 88 mm / 30° (D-95, D-96: `lat_y` 0.215 m `[VERIFY]`, S2 placement 0.367 m); L1 height 0.175 m. D-101 (expected raised edge on a surveyed boundary) is in `094a35a`; it acts only once leg 3 of `course_jardin` carries its boundaries.
 
-Branch `phase7-integration` from `phase4-telemetry` (phases 2–4), with `phase3-sensors` (0837beb: D-91, D-92), `phase5-course` (8c2a63b: D-90) and `phase6-obstacles` (292aa9a) merged; spec 1.35. Package 1 is done on the host track; nothing flashed.
+Branch `phase7-integration` from `phase4-telemetry` (phases 2–4), with `phase3-sensors` (0837beb: D-91, D-92), `phase5-course` (8c2a63b: D-90) and `phase6-obstacles` (292aa9a) merged (spec 1.35 then). Package 1 is done on the host track.
 
 One flash image, phases switched by parameter at standstill (D-93), all **off** by default so the vehicle behaves as phase 3 after boot:
 
@@ -27,7 +27,7 @@ Open from the merged branches: phase-6 D entries for `vl_zone_*` 604–606, `fwd
 | Merge `phase3-sensors`, `phase5-course`, `phase6-obstacles`; phase switches as parameters (D-93) | host | **done** 2026-11-30 (package 1) |
 | Release build `-O2` clean, timing of §12 measured in Release (`I`) | vehicle | ARM Release build was clean on `phase4-telemetry` (`PHASE4_TELEMETRY.md`); not run on the vehicle |
 | H16: H3 and H12 with `-O2` | vehicle | open, **due week 13** |
-| SIL on `course_jardin` (REQ-TST-02, D-86 criterion) | host | course generated from the tape survey (D-94), vehicle default; SIL finishes with all switches off, true cross-track up to 0.72 m without aiding; waypoints, boundaries, landmarks still open |
+| SIL on `course_jardin` (REQ-TST-02, D-86 criterion) | host | course generated from the tape survey (D-94), vehicle default; finishes with all switches off at the old 0.20 m/s degraded speed and INIT (D-98, D-100), true cross-track up to 0.72 m without aiding; at 0.30 m/s the corner re-estimate trips `gnd_ey_max` (D-98 open point); waypoints, leg-3 boundaries (D-101), landmarks still open |
 | Offline optimisation tool (scale, wheelbase, landmark offsets from recorded runs) | host | open (package 4) |
 | H14 | vehicle | open, week 15 |
 | H15 | vehicle | open, week 16 |
@@ -57,7 +57,9 @@ Logs in `tools/data/2026-12-1/` and `tools/data/2026-12-2/` (README there). Firm
 
 **Course survey added (leg 3):** grass edge on the right from 4.775 m; raised rubber joint (several cm) from 10.410 m; bins 18.80–20.20 m. Missing: lateral offsets path line → grass edge, → rubber joint, → bin faces.
 
-**Next:** measure the corner (leg 2 at 4 m and 8 m) and set `imu_gz_scale`; measure the leg-3 offsets; decide the corner bound (D-98); edge-following backup on leg 3 (to be specified); waypoints; tilt F1/F2.
+**Since then:** D-101 built (2026-12-03): the raised joint on a surveyed boundary is an expected edge at a glancing angle (EKF edge update with `ekf_gate_edge`, path shifted 0.20 m away), the interlock stays for steep or long contacts; SIL runs with a raised edge pass, 7 of 7 seeds.
+
+**Next:** measure the corner (leg 2 at 4 m and 8 m) and set `imu_gz_scale`; measure the leg-3 offsets (path line → grass edge, → rubber joint, → bin faces) and split leg 3 in `course_jardin.yaml` (D-101); decide the corner bound (D-98); waypoints (positions, hold times); tilt F1/F2 up 5–6° (91 mm high); fix the HC-12 interference before H11b.
 
 ## 1. Order and why
 
