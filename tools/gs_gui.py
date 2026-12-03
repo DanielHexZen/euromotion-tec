@@ -599,6 +599,9 @@ class App:
         self.mpause.pack(side="left", padx=4)
         self.mcont = ttk.Button(row, text="Continue (MODE AUTO)", command=self.m_continue)
         self.mcont.pack(side="left")
+        ttk.Button(row, text="Mode IDLE", command=self.m_idle).pack(side="left", padx=(14, 2))
+        self.mstart = ttk.Button(row, text="Start AUTO (pose -> course start)", command=self.m_start)
+        self.mstart.pack(side="left", padx=2)
         ttk.Button(row, text="End mapping", command=self.m_end).pack(side="left", padx=10)
         ttk.Button(row, text="Show proposal", command=self.m_show).pack(side="left")
         drv = ttk.Frame(f)
@@ -625,6 +628,7 @@ class App:
         self.mbtn["corner"].configure(state="disabled" if auto else "normal")
         self.mpause.configure(state="normal" if auto else "disabled")
         self.mcont.configure(state="normal" if auto else "disabled")
+        self.mstart.configure(state="normal" if auto else "disabled")
         for b in self.mdrive:
             b.configure(state="disabled" if auto else "normal")
 
@@ -704,6 +708,32 @@ class App:
             if self.tagger:
                 self.tagger.marks.append(dict(t_s="%.2f" % (time.monotonic() - self.session.t0), action="continue", line=self.tagger.k + 1 if self.tagger.k is not None else 0,
                                               yaml_leg=0, s_m="%.3f" % self.tagger.s(), x_mm="%.0f" % self.tagger.pose[0], y_mm="%.0f" % self.tagger.pose[1], note="MODE AUTO"))
+
+    def _mode_req(self, p, n, name):
+        """MODE n on a binary port, `MODE <name>` on a text port."""
+        if p.mode == "bin":
+            p.send_cmd("MODE=%d" % n)
+        else:
+            p.send_console("MODE " + name)
+
+    def m_idle(self):
+        """Any mode -> IDLE (wheels off). The pose stays; the next AUTO start from IDLE resets it."""
+        p = self._mport()
+        if p:
+            self._mode_req(p, 0, "IDLE")
+            self.mstat.set("MODE IDLE sent: the pose is kept until AUTO is started again")
+
+    def m_start(self):
+        """IDLE -> AUTO: msn sets the EKF pose to the course start (REQ-MSN-02). Not a resume: that is Continue."""
+        p = self._mport()
+        if not p:
+            return
+        c = self.mcourse.get().replace("course_", "").replace(".yaml", "")
+        if not self.confirm("Start AUTO", "AUTO starts from IDLE and sets the pose to the start of the course (%s).\n"
+                            "Is the vehicle standing at the start point, aligned with the start line, wheels clear?" % c):
+            return
+        self._mode_req(p, 3, "AUTO")
+        self.mstat.set("MODE AUTO sent (a refused start shows as EV_START_REFUSED in the console tab)")
 
     def m_drive(self, c, var):
         p = self._mport()
@@ -956,6 +986,22 @@ def selftest():
             app.m_press(k)
             pump(0.3)
         check(app.tagger.k == 1 and len(app.tagger.iv) >= 2 and len(app.tagger.bn) == 1, "map tagger: presses become intervals, Corner starts the next line")
+        asked = []
+        app.confirm = lambda t, m: asked.append(m) or True
+        app.mmode.set("AUTO")
+        app._map_mode()
+        app.m_start()
+        check(pump(3, lambda: vehicles["fake-usb"].vmode == 3) and "start of the course" in asked[-1],
+              "Start AUTO asks for confirmation, then MODE=3 puts the vehicle in AUTO")
+        app.m_idle()
+        check(pump(3, lambda: vehicles["fake-usb"].vmode == 0), "Mode IDLE: MODE=0 takes AUTO back to IDLE")
+        app.confirm = lambda t, m: False
+        app.m_start()
+        pump(1.0)
+        check(vehicles["fake-usb"].vmode == 0, "Start AUTO declined in the dialog: nothing is sent")
+        app.confirm = lambda *a: True
+        app.mmode.set("BENCH")
+        app._map_mode()
         app.m_drive("D", app.mD)
         pump(2.0)
         sent = [b for b in vehicles["fake-usb"].rx]

@@ -114,6 +114,7 @@ the port that delivers the pose, put the vehicle at the start of a line and pres
   follows `seg` by itself and **Pause** sends `STOP` (`AUTO_STOPPED`, pose and segment are kept), **Continue** sends `MODE AUTO`, which
   resumes where it stopped (D-87). In **BENCH** you drive with `D`/`W` (fields in the tab: the tool sends `#TEXT`, the command and `BIN` on the
   same port, so one port, also the radio, drives and keeps the pose) and press **Corner** after every turn. Marks are possible while paused.
+- **Mode IDLE / Start AUTO (AUTO only).** *Mode IDLE* sends `MODE=0` (any mode to IDLE, wheels off, pose kept). *Start AUTO* asks whether the vehicle stands at the course start, then sends `MODE=3`: from IDLE the firmware sets the EKF pose to the course start (position, heading, their uncertainty; REQ-MSN-02), so no full reset is needed between runs. From `AUTO_STOPPED` the same command only resumes (that is *Continue*). `ZERO` of spec §9 is not implemented in the firmware. A refused start (course, fault, battery, IMU, sensors, moving) shows as `EV_START_REFUSED` in the console tab.
 - **Base class over a corner.** At a corner the open base class is carried onto the next line (fewer presses); bins are closed. Press the
   right class again if the feature changes.
 - **Proposal.** `map_proposal.yaml` is a complete `legs:` block: lines that were marked are split at the class changes, gaps between
