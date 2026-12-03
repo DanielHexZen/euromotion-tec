@@ -63,13 +63,14 @@ def _idx(table, name):
 
 
 def find_runs(fast):
-    """Indices of the rows where a run starts: AUTO_INIT entered in AUTO."""
-    init, auto = _idx(L.STATES, "AUTO_INIT"), _idx(L.MODES, "AUTO")
+    """Indices of the rows where a run starts: the mode changes into AUTO (or the log starts in AUTO). The mode stays AUTO for the whole run,
+    so 10 Hz cannot miss it (AUTO_INIT may be shorter than a telemetry period); a resume from AUTO_STOPPED stays in the same run."""
+    auto = _idx(L.MODES, "AUTO")
     out, prev = [], None
     for i, r in enumerate(fast):
-        if r["mode"] == auto and r["state"] == init and prev != init:
+        if r["mode"] == auto and prev != auto:
             out.append(i)
-        prev = r["state"]
+        prev = r["mode"]
     return out
 
 
@@ -77,7 +78,7 @@ def analyse(fast, slow, events, wp_text, course, run=-1):
     """-> dict(summary..., hits=[...], runs=n). fast/slow/events: rows as read_csv gives them; wp_text: [(rx_time_s, id, x_mm, y_mm)]."""
     runs = find_runs(fast)
     if not runs:
-        return dict(runs=0, hits=[], error="no AUTO run in this log (no AUTO_INIT in TELEM_FAST)")
+        return dict(runs=0, hits=[], error="no AUTO run in this log (the mode never changes to AUTO in TELEM_FAST)")
     r0 = runs[run]
     r1 = runs[runs.index(r0) + 1] if runs.index(r0) + 1 < len(runs) else len(fast)
     rows = fast[r0:r1]
@@ -129,8 +130,18 @@ def analyse(fast, slow, events, wp_text, course, run=-1):
     states = [r["state"] for r in rows]
     fl = [bool(r["flags"] & FAULT_FLAG) for r in rows]
     fin = next((e for e in ev if e["code"] == FIN), None)
-    return dict(runs=len(runs), run=runs.index(r0) + 1, hits=out, error="",
-                finished=fin is not None, finish_s=(fin["arg"] if fin else None), duration_s=(t1 - t0) / 1000.0,
+    done = _idx(L.STATES, "AUTO_FINISHED")
+    frow = next((r for r in rows if r["state"] == done), None)
+    nseg = len(course.segs)
+    warns = []
+    if max(r["seg"] for r in rows) >= nseg and max(r["seg"] for r in rows) != 255:
+        warns.append("this run reached segment %d, the course has only %d segments: wrong course selected?" % (max(r["seg"] for r in rows), nseg))
+    foreign = sorted({r["wp"] for r in rows if r["wp"] != NONE_WP} - {q[0] for q in course.wp_pts})
+    if foreign:
+        warns.append("the telemetry names waypoint id(s) %s, which the selected course does not have: wrong course selected?" % foreign)
+    return dict(runs=len(runs), run=runs.index(r0) + 1, hits=out, error="", warnings=warns,
+                finished=(fin is not None or frow is not None), finish_s=(fin["arg"] if fin else ((frow["t_ms"] - t0) / 1000.0 if frow else None)),
+                finish_src=("EV_FINISHED" if fin else "telemetry state AUTO_FINISHED, event lost" if frow else None), duration_s=(t1 - t0) / 1000.0,
                 recover_n=sum(1 for a, b in zip([None] + states, states) if b == recov and a != recov),
                 fault_n=sum(1 for a, b in zip([False] + fl, fl) if b and not a),
                 fault_codes=sorted({L.FAULTS.get(e["code"], "0x%02X" % e["code"]) for e in ev if 0 < e["code"] < 0x100}),
@@ -184,12 +195,14 @@ def evaluate(gate, res, tape, closure_cm=None):
             lines.append("closure: %.3f m from the start cross, limit %.2f m" % (cl, g["closure"]))
             ok = ok and cl <= g["closure"]
     if g["finished"]:
-        lines.append("completed: %s%s" % ("yes" if res["finished"] else "NO (no EV_FINISHED)", ", %d s" % res["finish_s"] if res["finished"] else ""))
+        lines.append("completed: %s" % (("yes, %s %.0f s (%s)" % ("run time" if res["finish_src"] == "EV_FINISHED" else "about", res["finish_s"], res["finish_src"]))
+                                       if res["finished"] else "NO (no EV_FINISHED event and no AUTO_FINISHED state in the telemetry)"))
         ok = ok and res["finished"]
     if g["evade"]:
         lines.append("AUTO_EVADE in the log: %s; EV_OBSTACLE events: %d (rerouting around the obstacle is for you to confirm)" % (
             "yes" if res["evade_seen"] else "NO", res["obstacle_n"]))
         ok = ok and res["evade_seen"]
+    lines += ["WARNING: " + w for w in res.get("warnings", [])]
     lines.append("run %d of %d, %.0f s, AUTO_RECOVER entered %d time(s), fault flag raised %d time(s)%s" % (
         res["run"], res["runs"], res["duration_s"], res["recover_n"], res["fault_n"], (", faults " + ", ".join(res["fault_codes"])) if res["fault_codes"] else ""))
     return rows, dict(ok=ok, lines=lines, worst=max(known) if known else None, mean=(sum(known) / len(known)) if known else None)
@@ -237,14 +250,17 @@ def selftest(check=None):
     ST = {n: L.STATES.index(n) for n in ("AUTO_INIT", "AUTO_DRIVE", "AUTO_HOLD", "AUTO_RECOVER", "AUTO_EVADE", "AUTO_FINISHED")}
     ARR, FIN = 0x100 + L.EVENTS.index("EV_WP_ARRIVED"), 0x100 + L.EVENTS.index("EV_FINISHED")
 
-    def run(drop_event=(), text=False, start_ms=0, evade=False, recover=False, finish=True):
+    def run(drop_event=(), text=False, start_ms=0, evade=False, recover=False, finish=True, init_row=True, finish_row=True, seg=0):
         fast, ev, slow, t = [], [], [], start_ms
-        def row(state, x, y, wp=NONE_WP, flags=0):
+        def row(state, x, y, wp=NONE_WP, flags=0, mode=3):
             nonlocal t
-            fast.append(dict(rx_idx=len(fast), rx_time_s=t / 1000.0, seq=0, t_ms=t, mode=3, state=state, flags=flags, x_mm=x, y_mm=y, th_cdeg=0, v_mmps=0,
-                             w_mradps=0, duty_l=0, duty_r=0, seg=0, wp=wp, e_y_mm=0, gnd=0, fwd_cm=255))
+            fast.append(dict(rx_idx=len(fast), rx_time_s=t / 1000.0, seq=0, t_ms=t, mode=mode, state=state, flags=flags, x_mm=x, y_mm=y, th_cdeg=0, v_mmps=0,
+                             w_mradps=0, duty_l=0, duty_r=0, seg=seg, wp=wp, e_y_mm=0, gnd=0, fwd_cm=255))
             t += 100
-        row(ST["AUTO_INIT"], 0, 0)
+        row(0, 0, 0, mode=0)
+        row(0, 0, 0, mode=0)
+        if init_row:
+            row(ST["AUTO_INIT"], 0, 0)
         for wid, (px, py) in ((1, (10000, 0)), (2, (10000, 10000)), (3, (0, 10000))):
             for k in range(5):
                 row(ST["AUTO_DRIVE"], px - 500 + k * 100, py, wp=wid)
@@ -260,7 +276,9 @@ def selftest(check=None):
             slow.append(dict(t_ms=ta + 50, sig_x_mm=30, sig_y_mm=40))
         if finish:
             ev.append(dict(rx_idx=0, rx_time_s=t / 1000.0, seq=0, t_ms=t, code=FIN, arg=212))
-        row(ST["AUTO_FINISHED"], 0, 0)
+        if finish_row:
+            row(ST["AUTO_FINISHED"], 0, 0)
+        row(0, 0, 0, mode=0)
         return fast, slow, ev, ([(1.9, 1, 10023.0, -40.0)] if text else [])
 
     f, s, e, tx = run()
@@ -292,7 +310,28 @@ def selftest(check=None):
     last = analyse(fa + fb, sa + sb, ea + eb, [], course, run=-1)
     first = analyse(fa + fb, sa + sb, ea + eb, [], course, run=0)
     chk(two["runs"] == 2 and last["run"] == 2 and first["run"] == 1 and last["hits"][0]["t_ms"] > 100000 and first["hits"][0]["t_ms"] < 100000, "two runs in one log: the last one by default, the first on request")
-    chk(analyse([], [], [], [], course)["runs"] == 0, "no AUTO run: a clear message")
+    chk(analyse([], [], [], [], course)["runs"] == 0 and "mode never changes" in analyse([], [], [], [], course)["error"], "no AUTO run: a clear message")
+    fn, sn, en, _ = run(init_row=False)
+    rn = analyse(fn, sn, en, [], course)
+    chk(rn["runs"] == 1 and len(rn["hits"]) == 3 and rn["hits"][0]["source"] == "event + telemetry",
+        "a run whose telemetry never shows AUTO_INIT (shorter than 100 ms) is still found: the run starts at the mode change")
+    fp, sp, ep, _ = run()
+    rp_ = analyse(fp[:6] + [dict(r, mode=3, state=ST["AUTO_DRIVE"]) for r in fp[6:12]] + fp[12:], sp, ep, [], course)
+    chk(rp_["runs"] == 1, "a resume inside AUTO (state changes, mode stays AUTO) does not start a second run")
+    ff, sf, ef, _ = run(finish=False)
+    rf = analyse(ff, sf, ef, [], course)
+    chk(rf["finished"] and rf["finish_src"].startswith("telemetry") and "event lost" in rf["finish_src"],
+        "EV_FINISHED dropped: the run is still completed, from the telemetry state AUTO_FINISHED, and the source is named")
+    rows_f, v_f = evaluate("H14", rf, {1: (1.0, 1.0), 2: (1.0, 1.0), 3: (1.0, 1.0)})
+    chk(v_f["ok"] and any("completed: yes, about" in l and "event lost" in l for l in v_f["lines"]), "H14 with the event dropped says completed, with the source: %s" % [l for l in v_f["lines"] if "completed" in l])
+    fz, sz, ez, _ = run(finish=False, finish_row=False)
+    chk(not analyse(fz, sz, ez, [], course)["finished"], "neither the event nor the state: not completed")
+    fw_, sw_, ew_, _ = run(seg=20)
+    rw_ = analyse(fw_, sw_, ew_, [], course)
+    chk(any("segment 20" in w for w in rw_["warnings"]), "a segment number beyond the course warns about the wrong course: %s" % rw_["warnings"])
+    fx = [dict(r, wp=7) if r["wp"] == 3 else r for r in run()[0]]
+    chk(any("id(s) [7]" in w for w in analyse(fx, sn, en, [], course)["warnings"]), "a waypoint id the course does not have warns about the wrong course")
+    chk(any("WARNING" in l for l in evaluate("H12", rw_, {})[1]["lines"]), "the warning is part of the verdict text")
     fr, sr, er, _ = run(recover=True, evade=True)
     rr = analyse(fr, sr, er, [], course)
     chk(rr["recover_n"] == 1 and rr["evade_seen"], "AUTO_RECOVER entries and AUTO_EVADE are counted")

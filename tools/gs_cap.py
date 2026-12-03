@@ -42,9 +42,11 @@ class CapStore:
     """Records per set and buffer index (the index is the identity: a repeated frame or a re-fetch overwrites)."""
 
     def __init__(self):
-        self.recs, self.total, self.end_n, self.last_end, self.frames = {}, {}, {}, {}, 0
+        self.recs, self.total, self.end_n, self.last_end, self.frames, self.last_set = {}, {}, {}, {}, 0, None
 
     def clear(self, cset=None):
+        if cset is None:
+            self.last_set = None
         for d in (self.recs, self.total, self.end_n, self.last_end):
             for k in ([cset] if cset is not None else list(d)):
                 d.pop(k, None)
@@ -60,6 +62,7 @@ class CapStore:
         if len(payload) != 4 + n * size:
             return None
         self.frames += 1
+        self.last_set = cset
         if n == 0:
             self.end_n[cset] = self.end_n.get(cset, 0) + 1
             self.last_end[cset] = index
@@ -126,12 +129,14 @@ class CapDownload:
     While it runs, nothing else may send CAP_GET or CAPTURE on that port: either one ends the stream (spec 7.25)."""
 
     def __init__(self, port, cset, max_retries=3, quiet_s=3.0):
+        """`cset` is what the operator expects. The buffer holds whatever set was recorded last (a console `CAP 1 ...` does not touch the
+        tab): the set of the first frame wins, and `note` says so."""
         self.port, self.cset, self.max_retries, self.quiet_s = port, cset, max_retries, quiet_s
-        self.state, self.reason, self.retries = "idle", "", 0
+        self.state, self.reason, self.retries, self.note, self.expected = "idle", "", 0, "", cset
 
     def start(self, now):
         s = self.port.capstore
-        s.clear(self.cset)
+        s.clear()
         self.retries, self.reason, self.state = 0, "", "streaming"
         self._sent(now)
         self.port.send_cmd("CAPGET=0,65535")
@@ -151,6 +156,10 @@ class CapDownload:
         s, p = self.port.capstore, self.port
         if s.frames != self.frames0:
             self.frames0, self.t_last = s.frames, now
+        if s.last_set is not None and s.last_set != self.cset and self.retries == 0:
+            self.cset = s.last_set                                  # the buffer holds another set than the tab showed
+            self.ends0 = 0
+            self.note = "the buffer holds set %d %s, not set %d %s" % (self.cset, SETS[self.cset]["name"], self.expected, SETS[self.expected]["name"])
         res, n = p.acks.get(T_CAP_GET, (None, 0))
         if n > self.ack0 and res != 0:
             self.state, self.reason = "failed", "the vehicle answered: " + explain(res)
@@ -163,7 +172,8 @@ class CapDownload:
             else:
                 self.retries += 1
                 self._sent(now)
-                a, c = miss[0]
+                a = miss[0][0]
+                c = miss[-1][0] + miss[-1][1] - a                  # one request from the first to the end of the last gap
                 p.send_cmd("CAPGET=%d,%d" % (a, c))
         elif now - self.t_last > self.quiet_s:
             self.state, self.reason = "failed", "no data for %.0f s (is the port binary and the vehicle out of AUTO?)" % self.quiet_s
@@ -241,6 +251,29 @@ def selftest(check=None):
     p.capstore.add(_frame(0, 6, 0, []))
     d.tick(1.0)
     chk(d.state == "done" and p.capstore.complete(0), "the re-fetch completes the download")
+    pm = StubPort()
+    dm = CapDownload(pm, 0, max_retries=1)
+    dm.start(0.0)
+    for a in (0, 6, 12, 15):
+        pm.capstore.add(_frame(0, a, 3, [rec0(i) for i in range(a, a + 3)]))
+    pm.acks[T_CAP_GET] = (0, 1)
+    pm.capstore.add(_frame(0, 18, 0, []))
+    dm.tick(0.5)
+    chk(pm.sent[-1] == "CAPGET=3,9" and dm.active(), "gaps at 3-5 and 9-11: one request from the first to the end of the last gap (%s), so many gaps do not use up the retries" % pm.sent[-1])
+    pm.capstore.add(_frame(0, 3, 3, [rec0(i) for i in range(3, 6)]))
+    pm.capstore.add(_frame(0, 9, 3, [rec0(i) for i in range(9, 12)]))
+    pm.capstore.add(_frame(0, 12, 0, []))
+    dm.tick(1.0)
+    chk(dm.state == "done" and dm.retries == 1, "four-gap case needs one re-fetch")
+    pw = StubPort()
+    dw = CapDownload(pw, 0)
+    dw.start(0.0)
+    pw.capstore.add(_frame(1, 0, 3, [struct.pack(L.CAP_SET[1][1], i * 20000, i, i, 0, 0, 0, 0, 0, 0, 0) for i in range(3)]))
+    pw.acks[T_CAP_GET] = (0, 1)
+    pw.capstore.add(_frame(1, 3, 0, []))
+    dw.tick(0.5)
+    chk(dw.state == "done" and dw.cset == 1 and "holds set 1 EST, not set 0 WHEEL" in dw.note and pw.capstore.complete(1),
+        "the buffer holds set 1 while the tab showed set 0 (H11b step 8 starts captures from the console): the set of the frames wins: %s" % dw.note)
     p2 = StubPort()
     d2 = CapDownload(p2, 0)
     d2.start(0.0)
@@ -258,7 +291,8 @@ def selftest(check=None):
     d4 = CapDownload(p4, 0, max_retries=2)
     d4.start(0.0)
     for r in range(3):
-        p4.capstore.add(_frame(0, 0, 1, [rec0(0)])) if r == 0 else None
+        if r == 0:
+            p4.capstore.add(_frame(0, 0, 1, [rec0(0)]))
         p4.capstore.add(_frame(0, 4, 0, []))
         p4.acks[T_CAP_GET] = (0, 1)
         d4.tick(0.1 * (r + 1))

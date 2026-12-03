@@ -1287,8 +1287,12 @@ class App:
                 self.cap_set_done = id(self.cap_dl)
                 self.cap_n += 1
                 path = self.cap_dl.port.capstore.write_csv(self.cap_dl.port.dir, self.cap_n, self.cap_dl.cset)
+                self.cap_set.set(self.CAP_NAMES[self.cap_dl.cset])          # follow the set the buffer really holds
                 self._cap_plot(self.cap_dl.cset)
-                self.status.set("capture saved: %s" % os.path.relpath(path, self.datadir) if path.startswith(self.datadir) else path)
+                self.status.set("capture saved: %s%s" % (os.path.relpath(path, self.datadir) if path.startswith(self.datadir) else path,
+                                                          "   (%s)" % self.cap_dl.note if self.cap_dl.note else ""))
+                if self.cap_dl.note:
+                    self.cap_why.set(self.cap_dl.note)
             elif st == "failed" and self.cap_set_done != id(self.cap_dl):
                 self.cap_set_done = id(self.cap_dl)
                 self.cap_why.set("download failed: " + self.cap_dl.reason)
@@ -1438,7 +1442,7 @@ class App:
             self._gate_refresh()
             return
         self.grun_box.configure(values=["last"] + [str(i + 1) for i in range(res["runs"])])
-        self.ginfo.set("%s, run %d of %d, %s" % (self.gate.get(), res["run"], res["runs"], note))
+        self.ginfo.set("%s, run %d of %d, %s%s" % (self.gate.get(), res["run"], res["runs"], note, ("   WARNING: " + "; ".join(res["warnings"])) if res.get("warnings") else ""))
         self._gate_refresh()
 
     def _gate_refresh(self):
@@ -2040,6 +2044,20 @@ def selftest():
             check(pump(15, lambda: app.cap_dl.state in ("done", "failed")) and app.cap_dl.state == "done", "set %d downloads" % cset)
             pump(0.4)
             check(all(len(a.lines) >= 1 for a in app.cap_ax), "set %d is plotted in all four panels" % cset)
+        up_s = app.session.ports["usb"]
+        app.cap_set.set("2 NAV")                                # the tab shows set 2 ...
+        app.cap_decim.set("20")
+        app.cap_dur.set("3")
+        app.cap_start()
+        pump(2.0)
+        pump(0.1)
+        app.cap_set.set("0 WHEEL")                              # ... the operator then looks at the combobox, which names another set
+        pump(2.5)
+        app.cap_download()
+        check(pump(15, lambda: app.cap_dl.state in ("done", "failed")) and app.cap_dl.state == "done" and app.cap_dl.cset == 2 and "holds set 2" in app.cap_dl.note,
+              "the combobox says set 0, the buffer holds set 2 (a console CAP): the download takes set 2: %s" % app.cap_dl.note)
+        pump(0.5)
+        check(app.cap_set.get() == "2 NAV" and "holds set 2" in app.cap_why.get(), "the tab follows to set 2 and says why")
         k_get = n_type(vu, 0x27)
         vu.vmode = 3
         pump(1.2)
@@ -2088,8 +2106,10 @@ def selftest():
         app.gport.set("usb")
         app.build.ref = "HEAD"
         app.gate_eval()
-        check(len(app.gtree.get_children()) == 3 and "flashed commit" in app.ginfo.get() and "run 1 of 1" in app.ginfo.get(),
-              "Gates: three waypoints found, nominal positions from the flashed commit: %s" % app.ginfo.get()[:70])
+        import re
+        m_run = re.search(r"run (\d+) of (\d+)", app.ginfo.get())
+        check(len(app.gtree.get_children()) == 3 and "flashed commit" in app.ginfo.get() and m_run and m_run[1] == m_run[2],
+              "Gates: the last of the AUTO runs (every change of mode into AUTO is one) has three waypoints, nominal positions from the flashed commit: %s" % app.ginfo.get()[:70])
         check(all("event + telemetry" in app.gtree.item(i, "values")[4] for i in app.gtree.get_children()), "each waypoint matched its event")
         check("INCOMPLETE" in app.gverdict.get("1.0", "end") and "NOT PASSED" in app.gverdict.get("1.0", "end"), "without tape offsets the verdict is incomplete, never a pass")
         for wid, (a_, l_) in ((1, (2.0, -3.0)), (2, (-3.0, -2.0)), (3, (-2.0, 3.0))):
