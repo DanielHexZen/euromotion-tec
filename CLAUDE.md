@@ -5,13 +5,17 @@ STM32F446RE (NUCLEO-F446RE) firmware for an autonomous differential-drive robot.
 **Always use the `/ponytail` skill** for work in this repository.
 
 ## Current state
-Phase 0 is closed (tag `phase0`; H2 scope check, EN at boot and the runaway EN check done 2026-11-18). Details: `docs/PHASE0_COMMISSIONING.md` Status section.
-Phase 1 is closed for now (2026-11-20): feedforward and odometry defaults are compiled; H6 failed on caster slip (spec D-55), UMBmark and H6 are repeated after the caster service (`docs/PHASE1_CALIBRATION.md` Status).
-Phase 2 (IMU LSM6DS3 and EKF): **gate passed 2026-11-25** on branch `phase2-imu-ekf` (H7 with D-78, H8 stationary; `imu_gz_scale` 0.9907, glitch filter D-77, `FEAT_IMU` 1). Follow-up: final `ekf_gyro_nd`/`ekf_zupt_floor` from an overnight `IMUS` log (`tools/allan.py`). Set `FEAT_IMU` 0 for the H6 repeat. Details `docs/PHASE2_IMU_EKF.md`.
-Phase 3 (ToF sensors, guidance): sensor set reduced, spec D-70 (F1, F2, S2 tilted right, optional L1 on top; no G1–G4, no S1). Host code and SIL done on branch `phase3-finish` (2026-11-28): `gnd`, `fwd`, `map`, `nav`, `msn`, `drv` VEL, S2 edge updates into the EKF (D-85), interlock replacement (D-84), `t_lat_tilt`, `test/sim_vehicle.c` (D-86, run by `make -C test`). `msn` is wired into `app.c` and owns the modes; console `MODE MANUAL|AUTO`, `RUN`, `M` (D-87); BENCH reflex rule (P637) lives in `msn`. `7019e63` flashed 2026-11-29 (bench findings D-91: F2 offset 608, `lat_h` 0.0865, S2/L1 hoods); S2 `PATH` with `st 0`, phase-0 regression runs; `LATCAL` to repeat without a wall. Open: gate H9, H9b, H10, H12 on the vehicle; `F_GND_STALE` for S2; D-15 path offset for S2 (0.436 m, D-85); `lat` (phase 5). Wiring and status in `docs/PHASE3_SENSORS.md`.
-Phase 4 (telemetry) on branch `phase4-telemetry` (main and phase 3 merged 2026-11-28): packages 1–6 written, host-tested, not flashed (D-76, D-80); phase-3 telemetry fields and capture sets 2/3 written (D-88, D-89), then gate H11b (bench) and H11. Status and checklists in `docs/PHASE4_TELEMETRY.md`.
-Phase 7 (integration) on branch `phase7-integration` (2026-11-30): phases 3 (0837beb), 5 and 6 merged, spec 1.42; vehicle course `course_jardin` from the tape survey (D-94, `tools/course_gen.py`); phases switched by parameters, all off = phase 3 (D-93: `lat_en` 675, `evd_en` 759, `com1_mode` 0 until H11b); host tests and SIL green, not flashed. Next on the vehicle: H11b, phase-0 regression, then switch phases on. Status `docs/PHASE7_INTEGRATION.md`.
-Two tracks (spec §15, D-29): host track may run ahead of the gates, vehicle track stays gated.
+Short index only. Status, open items and next steps live in the `## Status` section of each phase document; update them there, not here.
+
+| Phase | State | Document |
+|---|---|---|
+| 0 restructure | closed, tag `phase0` | `docs/PHASE0_COMMISSIONING.md` |
+| 1 calibration | closed for now; UMBmark and H6 repeated after the caster service (D-55) | `docs/PHASE1_CALIBRATION.md` |
+| 2 IMU, EKF | gate passed 2026-11-25, `FEAT_IMU` 1 | `docs/PHASE2_IMU_EKF.md` |
+| 3 ToF, guidance | host code and SIL done; vehicle gates H9, H9b, H10, H12 open | `docs/PHASE3_SENSORS.md` |
+| 4 telemetry | written, not flashed; next H11b, H11 | `docs/PHASE4_TELEMETRY.md` |
+| 5 course aiding, 6 obstacles | host track, merged into phase 7 | `docs/PHASE5_COURSE.md`, `docs/PHASE6_OBSTACLES.md` |
+| 7 integration | current branch `phase7-integration`; phases switched by parameters (D-93), not flashed | `docs/PHASE7_INTEGRATION.md` |
 
 ## Sources of truth
 - `docs/FIRMWARE_SPEC.md`: normative. Defines what the code does: interfaces, numbers, `REQ-*` IDs. If code disagrees with it, the code is wrong.

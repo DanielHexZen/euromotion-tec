@@ -6,6 +6,8 @@ Mark each box and keep the console log of every step (`screen`/CubeIDE terminal 
 
 ## Status (2026-11-17; H2 and the new-firmware H3 series measured on `a17bfac`)
 
+**Phase 0 closed** (tag `phase0`). Checks finished 2026-11-18: H2 on the scope, EN at boot, runaway EN (0x06) on the scope.
+
 **Phase 0 gates passed on 2026-11-17** (H1, H2, H3 with D-53, H3b, H5, §7; H4 by user report, EN 0 V at boot measured 2026-11-18). `#if 0` blocks deleted (`d9fe3fc`). Everything else on the checklist below is ticked or annotated. Session 1 is committed as `f551dd3`. The 2026-11-10 code and test changes listed below are in the WIP checkpoint commit `dfde781` (a checkpoint, not a reviewed commit with REQ IDs); They **have not been flashed**. Commit `f126577` (2026-11-12) adds the complete spec §4 `.ioc` target state (CubeMX 6.18.1) and the calibration firmware `calib.c`/`calib.h` (spec D-47, `CALIB_README.md`); all of `Core/Src` compiles and links with the CubeIDE `arm-none-eabi-gcc` 14.3 at `-Og`/`-O2`, `APP_CALIB` 0 and 1, 0 warnings (see below). Not yet built in CubeIDE.
 
 | Gate | State |

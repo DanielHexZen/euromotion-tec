@@ -6,6 +6,8 @@ Gate for `FIRMWARE_SPEC.md` §15 phase 4: **H11b** (protocol on the bench, D-80)
 
 Packages 1–6 written (D-76, D-80) on `phase4-telemetry`, which holds phase 2 (`main` merged) but not phase 3. `make -C test` green (`t_all`, `t_link`), `gs_log.py --selftest` ok, ARM build clean in Debug, Release `-O2` and `FEAT_CAPTURE 0`/`FEAT_IMU 0`. **Not flashed, not run on the vehicle.** Next: H11b on the bench.
 
+2026-11-28: `main` and phase 3 merged into `phase4-telemetry`; the phase-3 telemetry fields and capture sets 2/3 are written (D-88, D-89). Then gate H11b (bench) and H11.
+
 | Item | Track | State |
 |---|---|---|
 | `proto` (§7.24, §8.2, §8.4) | host | **done** (package 1): `proto.c`, `t_cobs`, `t_proto_msgs` |

@@ -4,7 +4,7 @@ Gate for `FIRMWARE_SPEC.md` §15 phase 2: H7, H8 (stationary part), `t_att` and 
 
 ## Status
 
-**Gate passed 2026-11-25** (H7 with D-78, H8 stationary part, host tests green); one follow-up: the final noise parameters from the overnight `IMUS` log with the glitch filter (below). Phase 3 vehicle work may start. Branch `phase2-imu-ekf`.
+**Gate passed 2026-11-25** (H7 with D-78, H8 stationary part, host tests green); follow-up: the final noise parameters `ekf_gyro_nd`/`ekf_zupt_floor` from a long `IMUS` log with the glitch filter (`tools/allan.py`), done 2026-11-26 (row "Noise parameters" below). Set `FEAT_IMU` 0 for the H6 repeat. Phase 3 vehicle work may start. Branch `phase2-imu-ekf`.
 
 | Item | State |
 |---|---|
