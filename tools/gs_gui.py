@@ -77,13 +77,14 @@ class App:
         tk, ttk = self.tk, self.ttk
         f = ttk.Frame(self.root)
         f.pack(fill="x", padx=4, pady=3)
-        self.dev, self.baud, self.stat = {}, {}, {}
+        self.dev, self.baud, self.stat, self.dev_box = {}, {}, {}, {}
         for r, role in enumerate(ROLES):
             ttk.Label(f, text="USB (ST-Link)" if role == "usb" else "Radio (HC-12)", width=14).grid(row=r, column=0, sticky="w")
             names = [d["device"] for d in self.devices]
             auto = next((d["device"] for d in self.devices if d["role"] == role), "")
             self.dev[role] = tk.StringVar(value=auto)
-            ttk.Combobox(f, textvariable=self.dev[role], values=names, width=30).grid(row=r, column=1)
+            self.dev_box[role] = ttk.Combobox(f, textvariable=self.dev[role], values=names, width=30)
+            self.dev_box[role].grid(row=r, column=1)
             self.baud[role] = tk.StringVar(value=str(DEFAULT_BAUD[role]))
             ttk.Entry(f, textvariable=self.baud[role], width=8).grid(row=r, column=2, padx=3)
             ttk.Button(f, text="Connect", command=lambda x=role: self.connect(x)).grid(row=r, column=3)
@@ -122,7 +123,14 @@ class App:
             if auto and not self.dev[role].get():
                 self.dev[role].set(auto)
 
-    TEXT_WIDGETS = ("Entry", "TEntry", "Text", "Spinbox", "TSpinbox", "TCombobox", "Listbox", "Treeview")
+    TYPING = ("Entry", "TEntry", "Text", "Spinbox", "TSpinbox")
+
+    @classmethod
+    def typing(cls, w):
+        """True where the keyboard types text: entries, text boxes, spin boxes and a combobox that is not read-only.
+        A list, a table row or a read-only selector is not typing, so the space bar still stops the vehicle there."""
+        c = w.winfo_class()
+        return c in cls.TYPING or (c == "TCombobox" and str(w.cget("state")) != "readonly")
 
     def _no_focus(self, w):
         for c in w.winfo_children():
@@ -132,7 +140,7 @@ class App:
 
     def _space(self, e):
         """Space = STOP, except while typing."""
-        if e.widget.winfo_class() not in self.TEXT_WIDGETS:
+        if not self.typing(e.widget):
             self.stop_all()
 
     # ------------------------------------------------------------------ ports
@@ -270,7 +278,7 @@ class App:
         elif self.com1_state == "asked" and 901 in p.params:
             v, res, _ = p.params[901]
             if res == 0 and v < 0.5:
-                p.send_cmd("PSET=901:1")
+                self._do_set(p, 901, 1.0, self.build.by_id[901])          # logged like every other change
                 self.status.set("com1_mode set to 1 on the radio (RAM only, D-93)")
             self.com1_state = "done"
 
@@ -285,7 +293,8 @@ class App:
         bar.pack(fill="x")
         ttk.Label(bar, text="source").pack(side="left")
         self.src = tk.StringVar(value="usb")
-        ttk.Combobox(bar, textvariable=self.src, values=list(ROLES), width=7, state="readonly").pack(side="left", padx=4)
+        self.src_box = ttk.Combobox(bar, textvariable=self.src, values=list(ROLES), width=7, state="readonly")
+        self.src_box.pack(side="left", padx=4)
         ttk.Label(bar, text="window s (0 = all)").pack(side="left")
         self.span = tk.StringVar(value="120")
         ttk.Entry(bar, textvariable=self.span, width=6).pack(side="left", padx=4)
@@ -552,25 +561,35 @@ class App:
         if not self.session or p.name not in self.session.ports:
             return
         old = p.params.get(i, (None,))[0]
-        n0 = p.param_n.get(i, 0)
+        k0 = p.pset_n.get(i, 0)
         if p.mode == "bin":
             p.send_cmd("PSET=%d:%r" % (i, v))
         else:
             p.send_console("P%d=%r" % (i, v))
         self._pget(p, i)                                       # read back what the vehicle holds
-        self.pending_set.append(dict(t=time.monotonic(), port=p.name, id=i, name=q["name"], old=old, new=v, n0=n0))
+        self.pending_set.append(dict(t=time.monotonic(), port=p.name, id=i, name=q["name"], old=old, new=v, k0=k0, n0=None))
 
     def _param_results(self, now):
+        """A Set counts from the moment its PSET leaves the port (a long queue of PGETs must not eat the 5 s), and is confirmed by
+        the second reply after that (the PSET reply and the read-back)."""
         for m in list(self.pending_set):
             p = self.port(m["port"])
             if p is None or not self.session:
                 self.pending_set.remove(m)
                 continue
-            done = p.param_n.get(m["id"], 0) >= m["n0"] + 2
-            if not done and now - m["t"] < 5.0:
-                continue
+            sent = p.pset_n.get(m["id"], 0) > m["k0"]
+            if not sent:
+                if now - m["t"] < 60.0:
+                    continue                                   # still queued behind other commands
+                t_sent = m["t"]
+            else:
+                t_sent = p.pset_t[m["id"]]
+                m["n0"] = p.pset_r[m["id"]]                    # replies before the PSET left are not its answer
+            done = sent and p.param_n.get(m["id"], 0) >= m["n0"] + 2
             v, res, _ = p.params.get(m["id"], (None, -1, 0))
             ok = done and res == 0 and v is not None and abs(v - m["new"]) <= 1e-5 * max(1.0, abs(m["new"]))
+            if not ok and now - t_sent < 5.0:
+                continue                                       # an old reply may still be in flight: wait for the deadline
             self.session.param_log.append(dict(t_s="%.1f" % (m["t"] - self.session.t0), port=m["port"], id=m["id"], name=m["name"],
                                                old="" if m["old"] is None else "%.9g" % m["old"], new="%.9g" % m["new"],
                                                readback="" if not done else "%.9g" % v, ok=bool(ok)))
@@ -915,7 +934,7 @@ class App:
         t.pack(fill="both", expand=True)
 
     def _key(self, e):
-        if self.nb.select() != str(self.mtab) or e.widget.winfo_class() in ("Entry", "TEntry", "Text", "Spinbox", "TSpinbox"):
+        if self.nb.select() != str(self.mtab) or self.typing(e.widget):
             return
         k = {"g": "grass", "k": "edging", "f": "flat", "b": "bins", "c": "corner"}.get(e.char)
         if k and not (k == "corner" and self.mmode.get() == "AUTO"):
@@ -1208,7 +1227,10 @@ def selftest():
                 return
             orig(b)
         app.session.ports["usb"].params[902] = (150.0, 0, time.monotonic())
-        app.pending_set.append(dict(t=time.monotonic() - 6.0, port="usb", id=902, name="tlm_period_ms", old=150.0, new=999.0, n0=999))
+        up2 = app.session.ports["usb"]
+        up2.pset_n[902], up2.pset_t[902], up2.pset_r[902] = up2.pset_n.get(902, 0) + 1, time.monotonic() - 6.0, 10 ** 6
+        app.pending_set.append(dict(t=time.monotonic() - 6.0, port="usb", id=902, name="tlm_period_ms", old=150.0, new=999.0, k0=up2.pset_n[902] - 1, n0=None))
+        app._param_results(time.monotonic())
         app._param_results(time.monotonic())
         check(not app.session.param_log[-1]["ok"] and "NOT CONFIRMED" in app.status.get(), "a Set the vehicle does not confirm is logged as failed and shown")
         pre = C.load_presets(app.presets_path)
@@ -1224,6 +1246,36 @@ def selftest():
         app.preset_save()
         saved = C.load_presets(app.presets_path)
         check(saved.get("my test preset", {}).get(675) == 1.0, "Save session changes as preset writes the confirmed values: %s" % saved)
+        # review findings: space bar in lists and read-only selectors, typing in the editable device box, queue before a Set
+        k2 = n_stop()
+        for w in (app.ptree, app.hlist, app.mmarks, app.preset_box, app.src_box):
+            app._space(Ev(w))
+        pump(1.0)
+        check(n_stop() >= k2 + 5, "space = STOP also with the focus on a table, a list, or a read-only selector (5 widgets)")
+        k3 = n_stop()
+        app._space(Ev(app.dev_box["usb"]))
+        pump(0.5)
+        check(n_stop() == k3, "space in the editable device box is typing, not STOP")
+        n_marks = len(app.tagger.marks)
+        app.nb.select(app.mtab)
+        app.root.update()
+        class K(Ev):
+            def __init__(self, w, ch): super().__init__(w); self.char = ch      # noqa: E701
+        app._key(K(app.dev_box["usb"], "c"))
+        check(len(app.tagger.marks) == n_marks, "the hotkey c in the device box is typing, not a Corner")
+        app._key(K(app.mmarks, "g"))
+        check(len(app.tagger.marks) == n_marks + 1, "the hotkey g on the marks list marks Grass")
+        app.nb.select(0)
+        up3 = app.session.ports["radio"]
+        for k in range(30):                                   # a long queue in front of the Set
+            up3.send_cmd("PGET=%d" % (110 + k % 5))
+        app.psrc.set("radio")
+        app.ptree.selection_set("902")
+        app.pval.set("120")
+        n_log = len(app.session.param_log)
+        app.param_set()
+        check(pump(30, lambda: len(app.session.param_log) > n_log) and app.session.param_log[-1]["ok"],
+              "a Set behind 30 queued PGETs is still confirmed (the clock starts when the PSET is sent)")
         app.pcourse.set("course_jardin.yaml")
         app.replot()
         check(len(app.course_line.get_xdata()) == 7 and abs(app.course_line.get_xdata()[-1]) < 2e-3, "course overlay: jardin polygon (7 points, closed)")

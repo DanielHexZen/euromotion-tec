@@ -163,6 +163,7 @@ class Port:
         self.seen_text, self.bin_probe = False, 0.0
         self.params = {}                   # id -> (value, result, time) of the last PARAM_VAL
         self.param_n = {}                  # id -> how many PARAM_VAL / "P<id> name=value" lines were received
+        self.pset_n, self.pset_t, self.pset_r = {}, {}, {}   # id -> PSETs sent, time of the last, reply count at that moment
         self.events = deque(maxlen=200)    # (rel s, text) of EVENT frames, named by gs_log
 
     # -- receive
@@ -290,6 +291,10 @@ class Port:
             if self.role == "radio" and self.mode == "bin" and not self.up.ready(now, len(c[1]) * 10.0 / self.baud):
                 return None                      # a binary radio is half-duplex: stay inside the vehicle's window (8.3)
             self.txq.popleft()
+            m = re.match(rb"P(\d+)=", c[1])
+            if m:
+                i = int(m[1])
+                self.pset_n[i], self.pset_t[i], self.pset_r[i] = self.pset_n.get(i, 0) + 1, now, self.param_n.get(i, 0)
             if c[1].startswith(b"#TEXT"):
                 self.mode = "text"               # we know it: the vehicle may print nothing after #TEXT
             elif c[1].startswith(b"BIN"):
@@ -302,6 +307,9 @@ class Port:
         self.tx_seq = (self.tx_seq + 1) & 0xFF
         if self.role == "radio":
             self.up.mark_sent()
+        if c[2] == L.UPLINK["PSET"]:
+            i = struct.unpack("<H", c[3][:2])[0]
+            self.pset_n[i], self.pset_t[i], self.pset_r[i] = self.pset_n.get(i, 0) + 1, now, self.param_n.get(i, 0)
         return fr
 
     def rows(self, name, win=None):
