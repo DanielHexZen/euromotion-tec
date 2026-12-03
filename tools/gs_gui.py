@@ -8,6 +8,7 @@ USB (ST-Link, 115200 Bd) and radio (HC-12 on FTDI, 19200 Bd) can be open togethe
 looks up par_table.h and msn.h at that commit and switches a text port to binary with `BIN` itself. Logs go to
 tools/data/<date>/<label>/ (label asked when the session ends). Usage: docs/PHASE4_TELEMETRY.md, section Ground station.
 """
+import csv
 import os
 import struct
 import sys
@@ -18,6 +19,8 @@ from collections import deque
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gs_core as C   # noqa: E402
 import gs_map as M    # noqa: E402
+import gs_cap as CAP  # noqa: E402
+import gs_wp as WP    # noqa: E402
 import gs_log as L    # noqa: E402
 
 ROLES = ("usb", "radio")
@@ -41,6 +44,7 @@ class App:
         self.pending_set, self.prev_level, self.ev_shown = [], 0, ()
         self.course_cache, self.course_out, self.mwarn, self.last_still, self.map_texts = {}, None, "", None, []
         self.review = self._review
+        self.cap_dl, self.cap_n, self.cap_set_done, self.gate_tape, self.gate_res, self.gate_rows, self.gate_verdict = None, 0, None, {}, None, [], None
         self.askstring = lambda title, msg: __import__("tkinter.simpledialog", fromlist=["x"]).askstring(title, msg, parent=self.root)
         self.presets_path = C.PRESETS
         self.ask_label = self._ask_label
@@ -58,6 +62,8 @@ class App:
         self._tab_params()
         self._tab_h11b()
         self._tab_map()
+        self._tab_capture()
+        self._tab_gates()
         self.status = tk.StringVar(value="not connected")
         ttk.Label(root, textvariable=self.status, anchor="w", relief="sunken").pack(fill="x")
         root.bind_all("<Key>", self._key)
@@ -221,6 +227,7 @@ class App:
                 self.redetect()
         self._com1(now)
         self._banner(now)
+        self._cap_tick(now)
         self._param_results(now)
         self._map_feed()
         self._param_values()
@@ -1126,6 +1133,374 @@ class App:
         if k and not (k == "corner" and self.mmode.get() == "AUTO"):
             self.m_press(k)
 
+    # ------------------------------------------------------------------ capture tab
+    CAP_NAMES = ["0 WHEEL", "1 EST", "2 NAV", "3 VL"]
+
+    def _tab_capture(self):
+        tk, ttk = self.tk, self.ttk
+        from matplotlib.figure import Figure
+        from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+        f = ttk.Frame(self.nb)
+        self.nb.add(f, text="Capture")
+        self.captab = f
+        top = ttk.Frame(f)
+        top.pack(fill="x", pady=4)
+        ttk.Label(top, text="start on").pack(side="left")
+        self.cap_port = tk.StringVar(value="usb")
+        ttk.Combobox(top, textvariable=self.cap_port, values=list(ROLES), width=7, state="readonly").pack(side="left", padx=4)
+        ttk.Label(top, text="set").pack(side="left")
+        self.cap_set = tk.StringVar(value=self.CAP_NAMES[0])
+        cb = ttk.Combobox(top, textvariable=self.cap_set, values=self.CAP_NAMES, width=9, state="readonly")
+        cb.pack(side="left", padx=4)
+        ttk.Label(top, text="decimation").pack(side="left")
+        self.cap_decim = tk.StringVar(value="1")
+        ttk.Entry(top, textvariable=self.cap_decim, width=5).pack(side="left", padx=4)
+        ttk.Label(top, text="duration [s]").pack(side="left")
+        self.cap_dur = tk.StringVar(value="30")
+        ttk.Entry(top, textvariable=self.cap_dur, width=6).pack(side="left", padx=4)
+        self.cap_limit = tk.StringVar()
+        ttk.Label(top, textvariable=self.cap_limit).pack(side="left", padx=10)
+        for v in (self.cap_set, self.cap_decim, self.cap_dur):
+            v.trace_add("write", lambda *a: self._cap_limit_update())
+        row = ttk.Frame(f)
+        row.pack(fill="x", pady=4)
+        self.cap_btn_start = ttk.Button(row, text="Start capture", command=self.cap_start)
+        self.cap_btn_start.pack(side="left", padx=4)
+        self.cap_btn_dl = ttk.Button(row, text="Download (USB)", command=self.cap_download)
+        self.cap_btn_dl.pack(side="left", padx=4)
+        ttk.Button(row, text="Mode IDLE (USB)", command=self.cap_idle).pack(side="left", padx=4)
+        ttk.Button(row, text="Clear this set", command=self.cap_clear).pack(side="left", padx=4)
+        self.cap_state = tk.StringVar(value="-")
+        ttk.Label(f, textvariable=self.cap_state, font=("TkDefaultFont", 11)).pack(anchor="w")
+        self.cap_why = tk.StringVar(value="")
+        tk.Label(f, textvariable=self.cap_why, fg="#c62828", anchor="w", font=("TkDefaultFont", 10, "bold")).pack(fill="x")
+        self.cap_fig = Figure(figsize=(10, 6), dpi=80)
+        self.cap_ax = [self.cap_fig.add_subplot(2, 2, i + 1) for i in range(4)]
+        self.cap_canvas = FigureCanvasTkAgg(self.cap_fig, master=f)
+        self.cap_canvas.get_tk_widget().pack(fill="both", expand=True)
+        self._cap_limit_update()
+
+    def _cap_params(self):
+        cset = self.CAP_NAMES.index(self.cap_set.get())
+        decim, dur = int(self.cap_decim.get()), float(self.cap_dur.get())
+        if not (1 <= decim <= 255 and 0.1 <= dur <= 6553.5):
+            raise ValueError("decimation 1 .. 255, duration 0.1 .. 6553 s")
+        return cset, decim, int(round(dur * 10))
+
+    def _cap_limit_update(self):
+        try:
+            cset, decim, dur_ds = self._cap_params()
+        except ValueError:
+            self.cap_limit.set("decimation 1 .. 255, duration 0.1 .. 6553 s")
+            return
+        mx = CAP.max_seconds(cset, decim)
+        if mx is None:
+            self.cap_limit.set("set 3: one record per new VL result (no fixed rate), 3072 records")
+        else:
+            self.cap_limit.set("buffer: 2048 records at 50 Hz / %d = %.1f s%s" % (decim, mx, "   (the buffer is full after %.1f s)" % mx if dur_ds / 10.0 > mx else ""))
+
+    def _cap_usb_fast(self):
+        p = self.port("usb")
+        return (p.hist["telem_fast"][-1][1] if p and p.hist["telem_fast"] else None), p
+
+    def _cap_why_not_download(self):
+        r, p = self._cap_usb_fast()
+        if p is None or "usb" not in self.threads:
+            return "USB is not connected (the capture is downloaded on the USB port only, D-33)"
+        if p.mode != "bin":
+            return "USB is not in binary mode"
+        if self.cap_dl and self.cap_dl.active():
+            return "a download is running"
+        if r is not None and r["mode"] == L.MODES.index("AUTO"):
+            return "the vehicle is in AUTO (also while paused): press Mode IDLE first"
+        if r is not None and r["flags"] & (1 << 11):
+            return "a capture is still running"
+        return ""
+
+    def cap_start(self):
+        p = self.port(self.cap_port.get())
+        if p is None or self.cap_port.get() not in self.threads:
+            self.cap_why.set("%s is not connected" % self.cap_port.get())
+            return
+        if self.cap_dl and self.cap_dl.active() and self.cap_port.get() == "usb":
+            self.cap_why.set("a download is running: CAPTURE would end the stream")
+            return
+        try:
+            cset, decim, dur_ds = self._cap_params()
+        except ValueError as e:
+            self.cap_why.set(str(e))
+            return
+        self.cap_ack0 = p.acks.get(CAP.T_CAPTURE, (None, 0))[1]
+        if p.mode == "bin":
+            p.send_cmd("CAPTURE=%d,%d,%d" % (cset, decim, dur_ds))
+        else:
+            p.send_console("CAP %d %d %d" % (cset, decim, max(1, int(round(dur_ds / 10.0)))))
+        p.capstore.clear(cset)
+        self.cap_set_done = None
+        self.cap_why.set("")
+
+    def cap_download(self):
+        why = self._cap_why_not_download()
+        if why:
+            self.cap_why.set(why)
+            return
+        cset = self.CAP_NAMES.index(self.cap_set.get())
+        self.cap_dl = CAP.CapDownload(self.port("usb"), cset)
+        self.cap_dl.start(time.monotonic())
+        self.cap_why.set("")
+
+    def cap_idle(self):
+        p = self.port("usb")
+        if p and "usb" in self.threads:
+            self._mode_req(p, 0, "IDLE")
+
+    def cap_clear(self):
+        cset = self.CAP_NAMES.index(self.cap_set.get())
+        for p in (self.session.ports.values() if self.session else []):
+            p.capstore.clear(cset)
+        self._cap_plot(cset)
+
+    def _cap_tick(self, now):
+        why = self._cap_why_not_download()
+        self.cap_btn_dl.configure(state="disabled" if why else "normal")
+        if why and not (self.cap_dl and self.cap_dl.active()):
+            self.cap_why.set(why if self.nb.select() == str(self.captab) else self.cap_why.get())
+        elif not why and self.cap_why.get() and self.cap_why.get() == self._cap_why_last:
+            self.cap_why.set("")
+        self._cap_why_last = why
+        parts = []
+        for role in ROLES:
+            p = self.port(role)
+            if p is None:
+                continue
+            r = p.hist["telem_fast"][-1][1] if p.hist["telem_fast"] else None
+            a = p.acks.get(CAP.T_CAPTURE)
+            parts.append("%s: capture %s%s" % (role, "RUNNING" if r and r["flags"] & (1 << 11) else "idle",
+                                               ", last CAPTURE answer: " + CAP.explain(a[0]) if a else ""))
+        if self.cap_dl:
+            st = self.cap_dl.tick(now)
+            n = len(self.cap_dl.port.capstore.recs.get(self.cap_dl.cset, {}))
+            tot = self.cap_dl.port.capstore.total.get(self.cap_dl.cset)
+            parts.append("download %s: %d%s records%s" % (st, n, "/%d" % tot if tot is not None else "",
+                                                         " (%d re-fetch)" % self.cap_dl.retries if self.cap_dl.retries else ""))
+            if st == "done" and self.cap_set_done != id(self.cap_dl):
+                self.cap_set_done = id(self.cap_dl)
+                self.cap_n += 1
+                path = self.cap_dl.port.capstore.write_csv(self.cap_dl.port.dir, self.cap_n, self.cap_dl.cset)
+                self._cap_plot(self.cap_dl.cset)
+                self.status.set("capture saved: %s" % os.path.relpath(path, self.datadir) if path.startswith(self.datadir) else path)
+            elif st == "failed" and self.cap_set_done != id(self.cap_dl):
+                self.cap_set_done = id(self.cap_dl)
+                self.cap_why.set("download failed: " + self.cap_dl.reason)
+        self.cap_state.set("   |   ".join(parts) or "no port open")
+        self.cap_btn_start.configure(state="disabled" if (self.cap_dl and self.cap_dl.active() and self.cap_port.get() == "usb") else "normal")
+
+    _cap_why_last = ""
+
+    PLOTS = {0: [("v_ref and v [mm/s]", [("v_ref_l_mmps", 1, "ref L"), ("v_l_mmps", 1, "v L"), ("v_ref_r_mmps", 1, "ref R"), ("v_r_mmps", 1, "v R")]),
+                 ("duty", [("duty_l_1e4", 1e-4, "L"), ("duty_r_1e4", 1e-4, "R")]),
+                 ("integrator", [("integ_l_1e4", 1e-4, "L"), ("integ_r_1e4", 1e-4, "R")]),
+                 ("position error [mm]", [("e_x_l_0.1mm", 0.1, "L"), ("e_x_r_0.1mm", 0.1, "R")])],
+             1: [("track [m]", None),
+                 ("heading [deg]", [("th_1e4rad", 1e-4 * 57.29578, "th")]),
+                 ("gyro bias [deg/s]", [("bg_1e5radps", 1e-5 * 57.29578, "bg")]),
+                 ("wheel steps [um] / dpsi [1e-5 rad]", [("ds_l_um", 1, "dsL"), ("ds_r_um", 1, "dsR"), ("dpsi_1e5rad", 1, "dpsi")])],
+             2: [("cross-track e_y [mm]", [("e_y_0.1mm", 0.1, "e_y")]),
+                 ("heading error [deg]", [("e_psi_1e4rad", 1e-4 * 57.29578, "e_psi")]),
+                 ("v_ref [mm/s], w_ref [mrad/s]", [("v_ref_mmps", 1, "v_ref"), ("w_ref_mradps", 1, "w_ref")]),
+                 ("S2 class (nibble 0 of gnd)", "gnd")],
+             3: [("range [mm]", "id:range_mm"), ("status", "id:status"), ("class", "id:class"), ("signal [1/8 kcps]", "id:signal_8kcps")]}
+
+    def _cap_plot(self, cset):
+        store = None
+        for p in (self.session.ports.values() if self.session else []):
+            if p.capstore.recs.get(cset):
+                store = p.capstore
+        for a in self.cap_ax:
+            a.clear()
+            a.grid(True, alpha=0.3)
+            a.tick_params(labelsize=7)
+        if store is not None:
+            cols = store.table(cset)
+            t = cols["t_s"]
+            for a, (title, spec) in zip(self.cap_ax, self.PLOTS[cset]):
+                a.set_title(title, fontsize=8)
+                if spec is None:
+                    a.plot([v * 1e-4 for v in cols["x_0.1mm"]], [v * 1e-4 for v in cols["y_0.1mm"]])
+                    a.set_aspect("equal", adjustable="datalim")
+                elif spec == "gnd":
+                    a.plot(t, [v & 0xF for v in cols["gnd"]], drawstyle="steps-post")
+                elif isinstance(spec, str):
+                    key = spec.split(":")[1]
+                    for sid in sorted(set(cols["id"])):
+                        idx = [i for i, v in enumerate(cols["id"]) if v == sid]
+                        a.plot([t[i] for i in idx], [cols[key][i] for i in idx], ".-", ms=2, label="id %d" % sid)
+                    a.legend(fontsize=6)
+                else:
+                    for col, k, lab in spec:
+                        a.plot(t, [v * k for v in cols[col]], label=lab, lw=1)
+                    a.legend(fontsize=6)
+        self.cap_fig.tight_layout()
+        self.cap_canvas.draw_idle()
+
+    # ------------------------------------------------------------------ gates tab
+    def _tab_gates(self):
+        tk, ttk = self.tk, self.ttk
+        import glob
+        f = ttk.Frame(self.nb)
+        self.nb.add(f, text="Gates")
+        top = ttk.Frame(f)
+        top.pack(fill="x", pady=4)
+        ttk.Label(top, text="gate").pack(side="left")
+        self.gate = tk.StringVar(value="H14")
+        cb = ttk.Combobox(top, textvariable=self.gate, values=sorted(WP.GATES), width=6, state="readonly")
+        cb.pack(side="left", padx=4)
+        ttk.Label(top, text="course").pack(side="left")
+        yamls = sorted(os.path.basename(x) for x in glob.glob(os.path.join(self.repo, "tools", "course_*.yaml")))
+        self.gcourse = tk.StringVar(value=WP.GATES["H14"]["course"])
+        ttk.Combobox(top, textvariable=self.gcourse, values=yamls, width=20, state="readonly").pack(side="left", padx=4)
+        cb.bind("<<ComboboxSelected>>", lambda e: self.gcourse.set(WP.GATES[self.gate.get()]["course"]))
+        ttk.Label(top, text="port").pack(side="left")
+        self.gport = tk.StringVar(value="radio")
+        ttk.Combobox(top, textvariable=self.gport, values=list(ROLES), width=7, state="readonly").pack(side="left", padx=4)
+        ttk.Label(top, text="run").pack(side="left")
+        self.grun = tk.StringVar(value="last")
+        self.grun_box = ttk.Combobox(top, textvariable=self.grun, values=["last"], width=6, state="readonly")
+        self.grun_box.pack(side="left", padx=4)
+        ttk.Button(top, text="Evaluate run", command=self.gate_eval).pack(side="left", padx=8)
+        self.ginfo = tk.StringVar(value="")
+        ttk.Label(f, textvariable=self.ginfo).pack(anchor="w")
+        ttk.Label(f, text="Tape: the offset of the AXLE MIDPOINT of the vehicle (the middle between the two drive wheels, on the ground; this is the point the EKF pose "
+                          "describes) from the chalk mark of the waypoint, along the direction of travel and to the LEFT, in cm. Behind or to the right: negative.",
+                  wraplength=1150, justify="left").pack(anchor="w", pady=2)
+        cols = ("id", "t", "est", "sigma", "source", "nominal", "tape", "est_err", "miss", "ok")
+        self.gtree = ttk.Treeview(f, columns=cols, show="headings", height=7)
+        for c, w in zip(cols, (40, 70, 130, 60, 250, 120, 120, 80, 80, 40)):
+            self.gtree.heading(c, text={"t": "t [s]", "est": "estimate x, y [m]", "sigma": "σ [m]", "nominal": "nominal x, y [m]", "tape": "tape along / left [cm]",
+                                        "est_err": "est. error [m]", "miss": "miss [m]"}.get(c, c))
+            self.gtree.column(c, width=w, anchor="w")
+        self.gtree.pack(fill="x")
+        row = ttk.Frame(f)
+        row.pack(fill="x", pady=4)
+        ttk.Label(row, text="selected waypoint: along [cm]").pack(side="left")
+        self.gal, self.glf = tk.StringVar(), tk.StringVar()
+        ttk.Entry(row, textvariable=self.gal, width=7).pack(side="left", padx=3)
+        ttk.Label(row, text="left [cm]").pack(side="left")
+        ttk.Entry(row, textvariable=self.glf, width=7).pack(side="left", padx=3)
+        ttk.Button(row, text="Set tape offset", command=self.gate_set_tape).pack(side="left", padx=6)
+        ttk.Label(row, text="   H12 end position: offset from the start cross  dx [cm]").pack(side="left")
+        self.gdx, self.gdy = tk.StringVar(), tk.StringVar()
+        ttk.Entry(row, textvariable=self.gdx, width=7).pack(side="left", padx=3)
+        ttk.Label(row, text="dy [cm]").pack(side="left")
+        ttk.Entry(row, textvariable=self.gdy, width=7).pack(side="left", padx=3)
+        self.gtree.bind("<<TreeviewSelect>>", lambda e: self._gate_select())
+        self.gverdict = tk.Text(f, height=10, state="disabled", font=("Courier", 10))
+        self.gverdict.pack(fill="x", pady=4)
+        row = ttk.Frame(f)
+        row.pack(fill="x")
+        ttk.Button(row, text="Save to session (waypoints.csv, gate_result.md)", command=self.gate_save).pack(side="left", padx=4)
+        ttk.Button(row, text="Show result block to paste", command=self.gate_paste).pack(side="left", padx=4)
+        ttk.Label(row, text="The tool does not edit PHASE7_INTEGRATION.md or the spec for these gates.").pack(side="left", padx=10)
+
+    def _gate_closure(self):
+        try:
+            return float(self.gdx.get()), float(self.gdy.get())
+        except ValueError:
+            return None
+
+    def gate_eval(self):
+        p = self.port(self.gport.get())
+        if p is None:
+            self.ginfo.set("%s is not connected" % self.gport.get())
+            return
+        p.flush()
+        name = self.gcourse.get()
+        working = self._course(name)
+        fw = C.course_at_commit(self.repo, self.build.ref, name) if self.build else None
+        course = fw or working
+        if course is None:
+            self.ginfo.set("cannot read %s" % name)
+            return
+        note = "nominal positions from the course of the flashed commit %s" % self.build.ref[:7] if fw else \
+            "nominal positions from the WORKING COPY of %s (the flashed course could not be read)" % name
+        if fw and working and M.courses_differ(fw, working):
+            note += "  --  WARNING: differs from the working copy (%s)" % M.courses_differ(fw, working)
+        try:
+            run = -1 if self.grun.get() == "last" else int(self.grun.get()) - 1
+            res = WP.analyse(WP.read_csv(p.dir, "telem_fast"), WP.read_csv(p.dir, "telem_slow"), WP.read_csv(p.dir, "event"), p.wp_text, course, run)
+        except (IndexError, ValueError) as e:
+            self.ginfo.set("evaluation failed: %s" % e)
+            return
+        self.gate_res = res
+        if res.get("error"):
+            self.ginfo.set(res["error"])
+            self.gate_rows, self.gate_verdict = [], None
+            self._gate_refresh()
+            return
+        self.grun_box.configure(values=["last"] + [str(i + 1) for i in range(res["runs"])])
+        self.ginfo.set("%s, run %d of %d, %s" % (self.gate.get(), res["run"], res["runs"], note))
+        self._gate_refresh()
+
+    def _gate_refresh(self):
+        for i in self.gtree.get_children():
+            self.gtree.delete(i)
+        self.gverdict.configure(state="normal")
+        self.gverdict.delete("1.0", "end")
+        if self.gate_res and not self.gate_res.get("error"):
+            self.gate_rows, self.gate_verdict = WP.evaluate(self.gate.get(), self.gate_res, self.gate_tape, self._gate_closure())
+            f = lambda v, n=3: "-" if v is None else "%.*f" % (n, v)      # noqa: E731
+            for r in self.gate_rows:
+                self.gtree.insert("", "end", iid=str(r["id"]), values=(
+                    r["id"], f(None if r["t_ms"] is None else r["t_ms"] / 1000.0, 1), "%s, %s" % (f(r["est_x_m"]), f(r["est_y_m"])), f(r["sigma_m"]), r["source"],
+                    "%s, %s" % (f(r["nominal_x_m"]), f(r["nominal_y_m"])), "-" if r["tape_along_cm"] is None else "%g / %g" % (r["tape_along_cm"], r["tape_left_cm"]),
+                    f(r["est_err_m"]), f(r["miss_m"]), {None: "-", True: "yes", False: "NO"}[r["ok"]]))
+            self.gverdict.insert("end", ("PASS" if self.gate_verdict["ok"] else "NOT PASSED (fail or incomplete)") + "\n" + "\n".join(self.gate_verdict["lines"]))
+        self.gverdict.configure(state="disabled")
+
+    def _gate_select(self):
+        sel = self.gtree.selection()
+        if sel and int(sel[0]) in self.gate_tape:
+            self.gal.set("%g" % self.gate_tape[int(sel[0])][0])
+            self.glf.set("%g" % self.gate_tape[int(sel[0])][1])
+
+    def gate_set_tape(self):
+        sel = self.gtree.selection()
+        if not sel:
+            self.ginfo.set("select a waypoint first")
+            return
+        try:
+            self.gate_tape[int(sel[0])] = (float(self.gal.get()), float(self.glf.get()))
+        except ValueError:
+            self.ginfo.set("along and left need numbers (cm)")
+            return
+        self._gate_refresh()
+        self.gtree.selection_set(sel[0])
+
+    def gate_markdown(self):
+        label = "%s, %s" % (self.session.date if self.session else "", self.build.label if self.build else "build unknown")
+        return WP.markdown(self.gate.get(), label, self.gcourse.get(), "tools/data/<date>/<label>", self.gate_rows, self.gate_verdict)
+
+    def gate_save(self):
+        if not self.session or not self.gate_verdict:
+            self.ginfo.set("evaluate a run first (and open a session)")
+            return
+        self._gate_refresh()
+        WP.write_csv(os.path.join(self.session.dir, "waypoints.csv"), self.gate_rows)
+        md = self.gate_markdown()
+        with open(os.path.join(self.session.dir, "gate_result.md"), "w", encoding="utf-8") as fh:
+            fh.write(md)
+        self.session.gate_md = md
+        self.ginfo.set("saved: waypoints.csv and gate_result.md in the session folder (the README gets the table when the session ends)")
+
+    def gate_paste(self):
+        if not self.gate_verdict:
+            return
+        w = self.tk.Toplevel(self.root)
+        w.title("result block")
+        t = self.tk.Text(w, width=150, height=25)
+        t.insert("end", self.gate_markdown())
+        t.pack(fill="both", expand=True)
+
     # ------------------------------------------------------------------ end
     def _ask_label(self):
         from tkinter import simpledialog
@@ -1170,12 +1545,13 @@ class App:
 class FakeVehicle:
     """A port with a vehicle behind it: text console, `BIN` switches to binary (HELLO, TELEM_FAST 10 Hz, answers)."""
 
-    def __init__(self, git_hash=0x24ce55e, vid=0x42, v=0.0):
+    def __init__(self, git_hash=0x24ce55e, vid=0x42, v=0.0, role="usb", capture=True):
         self.t0, self.mode, self.vid, self.hash = time.monotonic(), "text", vid, git_hash
         self.out, self.rx, self.seq, self.last, self.slow = bytearray(), [], 0, 0.0, 0.0
         self.dec = L.Decoder(vid)
         self.params, self.x, self.vmode, self.fault = {161: 0.3, 901: 0.0, 902: 100.0}, 0.0, 0, False
         self.seg, self.still = 0, True
+        self.role, self.capture, self.state, self.wp, self.pose, self.cap, self.cap_until, self.drop_once, self.evq = role, capture, 0, 255, None, None, 0.0, None, []
         self.out += b"\r\nHELLO MR2006B fw 0.7-phase7 24ce55e-dirty Debug reset=0x02 calib=0\r\nready, ? for help\r\n> "
 
     def _frame(self, typ, payload):
@@ -1183,7 +1559,7 @@ class FakeVehicle:
         self.out += L.encode_frame(self.vid, typ, self.seq, payload)
 
     def _hello(self):
-        self._frame(1, struct.pack("<BBBBIBB8sII", 1, 0, 7, 2, self.hash, 1, 5, b"jardin", 0, 0))
+        self._frame(1, struct.pack("<BBBBIBB8sII", 1, 0, 7, 2, self.hash, 1, 5 | (8 if self.capture else 0), b"jardin", 0, 0))
 
     def read(self, n=1):
         time.sleep(0.004)
@@ -1193,7 +1569,12 @@ class FakeVehicle:
                 self.last = now
                 t = int((now - self.t0) * 1000)
                 self.x += 10.0
-                self._frame(2, struct.pack("<IBBHiihhhhhBBhBB", t, self.vmode, 0, (0x80 if self.fault else 0) | (4 if self.still else 0), int(self.x), int(self.x / 4), int(self.x), 100, 0, 50, 50, self.seg, 255, 3, 0x09, 80))
+                px, py = self.pose if self.pose else (int(self.x), int(self.x / 4))
+                self._frame(2, struct.pack("<IBBHiihhhhhBBhBB", t, self.vmode, self.state, (0x80 if self.fault else 0) | (4 if self.still else 0) | (0x800 if now < self.cap_until else 0),
+                                           px, py, int(self.x), 100, 0, 50, 50, self.seg, self.wp, 3, 0x09, 80))
+            while self.evq:                                           # events queued by the test thread
+                code, arg = self.evq.pop(0)
+                self._frame(4, struct.pack("<IHi", int((now - self.t0) * 1000), code, arg))
             if now - self.slow >= 1.0:
                 self.slow = now
                 self._frame(3, struct.pack("<IHHHHhhhHBBHHHHHBBB", int((now - self.t0) * 1000), 7400, 12, 12, 30, 0, 0, 2200, 0x0A if self.fault else 0, 1 if self.fault else 0, 5, 0, 0, 0, 0, 3000, 7, 7, 0))
@@ -1204,6 +1585,19 @@ class FakeVehicle:
     @property
     def in_waiting(self):
         return len(self.out)
+
+    def emit(self, code, arg):
+        self.evq.append((code, arg))
+
+    def _rec(self, cset, i):
+        f = L.CAP_SET[cset][1]
+        if cset == 0:
+            return struct.pack(f, i * 20000, 300, 280 + i % 20, 300, 281 + i % 20, 5, 6, 1000 + i % 50, 1000, 10, 11)
+        if cset == 1:
+            return struct.pack(f, i * 20000, i * 30, i * 10, 1000, 5, 1000, 1000, 3, 1, 0)
+        if cset == 2:
+            return struct.pack(f, i * 20000, i, 20, -3, 300, 0, 0, 2, 3, 0x0002)
+        return struct.pack(f, i * 20000, i % 3, 0, 500 + i % 100, 100, 50, 0, 1)
 
     def write(self, b):
         self.rx.append(bytes(b))
@@ -1241,6 +1635,30 @@ class FakeVehicle:
                         res, self.vmode = (0, 3) if cur == 0 else (5, cur)
                     self._frame(5, struct.pack("<BBB", typ, seq, res))
                     self._frame(4, struct.pack("<IHi", int((time.monotonic() - self.t0) * 1000), 0x103, self.vmode))      # EV_MODE
+                elif typ == 0x26:
+                    cs, dec, dur = struct.unpack("<BBH", pl)
+                    res = 7 if (not self.capture or cs > 3) else 0
+                    if res == 0:
+                        rec = {0: 2048, 1: 2048, 2: 2048, 3: 3072}[cs]
+                        self.cap = dict(set=cs, n=max(1, min(rec, int(dur / 10.0 * 50 / max(1, dec)))))
+                        self.cap_until = time.monotonic() + min(dur / 10.0, 1.2)
+                    self._frame(5, struct.pack("<BBB", typ, seq, res))
+                elif typ == 0x27:
+                    frm, cnt = struct.unpack("<HH", pl)
+                    res = 7 if not self.capture else (5 if (self.role == "radio" or self.vmode == 3) else 0)
+                    self._frame(5, struct.pack("<BBB", typ, seq, res))
+                    if res == 0 and self.cap:
+                        cs, n = self.cap["set"], self.cap["n"]
+                        first = min(frm, n)
+                        c = min(cnt, n - first)
+                        nmax = 5 if cs == 3 else 3
+                        for a in range(first, first + c, nmax):
+                            k = min(nmax, first + c - a)
+                            if self.drop_once is not None and a <= self.drop_once < a + k:
+                                self.drop_once = None
+                                continue
+                            self._frame(7, struct.pack("<HBB", a, cs, k) + b"".join(self._rec(cs, a + j) for j in range(k)))
+                        self._frame(7, struct.pack("<HBB", first + c, cs, 0))
                 elif typ in (0x21, 0x2F):
                     self._frame(5, struct.pack("<BBB", typ, seq, 0))
                     if typ == 0x2F:
@@ -1289,7 +1707,7 @@ def selftest():
     vehicles = {}
 
     def factory(device, baud):
-        vehicles[device] = FakeVehicle()
+        vehicles[device] = FakeVehicle(role="radio" if "radio" in device else "usb")
         return vehicles[device]
     try:
         app = App(root, serial_factory=factory, datadir=tmp, devices=[])
@@ -1584,6 +2002,115 @@ def selftest():
         app._map_draw()
         check(len(app.mwp_new.get_xdata()) == 1 and any("WP1" in t.get_text() for t in app.map_texts), "marked waypoints are drawn and labelled")
         app.nb.select(0)
+        # --- 6: capture tab
+        def n_type(veh, typ):
+            return sum(1 for b in veh.rx if b[-1:] == b"\0" and (L.Decoder(0x42).feed(b) or [(0, -1)])[0][1] == typ)
+        vu.vmode, vu.capture, vu.pose = 0, True, None
+        app.cap_port.set("usb")
+        app.cap_set.set("0 WHEEL")
+        app.cap_decim.set("2")
+        app.cap_dur.set("100")
+        app._cap_limit_update()
+        check("81.9" in app.cap_limit.get() and "full after 81.9" in app.cap_limit.get(), "capture tab: the buffer limit is shown (2048 / 50 Hz * 2 = 81.9 s): %s" % app.cap_limit.get()[:60])
+        app.cap_dur.set("10")
+        app.cap_start()
+        check(pump(4, lambda: app.session.ports["usb"].acks.get(0x26, (None,))[0] == 0), "CAPTURE is acknowledged")
+        check(pump(3, lambda: "capture RUNNING" in app.cap_state.get()), "the live state shows the capture flag (bit 11): %s" % app.cap_state.get()[:50])
+        check(pump(6, lambda: "usb: capture idle" in app.cap_state.get()) and not app._cap_why_not_download(), "...and Download is possible when it is over")
+        vu.drop_once = 4
+        app.cap_download()
+        check(pump(25, lambda: app.cap_dl.state in ("done", "failed")) and app.cap_dl.state == "done" and app.cap_dl.retries >= 1,
+              "download with one lost frame: the missing range is fetched again (state %s, %d re-fetch)" % (app.cap_dl.state, app.cap_dl.retries))
+        st0 = app.session.ports["usb"].capstore
+        check(st0.complete(0) and len(st0.recs[0]) == 250, "all 250 records are in the store")
+        pump(0.6)
+        csvp = os.path.join(app.session.ports["usb"].dir, "capture_%d_wheel.csv" % app.cap_n)
+        rows_c = list(csv.DictReader(open(csvp))) if os.path.exists(csvp) else []
+        check(len(rows_c) == 250 and [int(r["index"]) for r in rows_c] == list(range(250)), "capture_<n>_wheel.csv: 250 rows, sorted, no duplicates")
+        app._cap_plot(0)
+        check([len(a.lines) for a in app.cap_ax] == [4, 2, 2, 2], "set 0 plots: v_ref and v per wheel, duty, integrator, position error")
+        for cset, name in ((1, "1 EST"), (2, "2 NAV"), (3, "3 VL")):
+            app.cap_set.set(name)
+            app.cap_decim.set("20")
+            app.cap_dur.set("3")
+            app.cap_start()
+            pump(2.0)
+            check(pump(6, lambda: not app._cap_why_not_download()), "set %d: capture over" % cset)
+            app.cap_download()
+            check(pump(15, lambda: app.cap_dl.state in ("done", "failed")) and app.cap_dl.state == "done", "set %d downloads" % cset)
+            pump(0.4)
+            check(all(len(a.lines) >= 1 for a in app.cap_ax), "set %d is plotted in all four panels" % cset)
+        k_get = n_type(vu, 0x27)
+        vu.vmode = 3
+        pump(1.2)
+        app.cap_download()
+        pump(0.3)
+        check("AUTO" in app.cap_why.get() and n_type(vu, 0x27) == k_get, "in AUTO (also paused) the download is refused with the reason, and nothing is sent: %s" % app.cap_why.get()[:60])
+        vu.vmode = 0
+        pump(1.2)
+        up_p = app.session.ports["usb"]
+        k_cap = n_type(vu, 0x26)
+        app.cap_dl = CAP.CapDownload(up_p, 0)
+        app.cap_dl.state = "streaming"
+        app.cap_start()
+        check("download is running" in app.cap_why.get() and n_type(vu, 0x26) == k_cap, "no CAPTURE while a stream runs (it would end the stream)")
+        app.cap_dl = None
+        rp = app.session.ports["radio"]
+        rp.send_cmd("CAPGET=0,10")
+        check(pump(5, lambda: rp.acks.get(0x27, (None,))[0] == 5), "CAP_GET on the radio is answered with ST_STATE (5), no CAP_DATA")
+        vu.capture = False
+        app.cap_set.set("0 WHEEL")
+        app.cap_start()
+        check(pump(4, lambda: up_p.acks.get(0x26, (None,))[0] == 7 and "no capture in this build" in app.cap_state.get()), "a build without capture answers 7 and the tab explains it: %s" % app.cap_state.get()[-60:])
+        vu.capture = True
+
+        # --- 7: gates tab, an AUTO run of the fake on rect10
+        vu.vmode = 3
+
+        def stt(name, wp=255, pose=None):
+            vu.state, vu.wp, vu.pose = L.STATES.index(name), wp, pose
+        stt("AUTO_INIT", pose=(0, 0))
+        pump(0.4)
+        for wid, (px, py) in ((1, (10000, 0)), (2, (10000, 10000)), (3, (0, 10000))):
+            stt("AUTO_DRIVE", wid, (px - 300, py))
+            pump(0.4)
+            stt("AUTO_HOLD", wid, (px + 20, py - 30))
+            vu.emit(0x100 + L.EVENTS.index("EV_WP_ARRIVED"), wid)
+            pump(1.2)
+        vu.emit(0x100 + L.EVENTS.index("EV_FINISHED"), 212)
+        stt("AUTO_FINISHED", pose=(0, 0))
+        pump(0.6)
+        vu.vmode = 0
+        stt(L.STATES[0])
+        pump(0.5)
+        app.gate.set("H12")
+        app.gcourse.set("course_rect10.yaml")
+        app.gport.set("usb")
+        app.build.ref = "HEAD"
+        app.gate_eval()
+        check(len(app.gtree.get_children()) == 3 and "flashed commit" in app.ginfo.get() and "run 1 of 1" in app.ginfo.get(),
+              "Gates: three waypoints found, nominal positions from the flashed commit: %s" % app.ginfo.get()[:70])
+        check(all("event + telemetry" in app.gtree.item(i, "values")[4] for i in app.gtree.get_children()), "each waypoint matched its event")
+        check("INCOMPLETE" in app.gverdict.get("1.0", "end") and "NOT PASSED" in app.gverdict.get("1.0", "end"), "without tape offsets the verdict is incomplete, never a pass")
+        for wid, (a_, l_) in ((1, (2.0, -3.0)), (2, (-3.0, -2.0)), (3, (-2.0, 3.0))):
+            app.gtree.selection_set(str(wid))
+            app.gal.set(str(a_))
+            app.glf.set(str(l_))
+            app.gate_set_tape()
+        app.gdx.set("10")
+        app.gdy.set("5")
+        app._gate_refresh()
+        txt = app.gverdict.get("1.0", "end")
+        check(txt.startswith("PASS") and "worst" in txt and "OQ-7" in txt and "closure: 0.112" in txt, "H12 with tape offsets and an end offset: PASS, worst case, OQ-7 named: %s" % txt.splitlines()[1][:60])
+        app.gate_save()
+        check(os.path.exists(os.path.join(app.session.dir, "waypoints.csv")) and os.path.exists(os.path.join(app.session.dir, "gate_result.md")) and app.session.gate_md, "waypoints.csv and gate_result.md are saved in the session folder")
+        wrow = list(csv.DictReader(open(os.path.join(app.session.dir, "waypoints.csv"))))
+        check(list(wrow[0]) == WP.COLUMNS and wrow[1]["id"] == "2" and wrow[0]["ok"] == "True", "waypoints.csv: fixed columns, the offline optimisation tool can read it")
+        app.gate.set("H14")
+        app.gate_eval()
+        check("misses" in app.gverdict.get("1.0", "end") or "miss" in app.gverdict.get("1.0", "end"), "H14 judges the miss against the nominal position")
+        app.gate.set("H12")
+        app.gate_eval()
         # end session
         app.ask_label = lambda: "smoke test"
         final = app.end_session()
@@ -1591,6 +2118,8 @@ def selftest():
               "H11b result written to the copies, the real PHASE4_TELEMETRY.md and spec are untouched")
         check(final and os.path.exists(os.path.join(final, "params_changed.csv")) and "Parameters changed" in open(os.path.join(final, "README.md")).read(),
               "params_changed.csv and the README section are written")
+        check(final and os.path.exists(os.path.join(final, "waypoints.csv")) and "Gate evaluation" in open(os.path.join(final, "README.md")).read(),
+              "waypoints.csv, gate_result.md and the README table are in the final folder")
         check(final and os.path.isdir(final) and os.path.exists(os.path.join(final, "README.md")) and
               os.path.exists(os.path.join(final, "map_marks.csv")) and os.path.exists(os.path.join(final, "map_course.yaml")) and
               os.path.exists(os.path.join(final, "usb", "telem_fast.csv")) and os.path.exists(os.path.join(final, "radio", "raw.bin")),
@@ -1644,7 +2173,7 @@ def build_demo(root):
     import shutil
     import tempfile
     tmp = tempfile.mkdtemp(prefix="gs_demo_")
-    app = App(root, serial_factory=lambda d, b: FakeVehicle(), datadir=tmp, devices=[])
+    app = App(root, serial_factory=lambda d, b: FakeVehicle(role="radio" if "radio" in d else "usb"), datadir=tmp, devices=[])
     app.doc4, app.spec = os.path.join(tmp, "p4.md"), os.path.join(tmp, "spec.md")
     app.presets_path = os.path.join(tmp, "gs_presets.json")
     app.course_out = os.path.join(tmp, "course_generated.yaml")         # Generate course YAML never writes tools/course_*.yaml in the demo

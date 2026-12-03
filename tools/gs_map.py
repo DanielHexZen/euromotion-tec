@@ -44,7 +44,7 @@ class Course:
         self.doc = CG.parse(self.text)
         segs, lms = CG.build(self.doc)
         self.segs, self.legs, self.seg_pos, self.wp_pts = segs, [], {}, []
-        cur, end = None, (float(self.doc["start"]["x"]), float(self.doc["start"]["y"]))
+        cur, end, head = None, (float(self.doc["start"]["x"]), float(self.doc["start"]["y"])), 0.0
         for i, sg in enumerate(segs):
             t = sg["type"]
             if t in GEOM:
@@ -56,12 +56,13 @@ class Course:
                     n = math.hypot(x1 - x0, y1 - y0)
                     cur["p0"] = cur["p0"] or (x0, y0)
                     cur["p1"] = (x1, y1)
+                    head = math.atan2(y1 - y0, x1 - x0)
                     cur["lines"].append(dict(seg=i, yaml_leg=sg["leg"], off=cur["len"], len=n))
                     self.seg_pos[i] = (cur["k"], cur["len"])
                     cur["len"] += n
                     end = (x1, y1)
                 elif t == "waypoint":
-                    self.wp_pts.append((sg["g"][0], end[0], end[1]))
+                    self.wp_pts.append((sg["g"][0], end[0], end[1], head))      # id, x, y, heading of the leg it stands on [rad]
             else:
                 cur = None
         self.lines = [dict(l, k=g["k"]) for g in self.legs for l in g["lines"]]

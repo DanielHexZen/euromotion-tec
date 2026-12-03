@@ -50,6 +50,8 @@ Live plotter, logger, parameter panel and H11b runner for the MR2006B binary pro
 | G-22 | **AUTO tracking uses the course of the flashed commit** (`git show <hash>:tools/<course>.yaml`); a difference from the working copy is a warning. |
 | G-23 | **Undo last / Delete selected**: the marks are a log, everything derived is replayed. |
 | G-24 | **Generate course YAML**: verbatim head, unchanged legs, landmarks (remapped); exact lengths in 0.1 mm; `[VERIFY] tape` provenance; new bins as comments; validated with `course_gen`, diff and confirmation before writing, no C generation, no commit; target path is an attribute (tests never touch the real file). **Live map** in the Map tab. |
+| G-25 | **Capture tab** (`gs_cap.py`): start on any port, download on USB only and not in AUTO, store by index, re-fetch of missing ranges (at most 3), `capture_<n>_<set>.csv` deduplicated, plots per set; no `whl_tau_m` fit (offered). |
+| G-26 | **Gates tab** (`gs_wp.py`): waypoints of the last AUTO run from `TELEM_FAST` (`AUTO_HOLD` + `wp`) with the event for the time, estimate by the vehicle clock, text line preferred; nominal from the course at the flashed commit; tape offsets along/left of the axle midpoint; H12 10 cm and 30 cm, H14 40 cm, H15 20 cm; verdict on the worst waypoint, OQ-7 open; `waypoints.csv` for `optim.py`. |
 | G-13 | Dropped: joystick and DRIVE from the GUI, H11 link map (later, own package), new dependencies beyond pyserial and matplotlib (Tkinter from the standard library). |
 | G-14 | Tests: `gs_gui.py --selftest` without hardware: hash formatting and lookup, `par_table.h` and `msn.h` parsing at a commit, `a`-line parser on the logs of 2026-12-01, H11b evaluators on synthetic CSVs, doc writer on a copy. |
 
@@ -112,3 +114,8 @@ Live plotter, logger, parameter panel and H11b runner for the MR2006B binary pro
 - Continue from an earlier session's `map_marks.csv` (merge per physical leg, newest marks win): a full circuit may not be mapped in one go. **Recommended.**
 - S2 cross-check: log the `gnd` right-side state with each interval and flag where it disagrees with the operator's class.
 - Bin face `p` and `dir_deg` from a taped lateral distance (needs the landmark definition of §7.18 first).
+
+## Capture and gates (2026-12-03)
+
+- Facts checked in the source first: text sent to a port in `COM_BINARY` is dropped (`con_printf`), so the `WP` line only reaches a text port and an AUTO run on the radio needs the telemetry; `TELEM_FAST.wp` is the waypoint itself during `AUTO_HOLD`; `HELLO.course` is empty.
+- Not built, offered: a loaded `whl_tau_m` fit from capture set 0; writing the H12/H14/H15 result into `PHASE3`/`PHASE7` docs (a paste block is given instead).

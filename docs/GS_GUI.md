@@ -178,6 +178,40 @@ so a second session on the same course gives the same result and **Corner means 
 Not yet gated: the **jardin SIL already failed on 8a5515e** (before any change of this tool), so `make -C test` cannot confirm a regenerated course until that is resolved. The segment numbers change with every split; flashing a new course is vehicle track.
 Marks of a session are in `map_marks.csv` (one row per mark: time, action, leg, `s`, pose, waypoint id/hold/still).
 
+## Capture tab
+
+Records one of the four capture sets of the vehicle and downloads it (spec 7.25, REQ-TLM-01/02, D-33, D-89). Code: `tools/gs_cap.py` (no Tk).
+
+- **Start capture** sends `CAPTURE set,decim,duration` on the chosen port (any port, any mode; a text port gets `CAP <set> <decim> <s>`). The tab shows the longest recording first:
+  2048 records at 50 Hz divided by the decimation (40.96 s at 1; a full jardin circuit at 0.3 m/s needs a decimation of about 11 or more); set 3 `VL` has no fixed rate (one record per new VL result, 3072 records).
+  The live state comes from `TELEM_FAST` flag bit 11, the answers of the vehicle are explained: **5** = not allowed now (AUTO or paused AUTO, the radio port, or a capture is busy), **7** = no capture in this build, or set 3 without the VL sensors.
+- **Download (USB)** is possible on the **USB port only**, in binary mode, **not in AUTO (`AUTO_STOPPED` is still AUTO: use *Mode IDLE (USB)* first)** and not while a capture is running; otherwise the button is disabled and the reason is written in red.
+  It sends `CAP_GET 0,65535`; the end frame gives the buffer size. Lost frames are found by the record index and fetched again by range (at most three re-fetches). While a stream runs the tab sends no `CAPTURE` or `CAP_GET`
+  on that port: either one would end the stream. The radio answers `CAP_GET` with 5 and no data, as the spec says.
+- **Storage.** The records of a set are kept in memory by index (a re-fetch overwrites) and cleared by the next `CAPTURE`. After a download `capture_<n>_<set>.csv` is written next to the port's log: sorted, one row per index, wire units in the column names,
+  and a `t_s` column without the 32-bit wrap of `t_us` (71.6 min). The Sink's `cap_*.csv` stays the raw record of every frame, so a re-fetch shows up there twice.
+- **Plots** per set: 0 `WHEEL`: `v_ref` and `v` per wheel (H11b step 8), duty, integrator, position error; 1 `EST`: track, heading, gyro bias, wheel steps; 2 `NAV`: `e_y`, heading error, `v_ref`/`w_ref`, the S2 class (nibble 0 of `gnd`);
+  3 `VL`: range, status, class, signal per sensor id.
+- Not built: a fit of the loaded `whl_tau_m` from set 0 (PHASE4 package 6 names it as optional). It would be one more analysis on `capture_<n>_wheel.csv`.
+
+## Gates tab (H12, H14, H15)
+
+Judges the waypoints of the last AUTO run against the tape (spec 14.3, PHASE7_INTEGRATION.md 4.4). Code: `tools/gs_wp.py` (no Tk). Choose the gate (it selects the course: H12 `course_rect10`, H14/H15 `course_jardin`), the port that logged the run, the run
+(several AUTO starts in one log are found by `AUTO_INIT`; default the last) and press **Evaluate run**.
+
+- **Nominal positions come from the course the vehicle drove:** `tools/<course>.yaml` at the flashed commit (`git show`), not from the working copy; a difference is a warning. (`HELLO.course` stays empty in the firmware, so the course is chosen here.)
+- **How a waypoint is found.** A waypoint is reached when `TELEM_FAST` shows `state` `AUTO_HOLD` with `wp` = its id (`wp` is the id of the next waypoint from the current segment on, so during the hold it is the waypoint itself). The `EV_WP_ARRIVED` event confirms it
+  and gives the vehicle time. **The binary event carries only the id, not the pose.** The estimate is the EKF pose in the first telemetry row at or after the event's `t_ms` (the vehicle clock; radio events wait for the window, so the receive time is not used),
+  σ from the nearest `TELEM_SLOW`. A text port also prints `WP <id> x= y=`; this exact line is used when present. If the event was lost (`ev_drop`, 9600 Bd) the hold state still finds the waypoint, and the source column says so;
+  an event without telemetry gives no pose, and a waypoint that was never reached is listed as such.
+- **Tape input.** Per waypoint: the offset of the **axle midpoint** of the vehicle (the middle between the two drive wheels, on the ground; the point the EKF pose describes, spec 7.17) from the chalk mark, **along the direction of travel and to the left, in cm**
+  (behind or to the right: negative). The tool rotates it with the heading of the leg the waypoint stands on. This assumes the chalk mark is at the position of the waypoint in the course table. H12 also takes **one end offset from the start cross** (dx, dy in cm) for the closure.
+- **Metrics.** H12: the estimate against the tape, at most 10 cm per waypoint, and the closure at most 30 cm. H14: the miss (tape against the nominal position) at most 40 cm, and the run completed (`EV_FINISHED`). H15: the miss at most 20 cm, completed,
+  and `AUTO_EVADE` in the log (that the obstacle was passed by rerouting stays for you to confirm). The table shows every waypoint, the worst and the mean. **The verdict is based on the worst waypoint and says so: OQ-7 (worst, mean or per waypoint) is open and is not settled here.**
+  Missing tape offsets, an unreached waypoint or a missing end offset make the verdict "incomplete", never a pass. Also shown from the log: run time, how often `AUTO_RECOVER` was entered, fault flags and codes.
+- **Output.** *Save to session* writes `waypoints.csv` (columns: gate, id, t_ms, est_x_m, est_y_m, sigma_m, source, n_arrivals, nominal_x_m, nominal_y_m, tape_along_cm, tape_left_cm, tape_x_m, tape_y_m, est_err_m, miss_m, limit_m, ok) and `gate_result.md` into the session folder, and the table goes
+  into the README when the session ends. **`waypoints.csv` is the input the offline optimisation tool of phase 7 (`tools/optim.py`, package 4) is meant to read.** *Show result block to paste* gives the markdown block. The tool does not edit `PHASE7_INTEGRATION.md` or the spec for these gates.
+
 ## Known limits
 
 - Not run on real ports yet. The simulated vehicle (`FakeVehicle` in `gs_gui.py`) answers `BIN`, `PING`, `STOP`, `MODE`, `PARAM_*` and sends

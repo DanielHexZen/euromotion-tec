@@ -24,6 +24,8 @@ from datetime import datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gs_log as L          # noqa: E402
 import gs_map as M          # noqa: E402
+import gs_cap as CAP        # noqa: E402
+import gs_wp as WP          # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FW = "Challenge_TestHC/Core/Inc/"
@@ -165,6 +167,8 @@ class Port:
         self.param_n = {}                  # id -> how many PARAM_VAL / "P<id> name=value" lines were received
         self.pset_n, self.pset_t, self.pset_r = {}, {}, {}   # id -> PSETs sent, time of the last, reply count at that moment
         self.events = deque(maxlen=200)    # (rel s, text) of EVENT frames, named by gs_log
+        self.capstore, self.acks = CAP.CapStore(), {}     # capture records by set and index; type -> (last result, count) of the ACKs
+        self.wp_text = []                  # (rel s, id, x mm, y mm) of `WP <id> x= y= mm` lines on a text port
 
     # -- receive
     def feed(self, data, now):
@@ -201,6 +205,10 @@ class Port:
             row = dict(zip(fields, vals))
             if name in self.hist:
                 self.hist[name].append((rel, row))
+            if name == "cap_data":
+                self.capstore.add(f[3])
+            elif name == "ack":
+                self.acks[row["type"]] = (row["result"], self.acks.get(row["type"], (0, 0))[1] + 1)
             if name == "ack" and row["type"] == 0x2F and row["result"] == 0:
                 self.mode = "text"                  # MODE_TEXT acknowledged: the console is back, even if it prints nothing
             if name == "hello":
@@ -231,6 +239,9 @@ class Port:
             self.linebuf = bytearray(rest)
             s = line.decode("ascii", "replace").strip("\r")
             if s:
+                w = re.match(r"WP (\d+) x=(-?\d+) y=(-?\d+) mm", s.lstrip("> "))
+                if w:
+                    self.wp_text.append((rel, int(w[1]), float(w[2]), float(w[3])))
                 m = re.match(r"P(\d+) \w+=(\S+) ", s.lstrip("> "))        # console reply to P<id>? / P<id>=<v>
                 if m:
                     try:
@@ -462,6 +473,7 @@ class Session:
         self.marks = None                  # MapTagger, if used
         self.h11b = {}                     # step -> (state, note)
         self.param_log = []                # dict(t_s, port, id, name, old, new, readback, ok) of every Set (G-16)
+        self.gate_md = ""                   # the gate evaluation of the Gates tab, as markdown
 
     def add_port(self, name, role, baud):
         p = Port(name, role, baud, self.vid, self.dir, self.t0)
@@ -516,6 +528,8 @@ class Session:
             lines += ["| %s | %s | %s | %s | %s | %s | %s | %s |" % (m["t_s"], m["port"], m["id"], m["name"], m["old"],
                                                                       m["new"], m["readback"], "yes" if m["ok"] else "NO")
                       for m in self.param_log]
+        if self.gate_md:
+            lines += ["", "## Gate evaluation (waypoints.csv)", "", self.gate_md]
         if self.h11b:
             lines += ["", "## H11b", ""] + ["- step %d: %s %s" % (k, v[0], v[1]) for k, v in sorted(self.h11b.items())]
         if self.notes:
@@ -930,6 +944,10 @@ def selftest():
     cc = course_at_commit(repo, "24ce55e", "course_jardin.yaml")
     check(cc is not None and len(cc.legs) == 6, "the course of the flashed commit is read with git show (%s)" % (cc and cc.describe()))
     check(course_at_commit(repo, "24ce55e", "nothere.yaml") is None, "a missing course file at that commit gives None")
+    print("capture store and download (gs_cap)")
+    ok[0] = CAP.selftest(check) and ok[0]
+    print("waypoint evaluation (gs_wp)")
+    ok[0] = WP.selftest(check) and ok[0]
     print("port rules")
     selftest_port_rules(check)
     print("alerts, presets, parameter log, course polygon")
@@ -969,6 +987,13 @@ def selftest_features(check):
         q.feed(fast(22, 0), 2.1)
         q.feed(fast(23, 0), 3.2)
         check(alerts(q, 3.3)[0] == 2 and "LOSS" in alerts(q, 3.3)[1], "17 lost frames: LOSS alarm (%s)" % alerts(q, 3.3)[1])
+        cf = L.encode_frame(0x42, 0x07, 20, struct.pack("<HBB", 0, 0, 1) + bytes(24)) + L.encode_frame(0x42, 0x07, 21, struct.pack("<HBB", 1, 0, 0))
+        p.feed(cf + L.encode_frame(0x42, 0x05, 22, struct.pack("<BBB", 0x27, 21, 5)), 1.45)
+        check(len(p.capstore.recs[0]) == 1 and p.capstore.total[0] == 1 and p.acks[0x27] == (5, 1), "CAP_DATA goes into the capture store, the ACK result is remembered")
+        p.mode = "text"
+        p.feed(b"WP 2 x=10023 y=-40 mm\r\nAUTO finished in 212 s\r\n", 1.46)
+        check(p.wp_text and p.wp_text[-1][1:] == (2, 10023.0, -40.0), "the `WP id x= y=` line of a text port is kept")
+        p.mode = "bin"
         ev = L.encode_frame(0x42, 0x04, 9, struct.pack("<IHi", 5000, 0x101, 161))
         p.feed(ev, 1.5)
         check(any("EV_PARAM" in e[1] for e in p.events), "EVENT frames are kept with their names")
