@@ -56,6 +56,9 @@ Live plotter, logger, parameter panel and H11b runner for the MR2006B binary pro
   kept) and `Continue` sends `MODE AUTO` (resumes the interrupted state, §7.21, D-87). In `BENCH` the vehicle
   stops after every `D`/`W` anyway; the buttons then only stop the clock of the marks. Marks are allowed
   while paused (the operator can walk ahead and look).
+- Mode choice in the tab: `BENCH` or `AUTO`. In `BENCH` the tab has `D<mm>` / `W<deg>` fields; a click sends
+  `#TEXT`, the console command, then `BIN` on the same port, so one port (also the radio alone) drives and
+  delivers the pose. The move runs on while the telemetry comes back (gap well under 1 s).
 
 ## Branch
 
