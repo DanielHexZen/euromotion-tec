@@ -2,7 +2,7 @@
 CC      ?= cc
 CORE    := ../Challenge_TestHC/Core
 SRC     := $(CORE)/Src
-CFLAGS  := -std=gnu11 -Wall -Wextra -Wdouble-promotion -Wconversion -Wshadow -Werror -g -O1 \
+CFLAGS  := -std=gnu11 -Wall -Wextra -Wdouble-promotion -Wconversion -Wshadow -Wsign-compare -Werror -g -O1 \
            -fsanitize=address,undefined -fno-sanitize-recover=undefined -D__MAIN_H -include stubs/host_types.h -I$(CORE)/Inc -I. -DMAP_COURSE=course_rect10 -DEKF_BG_DRIVE=0.0f
 PURE    := par prof whl drv fmt proto console att ekf imu_yaw gnd lat fwd evd map nav msn course_rect10 course_jardin tlm_pure
 OBJ     := $(addprefix $(SRC)/,$(addsuffix .c,$(PURE))) sim_plant.c replay.c test_main.c \

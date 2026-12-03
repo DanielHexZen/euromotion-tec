@@ -107,7 +107,7 @@ static bool edge_bnd(const seg_t *sg) { return sg->type == SEG_LINE && (sg->bnd_
 static bool turn_at_edge(const msn_t *m)
 {
     const seg_t *c = m->course->seg;
-    for (uint16_t k = m->seg; k > 0U && m->seg - k < 3U; k--) {          /* back over WAYPOINT/PAUSE to the LINE */
+    for (uint16_t k = m->seg; k > 0U && (uint16_t)(m->seg - k) < 3U; k--) {          /* back over WAYPOINT/PAUSE to the LINE */
         if (c[k - 1U].type == SEG_LINE) { if (edge_bnd(&c[k - 1U])) { return true; } break; }
     }
     return (uint16_t)(m->seg + 1U) < m->course->n_seg && edge_bnd(&c[m->seg + 1U]);
