@@ -268,7 +268,28 @@ static msn_state_t follow(msn_t *m, const msn_in_t *in, msn_out_t *o, bool evadi
     return m->st;
 }
 
-static msn_state_t cy_drive(msn_t *m, const msn_in_t *in, msn_out_t *o) { return follow(m, in, o, false); }
+/* D-103: with evd_fly_range > 0 an obstacle point nearer than that (along the body x axis) is planned around while
+ * driving: EVADE starts at speed, without the reflex stop, the OBST_WAIT time and the back-off. The reflex stays the
+ * safety net underneath. ponytail: needs F1/F2 to see the obstacle at that range; the ground at ~0.7 m outdoors
+ * (D-100) would trigger it, so it is for indoor demos until F1/F2 are tilted up. */
+static msn_state_t cy_drive(msn_t *m, const msn_in_t *in, msn_out_t *o)
+{
+    const par_t *p = par();
+    if (p->evd_en > 0.5f && p->evd_fly_range > 0.0f && in->n_obst > 0U && !evd_active(&m->evd)) {
+        float r = INFINITY;
+        for (uint8_t i = 0U; i < in->n_obst; i++) { r = fminf(r, in->obst[i].range * cosf(in->obst[i].bearing)); }
+        if (r < p->evd_fly_range) {
+            map_frame_t f;
+            map_seg_frame(cur(m), in->est.x[0], in->est.x[1], in->est.x[2], &f);
+            evd_set_ground(&m->evd, in->gnd_l, in->gnd_r);
+            if (evd_plan(&m->evd, in->obst, in->n_obst, &in->est, cur(m), &f) == EVD_PLANNED) {
+                m->ev_fly = true;
+                return MSN_AUTO_EVADE;
+            }
+        }
+    }
+    return follow(m, in, o, false);
+}
 
 /* Phase 0 (only with evd_back_m > 0, D-6xx proposal): the reflex stops the vehicle ~0.2 m in front of the obstacle,
  * too close for the lateral profile of REQ-EVD-02 (0.15 m/s sideways at 0.25 m/s ahead needs ~0.8 m for 0.5 m), so
@@ -276,6 +297,11 @@ static msn_state_t cy_drive(msn_t *m, const msn_in_t *in, msn_out_t *o) { return
 static void en_evade(msn_t *m, const msn_in_t *in, msn_out_t *o)
 {
     (void)o;
+    if (m->ev_fly) {                                             /* D-103: entered at speed, keep the profile */
+        m->ev_fly = false;
+        m->ev_ph = 2U;
+        return;
+    }
     nav_begin_segment(&m->nav, cur(m), &in->est, in->s_enc);     /* restart from rest, as DRIVE after a stop */
     m->ev_ph = (par()->evd_back_m > 0.0f) ? 0U : 2U;
 }
