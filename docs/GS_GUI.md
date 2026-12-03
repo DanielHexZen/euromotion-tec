@@ -1,7 +1,7 @@
 # Ground-station GUI (`tools/gs_gui.py`)
 
 Live plots, logger, parameter panel, H11b runner and map tagger for the binary protocol of spec §8.
-Decisions: `GS_GUI_PLAN.md` (G-1 … G-26), spec D-104. Built on `tools/gs_log.py` (codec, uplink rule of §8.3, CSV
+Decisions: `GS_GUI_PLAN.md` (G-1 … G-26), spec D-107. Built on `tools/gs_log.py` (codec, uplink rule of §8.3, CSV
 writer); `gs_log.py` itself is unchanged and stays the command-line tool of the H11b checklist.
 
 Status 2026-12-03: **host-tested only** (`gs_core.py --selftest`, `gs_gui.py --selftest` with a simulated vehicle),
@@ -54,7 +54,7 @@ can be connected at the same time; each has its own reader thread, its own log a
   `strtoul` drops a leading zero) and reads `par_table.h` and `msn.h` **at that commit**. That gives the parameter
   catalogue and the names of modes and states of exactly the flashed build. The phase is taken from the catalogue
   (675 or 759 present: phase 7; 901 only: phase 4), not from branch history, because phase 4 is an ancestor of phase 7.
-  `HELLO` fw 0.4 does not tell the builds apart (both said `0.4-phase4`); phase 7 reports **0.7** from the next flash on (D-104).
+  `HELLO` fw 0.4 does not tell the builds apart (both said `0.4-phase4`); phase 7 reports **0.7** from the next flash on (D-107).
   The line also shows the **reset cause** of the first `HELLO` (field notes: plugging in USB resets the board, `0x02`); if every port open resets the board, check the DTR/RTS handling before anyone connects during a run. Unknown hash (e.g. flashed on another computer): choose *phase4* or *phase7* by hand. `DIRTY` means the flashed code had
   uncommitted changes, so the catalogue may not match.
 

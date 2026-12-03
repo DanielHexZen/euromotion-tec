@@ -130,6 +130,8 @@
     X(636, fwd_v_slow,       0.25f,     "m/s",     0.05f,   0.45f,  PAR_L) \
     X(637, fwd_reflex_bench, 0.0f,      "bool",    0.0f,    1.0f,   PAR_L) \
     X(638, fwd_zone_ang,     0.118f,    "rad",     0.02f,   0.3f,   PAR_S) /* zone bearing off the boresight, [VERIFY] D-6xx proposal */ \
+    X(639, fwd_alias_r,      0.0f,      "m",       0.0f,    0.5f,   PAR_L) /* D-105: valid F1/F2 reading below this with signal < 640 is a wrap: free; 0 = off */ \
+    X(640, fwd_alias_sig,    5000.0f,   "kcps",    0.0f,    60000.0f, PAR_L) /* D-105 [MEASURE]: signal of a real target at fwd_alias_r */ \
     X(650, lat_x,            0.0f,      "m",       -0.3f,   0.3f,   PAR_S) \
     X(651, lat_y,            0.215f,    "m",       0.0f,    0.3f,   PAR_S) /* D-95: veh_w/2 + 0.040 (over the wheel), [VERIFY] */ \
     X(652, lat_r_min,        0.05f,     "m",       0.04f,   0.5f,   PAR_L) \
@@ -173,6 +175,7 @@
     X(758, evd_back_m,       0.0f,      "m",       0.0f,    2.0f,   PAR_L) /* back-off before EVADE, [DECIDE] D-6xx proposal; 0 = spec as written */ \
     X(759, evd_en,           0.0f,      "bool",    0.0f,    1.0f,   PAR_S) /* D-93: AUTO_EVADE (phase 6); 0 = wait in OBST_WAIT as phase 3 */ \
     X(760, evd_fly_range,    0.0f,      "m",       0.0f,    1.3f,   PAR_L) /* D-103: > 0: plan the evasion while driving when an obstacle is nearer; no stop, no back-off */ \
+    X(761, evd_blk_s,        3.0f,      "s",       0.5f,    30.0f,  PAR_L) /* D-104: EVADE held at v = 0 this long -> OBST_STOP, [DECIDE] */ \
     X(800, msn_init_min_s,   20.0f,     "s",       1.0f,    60.0f,  PAR_L) /* D-100 */ \
     X(801, msn_init_max_s,   60.0f,     "s",       5.0f,    300.0f, PAR_L) /* D-100 */ \
     X(802, msn_preturn_s,    1.0f,      "s",       0.0f,    5.0f,   PAR_L) \

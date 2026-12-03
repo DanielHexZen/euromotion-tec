@@ -13,7 +13,7 @@
 #include "msn.h"
 #include "par.h"
 
-#define APP_VERSION  "0.7-phase7"   /* D-104: phase 7 tells itself apart from phase4-telemetry (0.4) */
+#define APP_VERSION  "0.7-phase7"   /* D-107: phase 7 tells itself apart from phase4-telemetry (0.4) */
 #define APP_FW_MAJOR 0U
 #define APP_FW_MINOR 7U
 

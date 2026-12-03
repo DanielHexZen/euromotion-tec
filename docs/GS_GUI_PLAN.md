@@ -125,7 +125,7 @@ Live plotter, logger, parameter panel and H11b runner for the MR2006B binary pro
 
 ## After `phase7-integration` moved (2026-12-03)
 
-- The team's branch got 5 commits (field tests 2026-12-01/02, D-100 INIT 20 s, D-101 expected raised edge, spec 1.44). `origin/phase7-integration` is merged into this branch (`8aa90ab`, again 2026-12-03 with D-102/D-103); the decision of this tool is **D-104** (spec 1.47), the team's D-100 stays. Commit messages of this branch that say D-100 mean the ground-station decision.
+- The team's branch got 5 commits (field tests 2026-12-01/02, D-100 INIT 20 s, D-101 expected raised edge, spec 1.44). `origin/phase7-integration` is merged into this branch (`8aa90ab`, again 2026-12-03 with D-102/D-103); the decision of this tool is **D-107** (spec 1.50), the team's D-100 stays. Commit messages of this branch that say D-100 mean the ground-station decision.
 - `msn.c:110` (`m->seg - k < 3U`) does not compile with GCC 13 under `-Werror=sign-compare`; one cast in its own commit (`bbc16ad`), no change at run time. Watch for the same warning in the ARM build.
 - Corrected claims: the class of a boundary does matter since D-101 (`edging` etc. are an expected raised edge); the earlier text "the class name makes no difference" held only up to `8a5515e`.
 - Open, for the team: the jardin SIL (D-98), `w_right` and the lateral offsets for leg 3, the HC-12 interference.

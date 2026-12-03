@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MR2006B ground-station GUI: live plots, console, parameters, H11b runner, map tagger (docs/GS_GUI_PLAN.md, D-104).
+"""MR2006B ground-station GUI: live plots, console, parameters, H11b runner, map tagger (docs/GS_GUI_PLAN.md, D-107).
 
     python3 tools/gs_gui.py                     # needs python3 with tkinter, pyserial, matplotlib
     python3 tools/gs_gui.py --selftest          # headless logic + (with a display, e.g. xvfb-run) a GUI smoke test
