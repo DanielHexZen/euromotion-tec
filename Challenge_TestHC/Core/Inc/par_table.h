@@ -91,7 +91,7 @@
     X(513, ekf_sig_edge,     0.02f,     "m",       0.005f,  0.2f,   PAR_L) \
     X(514, ekf_sig_post,     0.03f,     "m",       0.005f,  0.3f,   PAR_L) \
     X(515, ekf_edge_skip,    0.25f,     "m",       0.0f,    1.0f,   PAR_L) \
-    X(516, ekf_bg_conv,      3.5e-4f,   "rad/s",   1.0e-5f, 1.0e-2f,PAR_L) \
+    X(516, ekf_bg_conv,      6.0e-5f,    "rad/s",   1.0e-5f, 1.0e-2f,PAR_L) /* D-100 */ \
     X(517, ekf_p0_xy,        0.01f,     "m",       1.0e-3f, 1.0f,   PAR_S) \
     X(518, ekf_p0_th,        0.0087f,   "rad",     1.0e-3f, 0.5f,   PAR_S) \
     X(519, ekf_p0_bg,        0.087f,    "rad/s",   1.0e-4f, 0.1f,   PAR_S) \
@@ -125,7 +125,7 @@
     X(632, fwd_t_lat,        0.10f,     "s",       0.02f,   0.5f,   PAR_L) \
     X(633, fwd_a_brake,      0.5f,      "m/s2",    0.1f,    3.0f,   PAR_L) \
     X(634, fwd_margin,       0.15f,     "m",       0.05f,   0.5f,   PAR_L) \
-    X(635, fwd_slow_range,   1.0f,      "m",       0.3f,    2.0f,   PAR_L) \
+    X(635, fwd_slow_range,   0.6f,      "m",       0.3f,    2.0f,   PAR_L) /* D-100 */ \
     X(636, fwd_v_slow,       0.25f,     "m/s",     0.05f,   0.45f,  PAR_L) \
     X(637, fwd_reflex_bench, 0.0f,      "bool",    0.0f,    1.0f,   PAR_L) \
     X(638, fwd_zone_ang,     0.118f,    "rad",     0.02f,   0.3f,   PAR_S) /* zone bearing off the boresight, [VERIFY] D-6xx proposal */ \
@@ -171,8 +171,8 @@
     X(757, evd_wp_guard,     1.5f,      "m",       0.0f,    5.0f,   PAR_L) \
     X(758, evd_back_m,       0.0f,      "m",       0.0f,    2.0f,   PAR_L) /* back-off before EVADE, [DECIDE] D-6xx proposal; 0 = spec as written */ \
     X(759, evd_en,           0.0f,      "bool",    0.0f,    1.0f,   PAR_S) /* D-93: AUTO_EVADE (phase 6); 0 = wait in OBST_WAIT as phase 3 */ \
-    X(800, msn_init_min_s,   3.0f,      "s",       1.0f,    60.0f,  PAR_L) \
-    X(801, msn_init_max_s,   30.0f,     "s",       5.0f,    300.0f, PAR_L) \
+    X(800, msn_init_min_s,   20.0f,     "s",       1.0f,    60.0f,  PAR_L) /* D-100 */ \
+    X(801, msn_init_max_s,   60.0f,     "s",       5.0f,    300.0f, PAR_L) /* D-100 */ \
     X(802, msn_preturn_s,    1.0f,      "s",       0.0f,    5.0f,   PAR_L) \
     X(803, msn_obst_wait_s,  3.0f,      "s",       0.0f,    60.0f,  PAR_L) \
     X(804, msn_rec_back_m,   0.10f,     "m",       0.02f,   0.5f,   PAR_L) \

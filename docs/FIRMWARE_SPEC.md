@@ -1,7 +1,7 @@
 # MR2006B Vehicle Firmware — Implementation Specification
 
 > **Status:** Draft for review
-> **Version:** 1.42 (phases 3–6 merged on `phase7-integration`, phase switches as parameters, Jardín course, latest D-99; 2026-12-02)
+> **Version:** 1.43 (phases 3–6 merged on `phase7-integration`, phase switches as parameters, Jardín course, latest D-100; 2026-12-02)
 > **Last Updated:** 2026-11-30 (course week 11 of 16; version 1.0 of 2026-10-14 was written in week 6)
 > **Authors:** Dani (system design, goals), Claude (specification)
 > **Scope:** all code that runs on the NUCLEO-F446RE of the MR2006B vehicle, and the host-side tools the firmware depends on (course generator, unit tests)
@@ -1796,7 +1796,7 @@ All values are SI. Flag **L** = may change at any time (live), **S** = only whil
 | 513 | `ekf_sig_edge` | 0.02 | m | 0.005–0.2 | L | E | `[MEASURE]` outdoor; for the S2 edge events a placeholder, final value from H9b (D-85) |
 | 514 | `ekf_sig_post` | 0.03 | m | 0.005–0.3 | L | E | |
 | 515 | `ekf_edge_skip` | 0.25 | m | 0–1 | L | D | segment ends, after turns |
-| 516 | `ekf_bg_conv` | 3.5e-4 | rad/s | 1e-5–1e-2 | L | D | 0.02 °/s |
+| 516 | `ekf_bg_conv` | 6.0e-5 | rad/s | 1e-5–1e-2 | L | D | 0.0034 °/s, ≈ 20 accepted ZUPTs (D-100; was 3.5e-4) |
 | 517 | `ekf_p0_xy` | 0.01 | m | 1e-3–1 | S | D | σ |
 | 518 | `ekf_p0_th` | 0.0087 | rad | 1e-3–0.5 | S | D | 0.5° |
 | 519 | `ekf_p0_bg` | 0.087 | rad/s | 1e-4–0.1 | S | D | 5 °/s (D-66); was 0.5 °/s |
@@ -1837,7 +1837,7 @@ All values are SI. Flag **L** = may change at any time (live), **S** = only whil
 | 632 | `fwd_t_lat` | 0.10 | s | 0.02–0.5 | L | D | |
 | 633 | `fwd_a_brake` | 0.5 | m/s² | 0.1–3 | L | D | `[MEASURE]` braking test |
 | 634 | `fwd_margin` | 0.15 | m | 0.05–0.5 | L | D | |
-| 635 | `fwd_slow_range` | 1.0 | m | 0.3–2 | L | D | |
+| 635 | `fwd_slow_range` | 0.6 | m | 0.3–2 | L | D | D-100: F1/F2 see the ground at ≈ 0.7 m (was 1.0) |
 | 636 | `fwd_v_slow` | 0.25 | m/s | 0.05–0.45 | L | D | |
 | 637 | `fwd_reflex_bench` | 0 | bool | 0/1 | L | D | reflex brakes forward moves in `BENCH` (D-83, H10) |
 | 638 | `fwd_zone_ang` | 0.118 | rad | 0.02–0.3 | S | D | bearing of the left/right ROI zone off the boresight (REQ-FWD-02); phase-6 proposal, D entry open `[VERIFY]` |
@@ -1890,8 +1890,8 @@ All values are SI. Flag **L** = may change at any time (live), **S** = only whil
 | 757 | `evd_wp_guard` | 1.5 | m | 0–5 | L | D | no evasion near waypoints |
 | 758 | `evd_back_m` | 0 | m | 0–2 | L | D | `AUTO_EVADE` backs off this far with `drv_move` before the lateral move; 0 = §7.21 as written (phase-6 finding 2, D entry open; the SIL evasion scenario sets 0.8) `[DECIDE]` |
 | 759 | `evd_en` | 0 | bool | 0/1 | S | D | phase 6 on: `AUTO_OBST_WAIT` plans and enters `AUTO_EVADE`; 0 = wait and resume as phase 3 (D-93) |
-| 800 | `msn_init_min_s` | 3.0 | s | 1–60 | L | D | |
-| 801 | `msn_init_max_s` | 30 | s | 5–300 | L | D | |
+| 800 | `msn_init_min_s` | 20 | s | 1–60 | L | D | D-100 (was 3) |
+| 801 | `msn_init_max_s` | 60 | s | 5–300 | L | D | D-100 (was 30) |
 | 802 | `msn_preturn_s` | 1.0 | s | 0–5 | L | D | ZUPT before turns |
 | 803 | `msn_obst_wait_s` | 3.0 | s | 0–60 | L | D | wait before evasion |
 | 804 | `msn_rec_back_m` | 0.10 | m | 0.02–0.5 | L | D | |
@@ -2373,6 +2373,7 @@ Each decision has a short rationale. Each can be reversed; the column "To revers
 | D-97 | **Gyro offset while driving (team, 2026-12-02).** On the paving the gyro reads an extra clockwise rate while the vehicle drives that the ZUPT cannot see (it learns the standstill bias only; with the wheels lifted the rate stayed ≤ 0.02 °/s, bench 2026-12-01). Four `D5000` runs on the soft mount, EKF cross-track minus the taped offset: +5, +47, +117, +78 mm, mean 62 mm. With a constant rate error e over a drive of length L and duration T, `y_err = e·L·T/2`, so e = 2·0.062/(5·17.7) = 1.4e-3 rad/s (0.08 °/s). The first AUTO run (Auto-test2.log) shows the effect: `nav` held the EKF heading within 0.5° on every leg, the vehicle drifted left by several metres on the 150 s of leg 3. New parameter 523 `ekf_bg_drive` = −1.4e-3 rad/s, added to `b_g` in the prediction, the slip residual and `w_meas` while `still` is false; the ZUPT keeps the raw standstill rate. The host tests model an ideal gyro and build with `-DEKF_BG_DRIVE=0.0f`; `t_ekf_pred` checks the driving/standstill split. Ceiling: one constant; the spread of ±50 mm per 5 m stays, and the offset may depend on speed and surface. Absolute aiding (S2 edges, L1 faces, D-85/D-90) remains the way to close a lap | the residual heading error after the soft mount is time-integrated and too large for legs of 30 m without aiding | a better mount only (outcome open); weight the encoder heading on straights (encoders saw 33° of false turn on leg 1 from slip) |
 | D-98 | **No degraded slow-down on the Jardín course (team, 2026-12-02).** 808 `msn_v_degraded` = 0.30 m/s (was 0.20), equal to the course `v_max`, so REQ-MSN-04 still flags `degraded` after `msn_noref_dist` without a reference but no longer lowers the speed. Reason: without aiding (S2 edges, L1 faces still off, D-93) the heading error grows with time, not distance (D-97); on leg 3 of Auto-test2 the slow-down to 0.20 m/s stretched 34 m to 150 s and the cross-track error with it. `t_msn` sets 0.20 to keep testing the mechanism. Revisit when aiding is on. **Open point found with it:** in the Jardín SIL the ZUPT at a corner after a long leg re-estimates `b_g` and, through the bias/pose covariance, shifts the EKF pose by ≈ 0.2 m; the next LINE then starts with |e_y| above 621 `gnd_ey_max` (0.15 m), which gives `AUTO_RECOVER` and `F_GND_INTERLOCK` (0x11). It trips on 5 of 6 seeds at 0.30 m/s and on 3 of 6 at 0.20 m/s, so it is older than D-98; the SIL Jardín run keeps 0.20 until the corner behaviour is decided (e.g. no bound check in the first metre after a TURN) | slower driving adds drive time and therefore heading error while there is no reference | keep 0.20 and set `P808` after every reset |
 | D-99 | **VL readings in the auto-print (team, 2026-12-02).** `a` prints a third line every 250 ms: `VL F1 <mm>/<st> F2 <mm>/<st> L1 <mm>/<st> S2 <mm>/<st> <class>` (`con_print_vl`; absent sensors left out, `-` for a sensor without a result; raw range and VL53L1X range status, S2 with its `gnd` class). Purpose: survey the right side of the Jardín course (grass edge, raised rubber joint, bins) from a drive, next to the EKF pose, to place boundaries and landmarks (D-85, D-90) and to see whether F1/F2 read the ground. About 50 bytes per period, 200 B/s; fits USB and the radio, but radio transmissions disturb the IMU (2026-12-02), so log over USB | the boundary and landmark positions are missing; `VLS` streams S2 only and without the pose | a separate `VL` stream command |
+| D-100 | **Start and front-sensor values from the field tests (team, 2026-12-02).** (1) AUTO INIT waited 3 s of standstill and σ_bg < 0.02 °/s, which one ZUPT after a reset satisfies; a run started that way ended 0.88 m right on leg 1 (part1-and-turn.log, one accepted ZUPT), runs with ≥ 20 s ended 0.16–0.28 m and, aligned with the wheels on a straight bar, 3–10 cm (AUTO-8-16m*.log: 8 mm/32 mm and 40 mm/105 mm at 8 m/16 m, i.e. 0.004–0.007 °/s residual drift and ≤ 0.2° alignment). New defaults: 800 `msn_init_min_s` 20 s, 516 `ekf_bg_conv` 6e-5 rad/s (≈ 20 ZUPTs), 801 `msn_init_max_s` 60 s. The standstill clock runs from the last wheel motion, so a vehicle that has stood 20 s starts at `RUN`. (2) F1/F2 see the ground with the lower edge of the 8×16 ROI at ≈ 0.7 m (valid status at dusk), which held the governor at 0.25 m/s on every leg: 635 `fwd_slow_range` 0.6 m until the sensors are tilted up. Tests: `t_msn` sets the old INIT values in its harness, `t_fwd`/`t_fwd_zones` place the governor case inside 0.6 m, the SIL keeps the old INIT (its limits and noise realisations were set with it; it tests the course, not the start) | typed after every reset on 2026-12-02 and decisive for the leg-1 result | keep typing them |
 
 ---
 
@@ -2499,3 +2500,4 @@ If the calibration firmware is used (D-31, D-47), its results map as follows; wi
 | 1.40 | 2026-12-02 | Dani / Claude | D-97: `ekf_bg_drive` (523) −1.4e-3 rad/s, gyro offset while driving `[VERIFY]` |
 | 1.41 | 2026-12-02 | Dani / Claude | D-98: `msn_v_degraded` 0.30 m/s, no degraded slow-down on the Jardín course |
 | 1.42 | 2026-12-02 | Dani / Claude | D-99: `VL` line in the auto-print |
+| 1.43 | 2026-12-02 | Dani / Claude | D-100: AUTO INIT 20 s / σ_bg 6e-5 / 60 s, `fwd_slow_range` 0.6 m |

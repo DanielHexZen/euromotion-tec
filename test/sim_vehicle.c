@@ -427,6 +427,9 @@ static bool run(const char *name, const world_t *w, uint32_t seed, int obs, doub
      * EKF pose by ~0.2 m; at 0.30 m/s the gnd_ey_max bound then trips on leg 5 (also 3 of 6 seeds at 0.20).
      * Kept at the old 0.20 so this run still guards regressions until the corner behaviour is decided. */
     if (c == &course_jardin) { (void)par_set(808U, 0.20f); }
+    (void)par_set(800U, 3.0f);    /* D-100: the SIL keeps the short phase-3 INIT; its limits and noise */
+    (void)par_set(801U, 30.0f);   /* realisations were set with it, and it tests the course, not the start */
+    (void)par_set(516U, 3.5e-4f);
     if (obs == OBS_WAIT) { s->box = (box_t){ .on = true, .x0 = 5.0, .x1 = 5.3, .y0 = -0.3, .y1 = 0.3 }; }
     if (obs == OBS_EVADE) {
         s->zones = true;

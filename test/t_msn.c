@@ -22,6 +22,9 @@ static void h_init(h_t *h)
     memset(h, 0, sizeof *h);
     (void)par_init();
     par_set_stationary(true);
+    (void)par_set(800U, 3.0f);                                   /* short INIT for the unit tests; vehicle values D-100 */
+    (void)par_set(801U, 30.0f);
+    (void)par_set(516U, 3.5e-4f);
     msn_init(&h->m);
     h->in.u_bat_v = 12.0f;
     h->in.est.flags = EKF_STILL;
