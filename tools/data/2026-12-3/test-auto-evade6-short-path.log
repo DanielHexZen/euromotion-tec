@@ -1,0 +1,125 @@
+> P639=0.2
+P639 fwd_alias_r=2.00000e-01 m
+> P753=0.2
+P753 evd_obs_depth=2.00000e-01 m
+> P751=0.05
+P751 evd_obs_extra=5.00000e-02 m
+> P754=0.2
+P754 evd_vy_out=2.00000e-01 m/s
+> P755=0.2
+P755 evd_vy_back=2.00000e-01 m/s
+> P756=0.5
+P756 evd_ay=5.00000e-01 m/s2
+> P759=1
+P759 evd_en=1.00000e+00 bool
+> P760=0.8
+> P758=0
+P758 evd_back_m=0.0 m
+> RUN
+OK AUTO resume
+DONE L=-98.4 R=-99.0 sync_max=2.6 t=2140
+FAULT, motors stopped. first fault 0x11
+
+HELLO MR2006B fw 0.4-phase4 0967910-dirty Debug reset=0x02 calib=0
+ 1 sys_time OK
+ 2 mot      OK
+ 3 enc      OK
+ 4 par      OK
+ 6 clock    OK
+ 7 bat      OK
+ 8 imu      OK
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    OK
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+> P639=0.2
+P639 fwd_alias_r=2.00000e-01 m
+> P753=0.2
+P753 evd_obs_depth=2.00000e-01 m
+> P751=0.05
+P751 evd_obs_extra=5.00000e-02 m
+> P754=0.2
+P754 evd_vy_out=2.00000e-01 m/s
+> P755=0.2
+P755 evd_vy_back=2.00000e-01 m/s
+> P756=0.5
+P756 evd_ay=5.00000e-01 m/s2
+> P759=1
+P759 evd_en=1.00000e+00 bool
+> P760=0.8
+P760 evd_fly_range=8.00000e-01 m
+> P758=0
+P758 evd_back_m=0.0 m
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 971 mm st 0 sig 2976 amb 296 age 17 ms 
+F2 975 mm st 0 sig 2104 amb 608 age 29 ms 
+L1 880 mm st 2 sig 232 amb 0 age 25 ms 
+S2 168 mm st 0 sig 4128 amb 8 age 21 ms PATH
+> P759=0hdkfgmbdlkfgmnbdlkfmgb
+ERR syntax, use P<id|name>=<value>
+> RUN
+OK AUTO
+> P759=0
+P759 evd_en=0.0 bool
+> [A
+ERR unknown, ? for help
+OBSTACLE, stopped
+> s
+STOP
+
+HELLO MR2006B fw 0.4-phase4 0967910-dirty Debug reset=0x02 calib=0
+ 1 sys_time OK
+ 2 mot      OK
+ 3 enc      OK
+ 4 par      OK
+ 6 clock    OK
+ 7 bat      OK
+ 8 imu      OK
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    OK
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+> P639=0.2
+P639 fwd_alias_r=2.00000e-01 m
+> P753=0.2
+P753 evd_obs_depth=2.00000e-01 m
+> P751=0.05
+P751 evd_obs_extra=5.00000e-02 m
+> P754=0.2
+P754 evd_vy_out=2.00000e-01 m/s
+> P755=0.2
+P755 evd_vy_back=2.00000e-01 m/s
+> P756=0.5
+P756 evd_ay=5.00000e-01 m/s2
+> P759=1
+P759 evd_en=1.00000e+00 bool
+> P760=0.8
+> P758=0
+P758 evd_back_m=0.0 m
+> RUN
+OK AUTO
+> P759=0
+ERR state AUTO
+OBSTACLE, stopped
+DONE L=-98.4 R=-98.9 sync_max=2.6 t=2100
+FAULT, motors stopped. first fault 0x11
+> s
+STOP

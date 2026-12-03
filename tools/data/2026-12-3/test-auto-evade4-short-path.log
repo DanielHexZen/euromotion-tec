@@ -1,0 +1,697 @@
+> I
+MR2006B fw 0.4-phase4 5956e95-dirty calib=0
+reset cause 0x02, tick 1000.0 Hz, cpu 3.5 %
+S_CTRL max 233 us, overruns 0; S_FAST max 138 us
+S_CTRL period min 19978 max 20025 mean 20000.0 us n 248; tick isr max 1.3 us
+boot failures 0x0000, par generation 0, m/cnt 63544 nm
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 949 mm st 0 sig 2800 amb 392 age 36 ms 
+F2 963 mm st 0 sig 1904 amb 528 age 18 ms 
+L1 797 mm st 2 sig 112 amb 8 age 28 ms 
+S2 162 mm st 0 sig 4288 amb 16 age 24 ms PATH
+> P751=0.05
+P751 evd_obs_extra=5.00000e-02 m
+> P755=0.2
+P755 evd_vy_back=2.00000e-01 m/s
+> P756=0.5
+P756 evd_ay=5.00000e-01 m/s2
+> P639=0.2
+P639 fwd_alias_r=2.00000e-01 m
+> P753=0.2
+P753 evd_obs_depth=2.00000e-01 m
+> P751=0.05
+P751 evd_obs_extra=5.00000e-02 m
+> P755=0.2
+P755 evd_vy_back=2.00000e-01 m/s
+> P756=0.5
+P756 evd_ay=5.00000e-01 m/s2
+> P759=1
+P759 evd_en=1.00000e+00 bool
+> P760=1.0
+P760 evd_fly_range=1.00000e+00 m
+> P758=0
+P758 evd_back_m=0.0 m
+> RUN
+OK AUTO
+DONE L=-98.5 R=-98.1 sync_max=2.1 t=2060
+FAULT, motors stopped. first fault 0x11
+> s
+STOP
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 1531 mm st 4 sig 2400 amb 560 age 30 ms 
+F2 1690 mm st 4 sig 2624 amb 344 age 26 ms 
+L1 291 mm st 0 sig 3216 amb 16 age 38 ms 
+S2 156 mm st 0 sig 3848 amb 16 age 20 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 1637 mm st 4 sig 2632 amb 384 age 39 ms 
+F2 1634 mm st 4 sig 2880 amb 360 age 25 ms 
+L1 292 mm st 0 sig 3096 amb 24 age 21 ms 
+S2 159 mm st 0 sig 4096 amb 16 age 17 ms PATH
+> VL
+ERR syntax, use V<mm/s>
+> IMU
+IMU alive  w 4.18 -4.64 -2.25 deg/s  T 21.4 C
+roll -0.67 pitch -4.58 deg  bg -2.160 deg/s  n 71460 drop 411 sat 0 glitch 1/22 spi 16
+> EKF
+EKF x 2063.2 y -270.6 mm th 45.94 deg bg -2.161 deg/s s 1.0000 STILL
+sigma x 20.5 y 24.7 mm th 0.82 deg bg 0.003 deg/s; slips 0, step 158 us
+ZUPT acc 76 rej 0 nis 0.99
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+
+HELLO MR2006B fw 0.4-phase4 5956e95-dirty Debug reset=0x02 calib=0
+ 1 sys_time OK
+ 2 mot      OK
+ 3 enc      OK
+ 4 par      OK
+ 6 clock    OK
+ 7 bat      OK
+ 8 imu      OK
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    OK
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+> a
+Auto print ON
+L=-1 (-0.1 mm, 0 mm/s)  R=-1 (-0.1 mm, 0 mm/s)  IDLE OFF
+POSE t 53856 x -0 y -0 th -0.30
+VL F1 1033/0 F2 1042/0 L1 1224/2 S2 166/0 PATH
+L=-1 (-0.1 mm, 0 mm/s)  R=-1 (-0.1 mm, 0 mm/s)  IDLE OFF
+POSE t 54156 x -0 y -0 th -0.30
+VL F1 1026/0 F2 1052/0 L1 1214/2 S2 159/0 PATH
+L=-1 (-0.1 mm, 0 mm/s)  R=-1 (-0.1 mm, 0 mm/s)  IDLE OFF
+POSE t 54456 x -0 y -0 th -0.30
+VL F1 1033/0 F2 1040/0 L1 1233/2 S2 161/0 PATH
+L=-1 (-0.1 mm, 0 mm/s)  R=-1 (-0.1 mm, 0 mm/s)  IDLE OFF
+POSE t 54756 x -0 y -0 th -0.30
+VL F1 1031/0 F2 1042/0 L1 1223/2 S2 161/0 PATH
+L=-1 (-0.1 mm, 0 mm/s)  R=-1 (-0.1 mm, 0 mm/s)  IDLE OFF
+POSE t 55056 x -0 y -0 th -0.30
+VL F1 1024/0 F2 1058/0 L1 1217/2 S2 164/0 PATH
+L=-1 (-0.1 mm, 0 mm/s)  R=-1 (-0.1 mm, 0 mm/s)  IDLE OFF
+POSE t 55356 x -0 y -0 th -0.30
+VL F1 1040/0 F2 1037/0 L1 1221/2 S2 159/0 PATH
+> a
+Auto print OFF
+
+HELLO MR2006B fw 0.4-phase4 5956e95-dirty Debug reset=0x02 calib=0
+ 1 sys_time OK
+ 2 mot      OK
+ 3 enc      OK
+ 4 par      OK
+ 6 clock    OK
+ 7 bat      OK
+ 8 imu      OK
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    OK
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+> #Test 3
+ERR unknown, ? for help
+> #newest params
+ERR unknown, ? for help
+> P639=0.2
+P639 fwd_alias_r=2.00000e-01 m
+> P753=0.2
+P753 evd_obs_depth=2.00000e-01 m
+> P751=0.05
+P751 evd_obs_extra=5.00000e-02 m
+> P754=0.2
+P754 evd_vy_out=2.00000e-01 m/s
+> P755=0.2
+P755 evd_vy_back=2.00000e-01 m/s
+> P756=0.5
+P756 evd_ay=5.00000e-01 m/s2
+> P759=1
+P759 evd_en=1.00000e+00 bool
+> P760=0.8
+> P758=0
+P758 evd_back_m=0.0 m
+> RUN
+OK AUTO
+> a
+Auto print ON
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 14958 x 0 y 0 th 0.00
+VL F1 1038/0 F2 1041/0 L1 1221/2 S2 161/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 15258 x 0 y 0 th 0.00
+VL F1 1029/0 F2 1038/0 L1 1238/2 S2 170/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 15558 x 0 y 0 th 0.00
+VL F1 1042/0 F2 1034/0 L1 1208/2 S2 164/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 15858 x 0 y 0 th 0.00
+VL F1 1041/0 F2 1030/0 L1 1231/2 S2 158/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 16158 x 0 y 0 th 0.00
+VL F1 1025/0 F2 1032/0 L1 1238/2 S2 162/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 16458 x 0 y 0 th 0.00
+VL F1 1047/0 F2 1040/0 L1 1233/2 S2 165/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 16758 x 0 y 0 th 0.00
+VL F1 1033/0 F2 1034/0 L1 1218/2 S2 161/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 17058 x 0 y 0 th 0.00
+VL F1 1040/0 F2 1022/0 L1 1246/2 S2 162/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 17358 x 0 y 0 th 0.00
+VL F1 1031/0 F2 1041/0 L1 1236/2 S2 163/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 17658 x 0 y 0 th 0.00
+VL F1 1023/0 F2 1027/0 L1 1243/2 S2 164/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 17958 x 0 y 0 th 0.00
+VL F1 1013/0 F2 1033/0 L1 1236/2 S2 162/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 18258 x 0 y 0 th 0.00
+VL F1 1029/0 F2 1039/0 L1 1205/2 S2 159/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 18558 x 0 y 0 th 0.00
+VL F1 1031/0 F2 1035/0 L1 1209/2 S2 161/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 18858 x 0 y 0 th 0.00
+VL F1 1026/0 F2 1045/0 L1 1223/2 S2 162/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 19158 x 0 y 0 th 0.00
+VL F1 1030/0 F2 1054/0 L1 1245/2 S2 163/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 19458 x 0 y 0 th 0.00
+VL F1 1036/0 F2 1049/0 L1 1204/2 S2 169/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 19758 x 0 y 0 th 0.00
+VL F1 1037/0 F2 1042/0 L1 1238/2 S2 163/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 20058 x 0 y 0 th 0.00
+VL F1 1043/0 F2 1039/0 L1 1231/2 S2 160/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 20358 x 0 y 0 th 0.00
+VL F1 1033/0 F2 1034/0 L1 1241/2 S2 165/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 20658 x 0 y 0 th 0.00
+VL F1 1031/0 F2 1023/0 L1 1226/2 S2 170/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 20958 x 0 y 0 th 0.00
+VL F1 1018/0 F2 1037/0 L1 1235/2 S2 164/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 21258 x 0 y 0 th 0.00
+VL F1 1020/0 F2 1042/0 L1 1245/2 S2 160/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 21558 x 0 y 0 th 0.00
+VL F1 1038/0 F2 1031/0 L1 1264/2 S2 164/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 21858 x 0 y 0 th 0.00
+VL F1 1035/0 F2 1031/0 L1 1212/2 S2 160/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 22158 x 0 y 0 th 0.00
+VL F1 1025/0 F2 1028/0 L1 1247/2 S2 163/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 22458 x 0 y 0 th 0.00
+VL F1 1028/0 F2 1051/0 L1 1222/2 S2 160/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 22758 x 0 y 0 th 0.00
+VL F1 1028/0 F2 1032/0 L1 1212/2 S2 160/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 23058 x 0 y 0 th 0.00
+VL F1 1033/0 F2 1031/0 L1 1229/2 S2 163/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 23358 x 0 y 0 th 0.00
+VL F1 1012/0 F2 1034/0 L1 1213/2 S2 167/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 23658 x 0 y 0 th 0.00
+VL F1 1031/0 F2 1041/0 L1 1231/2 S2 166/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 23958 x 0 y 0 th 0.00
+VL F1 1024/0 F2 1036/0 L1 1240/2 S2 164/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 24258 x 0 y 0 th 0.00
+VL F1 1034/0 F2 1040/0 L1 1250/2 S2 159/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 24558 x 0 y 0 th 0.00
+VL F1 1041/0 F2 1039/0 L1 1251/2 S2 163/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 24858 x 0 y 0 th 0.00
+VL F1 1041/0 F2 1043/0 L1 1220/2 S2 166/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 25158 x 0 y 0 th 0.00
+VL F1 1032/0 F2 1023/0 L1 1230/2 S2 158/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 25458 x 0 y 0 th 0.00
+VL F1 1038/0 F2 1045/0 L1 1228/2 S2 165/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 25758 x 0 y 0 th 0.00
+VL F1 1032/0 F2 1041/0 L1 1229/2 S2 156/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 26058 x 0 y 0 th 0.00
+VL F1 1025/0 F2 1035/0 L1 1243/2 S2 164/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 26358 x 0 y 0 th 0.00
+VL F1 1036/0 F2 1040/0 L1 1195/2 S2 160/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 26658 x 0 y 0 th 0.00
+VL F1 1023/0 F2 1034/0 L1 1217/2 S2 163/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 26958 x 0 y 0 th 0.00
+VL F1 1024/0 F2 1023/0 L1 1244/2 S2 163/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 27258 x 0 y 0 th 0.00
+VL F1 1034/0 F2 1022/0 L1 1207/2 S2 166/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 27558 x 0 y 0 th 0.00
+VL F1 1027/0 F2 1030/0 L1 1215/2 S2 165/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 27858 x 0 y 0 th 0.00
+VL F1 1042/0 F2 1043/0 L1 1219/2 S2 164/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 28158 x 0 y 0 th 0.00
+VL F1 1032/0 F2 1034/0 L1 1209/2 S2 165/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 28458 x 0 y 0 th 0.00
+VL F1 1027/0 F2 1040/0 L1 1240/2 S2 158/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 28758 x 0 y 0 th 0.00
+VL F1 1021/0 F2 1047/0 L1 1252/2 S2 164/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 29058 x 0 y 0 th 0.00
+VL F1 1055/0 F2 1026/0 L1 1211/2 S2 159/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 29358 x 0 y 0 th 0.00
+VL F1 1030/0 F2 1026/0 L1 1221/2 S2 163/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 29658 x 0 y 0 th 0.00
+VL F1 1029/0 F2 1038/0 L1 1243/2 S2 166/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 29958 x 0 y 0 th 0.00
+VL F1 1032/0 F2 1042/0 L1 1246/2 S2 168/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 30258 x 0 y 0 th 0.00
+VL F1 1029/0 F2 1022/0 L1 1227/2 S2 156/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 30558 x 0 y 0 th 0.00
+VL F1 1022/0 F2 1039/0 L1 1215/2 S2 165/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 30858 x 0 y 0 th 0.00
+VL F1 1051/0 F2 1039/0 L1 1245/2 S2 165/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 31158 x 0 y 0 th 0.00
+VL F1 1030/0 F2 1035/0 L1 1246/2 S2 159/0 PATH
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 31458 x 0 y 0 th 0.00
+VL F1 1037/0 F2 1037/0 L1 1248/2 S2 164/0 PATH
+L=23 (1.5 mm, 16 mm/s)  R=30 (1.9 mm, 21 mm/s)  AUTO VEL
+POSE t 31758 x 2 y 0 th 0.24
+VL F1 1059/0 F2 1050/0 L1 1214/2 S2 164/0 PATH
+L=375 (23.8 mm, 123 mm/s)  R=381 (24.2 mm, 127 mm/s)  AUTO VEL
+POSE t 32058 x 23 y 0 th 0.52
+VL F1 1044/0 F2 1034/0 L1 1175/2 S2 166/0 PATH
+L=1248 (79.4 mm, 211 mm/s)  R=1216 (77.2 mm, 201 mm/s)  AUTO VEL
+POSE t 32358 x 77 y 1 th 0.07
+VL F1 993/0 F2 991/0 L1 864/2 S2 167/0 PATH
+L=2458 (156.3 mm, 289 mm/s)  R=2418 (153.5 mm, 292 mm/s)  AUTO VEL
+POSE t 32658 x 153 y 0 th -0.25
+VL F1 921/0 F2 928/0 L1 665/2 S2 166/0 PATH
+L=3875 (246.4 mm, 297 mm/s)  R=3864 (245.3 mm, 299 mm/s)  AUTO VEL
+POSE t 32958 x 244 y -0 th -0.06
+VL F1 838/0 F2 840/0 L1 691/2 S2 162/0 PATH
+L=5262 (334.7 mm, 298 mm/s)  R=5248 (333.2 mm, 297 mm/s)  AUTO VEL
+POSE t 33258 x 332 y -0 th -0.07
+VL F1 762/0 F2 768/0 L1 735/2 S2 166/0 PATH
+L=6660 (423.6 mm, 297 mm/s)  R=6656 (422.6 mm, 298 mm/s)  AUTO VEL
+POSE t 33558 x 421 y -0 th -0.34
+VL F1 679/0 F2 673/0 L1 673/2 S2 162/0 PATH
+L=8051 (512.0 mm, 287 mm/s)  R=8063 (511.9 mm, 291 mm/s)  AUTO VEL
+POSE t 33858 x 510 y -1 th -0.19
+VL F1 593/0 F2 582/0 L1 765/2 S2 164/0 PATH
+L=9251 (588.3 mm, 262 mm/s)  R=9178 (582.7 mm, 218 mm/s)  AUTO VEL
+POSE t 34158 x 584 y -2 th -1.59
+VL F1 520/0 F2 508/0 L1 767/2 S2 168/0 PATH
+L=10636 (676.4 mm, 305 mm/s)  R=10155 (644.8 mm, 199 mm/s)  AUTO VEL
+POSE t 34458 x 659 y -8 th -8.46
+VL F1 422/0 F2 487/0 L1 667/2 S2 158/0 PATH
+L=12087 (768.7 mm, 310 mm/s)  R=11069 (702.8 mm, 188 mm/s)  AUTO VEL
+POSE t 34758 x 732 y -24 th -17.27
+VL F1 381/0 F2 499/7 L1 692/2 S2 159/0 PATH
+L=13536 (860.9 mm, 306 mm/s)  R=11987 (761.1 mm, 199 mm/s)  AUTO VEL
+POSE t 35058 x 802 y -52 th -26.09
+VL F1 597/0 F2 652/0 L1 713/2 S2 161/0 PATH
+L=14950 (950.8 mm, 295 mm/s)  R=12933 (821.1 mm, 204 mm/s)  AUTO VEL
+POSE t 35358 x 867 y -90 th -33.98
+VL F1 834/0 F2 1463/4 L1 819/2 S2 155/0 PATH
+L=16316 (1037.7 mm, 284 mm/s)  R=13929 (884.4 mm, 215 mm/s)  AUTO VEL
+POSE t 35658 x 926 y -135 th -40.24
+VL F1 1451/4 F2 1421/4 L1 706/2 S2 156/0 PATH
+L=17629 (1121.2 mm, 273 mm/s)  R=14966 (950.2 mm, 223 mm/s)  AUTO VEL
+POSE t 35958 x 981 y -186 th -45.00
+VL F1 1375/0 F2 1295/0 L1 640/2 S2 147/0 PATH
+L=18830 (1197.5 mm, 238 mm/s)  R=16126 (1023.9 mm, 262 mm/s)  AUTO VEL
+POSE t 36258 x 1033 y -240 th -45.94
+VL F1 1250/0 F2 1169/0 L1 600/2 S2 156/0 PATH
+L=19843 (1262.0 mm, 204 mm/s)  R=17487 (1110.3 mm, 298 mm/s)  AUTO VEL
+POSE t 36558 x 1088 y -292 th -40.78
+VL F1 1298/0 F2 1284/0 L1 750/2 S2 159/0 PATH
+L=20763 (1320.5 mm, 192 mm/s)  R=18923 (1201.4 mm, 309 mm/s)  AUTO VEL
+POSE t 36858 x 1148 y -337 th -32.57
+VL F1 1279/0 F2 1339/0 L1 701/2 S2 157/0 PATH
+L=21671 (1378.2 mm, 194 mm/s)  R=20381 (1294.0 mm, 309 mm/s)  AUTO VEL
+POSE t 37158 x 1214 y -372 th -23.82
+VL F1 554/0 F2 687/0 L1 748/2 S2 155/0 PATH
+L=22575 (1435.7 mm, 183 mm/s)  R=21750 (1380.9 mm, 246 mm/s)  AUTO VEL
+POSE t 37458 x 1282 y -397 th -16.12
+VL F1 149/7 F2 166/0 L1 704/2 S2 161/0 PATH
+L=22971 (1460.9 mm, 39 mm/s)  R=22401 (1422.3 mm, 125 mm/s)  AUTO VEL
+POSE t 37758 x 1315 y -405 th -12.29
+VL F1 108/0 F2 17/4 L1 800/2 S2 164/0 PATH
+L=23616 (1501.9 mm, 180 mm/s)  R=23389 (1485.0 mm, 252 mm/s)  AUTO VEL
+POSE t 38058 x 1365 y -413 th -6.51
+VL F1 61/0 F2 17/4 L1 705/2 S2 168/0 PATH
+L=24693 (1570.4 mm, 238 mm/s)  R=24700 (1568.2 mm, 277 mm/s)  AUTO VEL
+POSE t 38358 x 1441 y -419 th -2.91
+VL F1 1762/4 F2 1768/4 L1 676/2 S2 163/0 PATH
+L=25790 (1640.2 mm, 234 mm/s)  R=25947 (1647.4 mm, 260 mm/s)  AUTO VEL
+POSE t 38658 x 1515 y -421 th -0.34
+VL F1 1613/4 F2 1817/4 L1 842/2 S2 158/0 PATH
+L=26917 (1711.9 mm, 241 mm/s)  R=27164 (1724.7 mm, 254 mm/s)  AUTO VEL
+POSE t 38958 x 1590 y -421 th 1.15
+VL F1 1540/4 F2 1776/4 L1 928/2 S2 161/0 PATH
+L=28072 (1785.3 mm, 245 mm/s)  R=28361 (1800.7 mm, 252 mm/s)  AUTO VEL
+POSE t 39258 x 1664 y -419 th 1.50
+VL F1 1660/4 F2 1784/4 L1 739/2 S2 156/0 PATH
+L=29243 (1859.8 mm, 248 mm/s)  R=29543 (1875.7 mm, 251 mm/s)  AUTO VEL
+POSE t 39558 x 1739 y -417 th 1.63
+VL F1 1608/4 F2 1743/4 L1 677/0 S2 162/0 PATH
+L=30427 (1935.1 mm, 254 mm/s)  R=30724 (1950.7 mm, 249 mm/s)  AUTO VEL
+POSE t 39858 x 1814 y -415 th 1.56
+VL F1 1560/4 F2 1662/4 L1 768/2 S2 159/0 PATH
+L=31573 (2008.0 mm, 232 mm/s)  R=31931 (2027.3 mm, 265 mm/s)  AUTO VEL
+POSE t 40158 x 1889 y -413 th 2.17
+VL F1 1427/4 F2 1577/4 L1 868/2 S2 158/0 PATH
+L=32568 (2071.3 mm, 201 mm/s)  R=33300 (2114.3 mm, 304 mm/s)  AUTO VEL
+POSE t 40458 x 1964 y -407 th 7.79
+VL F1 1394/4 F2 1388/0 L1 778/2 S2 163/0 PATH
+L=33482 (2129.4 mm, 194 mm/s)  R=34749 (2206.2 mm, 309 mm/s)  AUTO VEL
+POSE t 40758 x 2037 y -391 th 16.65
+VL F1 1430/4 F2 1429/4 L1 883/2 S2 163/0 PATH
+L=34394 (2187.4 mm, 194 mm/s)  R=36197 (2298.2 mm, 306 mm/s)  AUTO VEL
+POSE t 41058 x 2107 y -364 th 25.18
+VL F1 1346/0 F2 1367/0 L1 895/2 S2 163/0 PATH
+L=35326 (2246.7 mm, 203 mm/s)  R=37624 (2388.8 mm, 299 mm/s)  AUTO VEL
+POSE t 41358 x 2172 y -327 th 33.16
+VL F1 1393/4 F2 1370/4 L1 801/2 S2 169/0 PATH
+L=36311 (2309.3 mm, 213 mm/s)  R=39004 (2476.4 mm, 291 mm/s)  AUTO VEL
+POSE t 41658 x 2233 y -283 th 39.50
+VL F1 1447/4 F2 1608/4 L1 828/2 S2 148/0 PATH
+L=37341 (2374.8 mm, 224 mm/s)  R=40331 (2560.7 mm, 278 mm/s)  AUTO VEL
+POSE t 41958 x 2288 y -232 th 44.54
+VL F1 998/0 F2 1617/4 L1 1000/2 S2 154/0 PATH
+L=37986 (2415.8 mm, 12 mm/s)  R=41079 (2608.1 mm, 15 mm/s)  AUTO HOLD
+POSE t 42258 x 2320 y -200 th 46.32
+VL F1 868/0 F2 1598/4 L1 1014/2 S2 155/0 PATH
+L=37971 (2414.9 mm, -14 mm/s)  R=41076 (2608.0 mm, 0 mm/s)  AUTO MOVE
+POSE t 42558 x 2320 y -200 th 46.19
+VL F1 928/0 F2 1656/4 L1 1092/2 S2 153/0 PATH
+L=37906 (2410.7 mm, -28 mm/s)  R=41017 (2604.2 mm, -27 mm/s)  AUTO MOVE
+POSE t 42858 x 2317 y -203 th 46.69
+VL F1 928/0 F2 1540/4 L1 1083/2 S2 159/0 PATH
+L=37631 (2393.2 mm, -71 mm/s)  R=40727 (2585.8 mm, -72 mm/s)  AUTO MOVE
+POSE t 43158 x 2305 y -216 th 46.43
+VL F1 941/0 F2 1524/4 L1 1095/2 S2 159/0 PATH
+L=37241 (2368.4 mm, -92 mm/s)  R=40319 (2559.9 mm, -96 mm/s)  AUTO MOVE
+POSE t 43458 x 2287 y -234 th 46.06
+VL F1 933/0 F2 1514/4 L1 1038/2 S2 155/0 PATH
+L=36833 (2342.5 mm, -74 mm/s)  R=39936 (2535.6 mm, -64 mm/s)  AUTO MOVE
+POSE t 43758 x 2270 y -252 th 46.35
+VL F1 888/0 F2 1481/4 L1 1024/2 S2 160/0 PATH
+L=36568 (2325.6 mm, -46 mm/s)  R=39674 (2518.9 mm, -47 mm/s)  AUTO MOVE
+POSE t 44058 x 2258 y -264 th 46.46
+VL F1 976/0 F2 1122/7 L1 1167/2 S2 157/0 PATH
+L=36459 (2318.7 mm, -10 mm/s)  R=39558 (2511.6 mm, -11 mm/s)  AUTO MOVE
+POSE t 44358 x 2253 y -270 th 46.35
+VL F1 1000/0 F2 1574/4 L1 937/2 S2 159/0 PATH
+DONE L=-98.6 R=-98.7 sync_max=1.6 t=2080
+FAULT, motors stopped. first fault 0x11
+L=36433 (2317.1 mm, 0 mm/s)  R=39522 (2509.3 mm, 0 mm/s)  FAULT OFF
+POSE t 44658 x 2252 y -271 th 46.23
+VL F1 976/0 F2 1561/4 L1 1042/2 S2 152/0 PATH
+L=36433 (2317.1 mm, 0 mm/s)  R=39522 (2509.3 mm, 0 mm/s)  FAULT OFF
+POSE t 44958 x 2252 y -271 th 46.19
+VL F1 1009/0 F2 1672/4 L1 959/2 S2 158/0 PATH
+L=36433 (2317.1 mm, 0 mm/s)  R=39522 (2509.3 mm, 0 mm/s)  FAULT OFF
+POSE t 45258 x 2252 y -271 th 46.19
+VL F1 1012/0 F2 1589/4 L1 1003/2 S2 156/0 PATH
+L=36433 (2317.1 mm, 0 mm/s)  R=39522 (2509.3 mm, 0 mm/s)  FAULT OFF
+POSE t 45558 x 2252 y -271 th 46.19
+VL F1 990/0 F2 1424/4 L1 1065/2 S2 157/0 PATH
+L=36433 (2317.1 mm, 0 mm/s)  R=39522 (2509.3 mm, 0 mm/s)  FAULT OFF
+POSE t 45858 x 2252 y -271 th 46.19
+VL F1 997/0 F2 1563/4 L1 877/2 S2 162/0 PATH
+L=36433 (2317.1 mm, 0 mm/s)  R=39522 (2509.3 mm, 0 mm/s)  FAULT OFF
+POSE t 46158 x 2252 y -271 th 46.19
+VL F1 1013/0 F2 1590/4 L1 1011/2 S2 156/0 PATH
+L=36433 (2317.1 mm, 0 mm/s)  R=39522 (2509.3 mm, 0 mm/s)  FAULT OFF
+POSE t 46458 x 2252 y -271 th 46.19
+VL F1 1000/0 F2 1552/4 L1 990/2 S2 155/0 PATH
+L=36433 (2317.1 mm, 0 mm/s)  R=39522 (2509.3 mm, 0 mm/s)  FAULT OFF
+POSE t 46758 x 2252 y -271 th 46.21
+VL F1 1017/0 F2 1631/4 L1 982/2 S2 153/0 PATH
+L=36433 (2317.1 mm, 0 mm/s)  R=39522 (2509.3 mm, 0 mm/s)  FAULT OFF
+POSE t 47058 x 2252 y -271 th 46.21
+VL F1 1000/0 F2 1565/4 L1 1102/2 S2 152/0 PATH
+L=36433 (2317.1 mm, 0 mm/s)  R=39522 (2509.3 mm, 0 mm/s)  FAULT OFF
+POSE t 47358 x 2252 y -271 th 46.21
+VL F1 998/0 F2 1443/4 L1 1026/2 S2 155/0 PATH
+L=36433 (2317.1 mm, 0 mm/s)  R=39522 (2509.3 mm, 0 mm/s)  FAULT OFF
+POSE t 47658 x 2252 y -271 th 46.21
+VL F1 1000/0 F2 1625/4 L1 1003/2 S2 157/0 PATH
+L=36433 (2317.1 mm, 0 mm/s)  R=39522 (2509.3 mm, 0 mm/s)  FAULT OFF
+POSE t 47958 x 2252 y -271 th 46.23
+VL F1 1003/0 F2 1657/4 L1 1020/2 S2 156/0 PATH
+L=36433 (2317.1 mm, 0 mm/s)  R=39522 (2509.3 mm, 0 mm/s)  FAULT OFF
+POSE t 48258 x 2252 y -271 th 46.23
+VL F1 1010/0 F2 1435/4 L1 1071/2 S2 154/0 PATH
+L=36433 (2317.1 mm, 0 mm/s)  R=39522 (2509.3 mm, 0 mm/s)  FAULT OFF
+POSE t 48558 x 2252 y -271 th 46.23
+VL F1 1024/0 F2 1636/4 L1 957/2 S2 159/0 PATH
+> s
+STOP
+L=36433 (2317.1 mm, 0 mm/s)  R=39522 (2509.3 mm, 0 mm/s)  FAULT OFF
+POSE t 48858 x 2252 y -271 th 46.24
+VL F1 988/0 F2 1564/4 L1 1043/2 S2 158/0 PATH
+L=36433 (2317.1 mm, 0 mm/s)  R=39522 (2509.3 mm, 0 mm/s)  FAULT OFF
+POSE t 49158 x 2252 y -271 th 46.24
+VL F1 1023/0 F2 1609/4 L1 1143/2 S2 158/0 PATH
+L=36433 (2317.1 mm, 0 mm/s)  R=39522 (2509.3 mm, 0 mm/s)  FAULT OFF
+POSE t 49458 x 2252 y -271 th 46.24
+VL F1 1024/0 F2 1586/4 L1 970/2 S2 158/0 PATH
+> a
+Auto print OFF
+
+HELLO MR2006B fw 0.4-phase4 5956e95-dirty Debug reset=0x0A calib=0
+reset by watchdog
+ 1 sys_time OK
+ 2 mot      OK
+ 3 enc      OK
+ 4 par      OK
+ 6 clock    OK
+ 7 bat      OK
+ 8 imu      OK
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    OK
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+
+HELLO MR2006B fw 0.4-phase4 5956e95-dirty Debug reset=0x02 calib=0
+ 1 sys_time OK
+ 2 mot      OK
+ 3 enc      OK
+ 4 par      OK
+ 6 
+HELLO MR2006B fw 0.4-phase4 0967910-dirty Debug reset=0x02 calib=0
+last hard fault: code 0x02 msp 0x20000BB0
+  00000008 FFFFFFF9 00000001 00000200
+  0000AAAA 00000008 00000000 2000053D
+  20000000 21000200 20000001 00000000
+ 1 sys_time OK
+ 2 mot      OK
+ 3 enc      OK
+ 4 par      OK
+ 6 clock    OK
+ 7 bat      OK
+ 8 imu      OK
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    OK
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+> P639=0.2
+P639 fwd_alias_r=2.00000e-01 m
+> P753=0.2
+P753 evd_obs_depth=2.00000e-01 m
+> P751=0.05
+P751 evd_obs_extra=5.00000e-02 m
+> P754=0.2
+P754 evd_vy_out=2.00000e-01 m/s
+> P755=0.2
+P755 evd_vy_back=2.00000e-01 m/s
+> P756=0.5
+P756 evd_ay=5.00000e-01 m/s2
+> P759=1
+P759 evd_en=1.00000e+00 bool
+> P760=0.8
+> P758=0
+P758 evd_back_m=0.0 m
+> EVL
+ERR unknown, ? for help
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 1087 mm st 0 sig 1992 amb 600 age 29 ms 
+F2 1085 mm st 0 sig 1784 amb 624 age 25 ms 
+L1 1037 mm st 2 sig 208 amb 32 age 21 ms 
+S2 164 mm st 0 sig 4152 amb 8 age 17 ms PATH
+> EKF
+EKF x 0.0 y 0.0 mm th 0.00 deg bg -2.038 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.004 deg/s; slips 0, step 157 us
+ZUPT acc 23 rej 0 nis 0.36
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> RUN
+OK AUTO
+> s
+STOP
+
+HELLO MR2006B fw 0.4-phase4 0967910-dirty Debug reset=0x02 calib=0
+ 1 sys_time OK
+ 2 mot      OK
+ 3 enc      OK
+ 4 par      OK
+ 6 clock    OK
+ 7 bat      OK
+ 8 imu      OK
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    OK
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 850 mm st 0 sig 4016 amb 608 age 26 ms 
+F2 843 mm st 0 sig 3600 amb 648 age 22 ms 
+L1 695 mm st 2 sig 0 amb 24 age 18 ms 
+S2 161 mm st 0 sig 4184 amb 16 age 42 ms PATH
+> P639=0.2
+P639 fwd_alias_r=2.00000e-01 m
+> P753=0.2
+P753 evd_obs_depth=2.00000e-01 m
+> P751=0.05
+P751 evd_obs_extra=5.00000e-02 m
+> P754=0.2
+P754 evd_vy_out=2.00000e-01 m/s
+> P755=0.2
+P755 evd_vy_back=2.00000e-01 m/s
+> P756=0.5
+P756 evd_ay=5.00000e-01 m/s2
+> P759=1
+P759 evd_en=1.00000e+00 bool
+> P760=0.8
+P760 evd_fly_range=8.00000e-01 m
+> P758=0
+P758 evd_back_m=0.0 m
+> RUN
+OK AUTO
+> s
+STOP
+
+HELLO MR2006B fw 0.4-phase4 0967910-dirty Debug reset=0x02 calib=0
+ 1 sys_time OK
+ 2 mot      OK
+ 3 enc      OK
+ 4 par      OK
+ 6 clock    OK
+ 7 bat      OK
+ 8 imu      OK
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    OK
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+> 'Test 
+ERR unknown, ? for help
+> P639=0.2
+P639 fwd_alias_r=2.00000e-01 m
+> P753=0.2
+P753 evd_obs_depth=2.00000e-01 m
+> P751=0.05
+P751 evd_obs_extra=5.00000e-02 m
+> P754=0.2
+P754 evd_vy_out=2.00000e-01 m/s
+> P755=0.2
+P755 evd_vy_back=2.00000e-01 m/s
+> P756=0.5
+P756 evd_ay=5.00000e-01 m/s2
+> P759=1
+P759 evd_en=1.00000e+00 bool
+> P760=0.8
+P760 evd_fly_range=8.00000e-01 m
+> P758=0
+P758 evd_back_m=0.0 m
