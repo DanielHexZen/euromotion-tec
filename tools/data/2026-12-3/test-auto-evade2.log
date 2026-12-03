@@ -1,0 +1,86 @@
+> #test with USB
+ERR unknown, ? for help
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 1112 mm st 0 sig 2296 amb 304 age 27 ms 
+F2 1116 mm st 0 sig 2016 amb 568 age 23 ms 
+L1 828 mm st 2 sig 160 amb 8 age 19 ms 
+S2 160 mm st 0 sig 4496 amb 0 age 15 ms PATH
+
+HELLO MR2006B fw 0.4-phase4 7375d77-dirty Debug reset=0x02 calib=0
+ 1 sys_time OK
+ 2 mot      OK
+ 3 enc      OK
+ 4 par      OK
+ 6 clock    OK
+ 7 bat      OK
+ 8 imu      OK
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    OK
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+> P759=1
+P759 evd_en=1.00000e+00 bool
+> P760=1.0
+P760 evd_fly_range=1.00000e+00 m
+> P758=0
+P758 evd_back_m=0.0 m
+> RUN
+OK AUTO
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 103 mm st 7 sig 2480 amb 408 age 29 ms 
+F2 130 mm st 7 sig 2336 amb 576 age 25 ms 
+L1 892 mm st 2 sig 544 amb 16 age 37 ms 
+S2 164 mm st 0 sig 4048 amb 16 age 19 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 119 mm st 0 sig 2560 amb 608 age 18 ms 
+F2 17 mm st 4 sig 2056 amb 584 age 42 ms 
+L1 866 mm st 2 sig 464 amb 32 age 24 ms 
+S2 167 mm st 0 sig 4064 amb 8 age 34 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 107 mm st 7 sig 2024 amb 784 age 22 ms 
+F2 17 mm st 4 sig 1880 amb 736 age 18 ms 
+L1 898 mm st 2 sig 520 amb 24 age 30 ms 
+S2 166 mm st 0 sig 3896 amb 16 age 26 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 146 mm st 0 sig 2280 amb 704 age 29 ms 
+F2 136 mm st 7 sig 2216 amb 496 age 41 ms 
+L1 889 mm st 2 sig 552 amb 16 age 23 ms 
+S2 164 mm st 0 sig 4040 amb 24 age 19 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 116 mm st 0 sig 2480 amb 552 age 31 ms 
+F2 17 mm st 4 sig 2288 amb 424 age 27 ms 
+L1 870 mm st 2 sig 488 amb 16 age 23 ms 
+S2 160 mm st 0 sig 4144 amb 8 age 19 ms PATH
+> s
+STOP
