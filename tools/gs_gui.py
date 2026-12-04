@@ -738,6 +738,9 @@ class App:
                 if self.port("usb") and self.port("usb").mode != "bin" and not sent:
                     self._hlog(["USB is not binary: send BIN in the console first, a binary command to a text port is lost"])
                     return
+                if not sent and self.port("usb"):
+                    self.port("usb").send_cmd("PING")           # H11b finding 2026-12-04: the first uplink frame after BIN is lost, a PING takes it
+                    sent.append("usb: PING (first frame is lost)")
             p = self.port(role)
             if p and role in self.threads:
                 (p.send_console(cmd[1:]) if cmd.startswith("@") else p.send_cmd(cmd))      # "@..." = console line
