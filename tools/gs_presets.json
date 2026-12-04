@@ -5,5 +5,7 @@
   "phase6 evasion on": {"759": 1},
   "classroom: evade (D-106)": {"_note": "flying lane change right; 639/640 alias filter not included, measure with VL (D-105)",
                                 "759": 1, "751": 0.05, "753": 0.2, "754": 0.2, "755": 0.2, "756": 0.5, "760": 0.8},
+  "classroom: evade two backpacks": {"_note": "fixed 0.77 m arc right, start at 1.2 m: SIL 2026-12-04, 2 x 0.3 x 0.25 m, >= 11 cm clear left/middle/right; check VL sees the backpack at 1.2 m",
+                                     "759": 1, "751": 0.42, "753": 0.3, "754": 0.2, "755": 0.2, "756": 0.5, "760": 1.2},
   "classroom: wait (evd off, spec defaults)": {"759": 0, "751": 0.10, "753": 0.5, "754": 0.15, "755": 0.08, "756": 0.3, "760": 0}
 }
