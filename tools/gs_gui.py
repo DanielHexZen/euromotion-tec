@@ -1103,6 +1103,12 @@ class App:
                             "Is the vehicle at the start point, with the wheels against a straight bar along the start line (field test: aligning by eye "
                             "caused most of the drift), and the radio NOT binary (a transmitting HC-12 disturbs the IMU)?" % c):
             return
+        last = p.hist["telem_fast"][-1][1] if p.hist["telem_fast"] else None
+        if last and last["mode"] == 3:
+            # Paused AUTO (AUTO_STOPPED): MODE AUTO alone is a resume with the old pose (D-87). Field test 2026-12-03:
+            # carried back to the start, resumed at x = 10 m with th = -25 deg, drove off to the left. IDLE first.
+            self._mode_req(p, 0, "IDLE")
+            p.txq.append(("wait", 0.5))
         self._mode_req(p, 3, "AUTO")
         self.mnote.set("MODE AUTO sent (a refused start shows as EV_START_REFUSED in the console tab)")
 
@@ -1611,7 +1617,7 @@ class FakeVehicle:
         self.out, self.rx, self.seq, self.last, self.slow = bytearray(), [], 0, 0.0, 0.0
         self.dec = L.Decoder(vid)
         self.params, self.x, self.vmode, self.fault = {161: 0.3, 901: 0.0, 902: 100.0}, 0.0, 0, False
-        self.seg, self.still = 0, True
+        self.seg, self.still, self.mode_log = 0, True, []
         self.role, self.capture, self.state, self.wp, self.pose, self.cap, self.cap_until, self.drop_once, self.evq = role, capture, 0, 255, None, None, 0.0, None, []
         self.out += b"\r\nHELLO MR2006B fw 0.7-phase7 24ce55e-dirty Debug reset=0x02 calib=0\r\nready, ? for help\r\n> "
 
@@ -1685,6 +1691,7 @@ class FakeVehicle:
                     self._hello()
                 elif typ == 0x22:
                     m, cur = pl[0], self.vmode                     # app_mode_req: IDLE 0, BENCH 1, MANUAL 2, AUTO 3
+                    self.mode_log.append(m)
                     res = 0
                     if cur == 4:                                   # FAULT refuses every MODE (field test 2026-12-03)
                         res = 5
@@ -1877,6 +1884,11 @@ def selftest():
         pump(0.5)
         app.m_start()
         check(pump(3, lambda: vehicles["fake-usb"].vmode == 3), "after CLEAR, Start AUTO starts")
+        pump(0.5)
+        vehicles["fake-usb"].mode_log.clear()
+        app.m_start()                                   # vehicle in AUTO (paused or running): IDLE first, never a resume
+        check(pump(3, lambda: vehicles["fake-usb"].mode_log[-2:] == [0, 3]) and vehicles["fake-usb"].vmode == 3,
+              "Start AUTO from AUTO sends MODE IDLE first, then MODE AUTO (a fresh start, pose to the course start)")
         app.m_idle()
         pump(1.0)
         app.mmode.set("BENCH")
