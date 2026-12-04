@@ -141,7 +141,8 @@ void ekf_predict(ekf_t *e, const ekf_odo_t *u)
         ds  = s * dse;
     }
     if (dt > 0.0f) { e->w_meas = imu ? (dpsi / dt - e->x[3]) : ((u->ds_r - u->ds_l) / (p->odo_wheelbase * dt)); }
-    const float phi = e->x[2] + 0.5f * dth, c = cosf(phi), n = sinf(phi);
+    /* D-109: the vehicle runs at odo_crab to its heading (sideslip/axle skew); ponytail: same sign reversing */
+    const float phi = e->x[2] + 0.5f * dth + p->odo_crab, c = cosf(phi), n = sinf(phi);
     e->x[0] += ds * c;
     e->x[1] += ds * n;
     e->x[2] = wrap_pi(e->x[2] + dth);

@@ -1,7 +1,7 @@
 # MR2006B Vehicle Firmware — Implementation Specification
 
 > **Status:** Draft for review
-> **Version:** 1.51 (phases 3–6 merged on `phase7-integration`, phase switches as parameters, Jardín course, ground-station GUI (D-107), latest D-107; 2026-12-03)
+> **Version:** 1.52 (phases 3–6 merged on `phase7-integration`, phase switches as parameters, Jardín course, ground-station GUI (D-107), latest D-109; 2026-12-04)
 > **Last Updated:** 2026-11-30 (course week 11 of 16; version 1.0 of 2026-10-14 was written in week 6)
 > **Authors:** Dani (system design, goals), Claude (specification)
 > **Scope:** all code that runs on the NUCLEO-F446RE of the MR2006B vehicle, and the host-side tools the firmware depends on (course generator, unit tests)
@@ -1158,7 +1158,7 @@ st_t ekf_pose_at(const ekf_t *e, uint32_t t_us, float *x, float *y, float *th);
 Δθ   = still ? 0 : (dpsi − b_g·dt)                          (IMU mode)
 Δθ   = still ? 0 : (ds_r − ds_l) / b                        (encoder mode, §7.17.7)
 Δs   = still ? 0 : s·Δs_e
-φ    = θ + Δθ/2
+φ    = θ + Δθ/2 + odo_crab                                  (D-109)
 x   += Δs·cos φ          y += Δs·sin φ          θ = wrap(θ + Δθ)          b_g, s unchanged
 ```
 
@@ -1351,7 +1351,7 @@ speed:   v_ref = min( v_max_seg, v_limit,
                       v_prev + nav_a_acc·dt )
          v_end = 0 if STOP_AT_END, else v_max of the next segment
 gains:   k_ψ = 2·ζ·ω_n          k_y = ω_n² / max(|v_ref|, nav_v_min)
-turn:    ω = κ·v_ref − k_ψ·e_ψ − k_y·(e_y − y_off)
+turn:    ω = κ·v_ref − k_ψ·e_ψ − k_y·(e_y − y_off)   (e_ψ from the course θ̂ + odo_crab, D-109)
 limits:  |ω| ≤ nav_w_max;  drv applies the wheel-speed limit (REQ-DRV-03)
 ```
 
@@ -1762,6 +1762,7 @@ All values are SI. Flag **L** = may change at any time (live), **S** = only whil
 | 204 | `odo_backlash_l` | 0 | counts | 0–200 | S | D | `[MEASURE]` calibration `L` |
 | 205 | `odo_backlash_r` | 0 | counts | 0–200 | S | D | idem |
 | 206 | `enc_mt_zero_s` | 0.1 | s | 0.02–1 | L | D | M/T zero-speed timeout |
+| 207 | `odo_crab` | −8.4e-3 | rad | −0.05–0.05 | S | M | `[VERIFY]` course over ground minus heading (sideslip, axle skew); EKF position prediction and `nav` heading error; host tests build with 0 (D-109) |
 | 300 | `bat_ratio` | 5.7 | – | 4–8 | S | D | divider `[MEASURE]` multimeter |
 | 301 | `bat_tau` | 0.2 | s | 0.05–5 | L | D | |
 | 302 | `bat_warn_v` | 10.5 | V | 9.5–12 | L | D | |
@@ -2390,6 +2391,7 @@ Each decision has a short rationale. Each can be reversed; the column "To revers
 | D-106 | **EVADE hands over to DRIVE only when the vehicle is back on the path (team, 2026-12-03, classroom).** With `evd_vy_back` 0.2 m/s and `evd_ay` 0.5 m/s² the offset profile `y_off` reached 0 while the vehicle still lagged ≈ 0.2 m beside the path (heading 46° at the stop); EVADE ended on `!evd_active`, DRIVE's cross-track bound (`gnd_ey_max` 0.15 m, D-84) tripped → RECOVER, back-off 0.1 m, still outside → `F_GND_INTERLOCK` (`tools/data/2026-12-3/test-auto-evade4-short-path.log`). Now EVADE → DRIVE needs `!evd_active` and \|e_y − bias\| < `gnd_ey_max`/2. Inside EVADE there is no cross-track bound (as before); `front_blocked` and D-104 stay. `t_msn` `evade_fast_return`: 755 0.2 / 756 0.5 without RECOVER or MOVE (failed before the change); the classroom set 754 0.2, 755 0.2, 756 0.5, 760 0.8 (751 0.05, 753 0.2) passes a 0.2 m box ≥ 4 cm clear in the kinematic model and is back on the path < 1.3 m after the face | a faster return than the nav can follow ended the evasion in a fault | a larger `gnd_ey_max` (weakens the left bound of D-84); slower profiles only (the demo wants the short evasion) |
 | D-107 | **Phase-7 version and ground-station GUI (team, 2026-12-03).** (1) `phase7-integration` reports `APP_VERSION` "0.7-phase7", `HELLO` fw 0.7 (was 0.4 like `phase4-telemetry`); effective with the next flash. (2) `tools/gs_gui.py` (Tkinter + matplotlib + pyserial, on top of `tools/gs_log.py`): USB and radio at once, build detection from the `HELLO` git hash with the parameter catalogue and state names read from `par_table.h`/`msn.h` at that commit, switches a text port to binary with `BIN` itself, parameter panel, logs to `tools/data/<date>/<label>/`, H11b runner for both builds with the doc update, map tagger (right side; Grass/Kerb/Flat edge/Bins, waypoints, physical legs, generation of the course YAML with validation, G-20 … G-24). parameter log and presets, status banner, STOP on Esc/space, `--demo`, course overlay. Decisions capture tab (set 0..3, USB download with re-fetch), gate evaluation H12/H14/H15 from the AUTO log and tape offsets, G-1 … G-26 in `GS_GUI_PLAN.md` | both builds said 0.4, so a log could not tell them apart without the hash; the gates H11b and the edge survey need a live view and a log in one place | `ground_station/` (older protocol); a GUI was not needed for the gate (§ PHASE4 §3) |
 | D-108 | **`ekf_bg_drive` −1.4e-3 → −1.31e-3 rad/s (2026-12-03).** Every AUTO leg 1 with the wheels on the bar ended to the right while the EKF held y ≈ 0. With `nav` closing the heading loop on the gyro, a lateral offset growing as y = ω_d·s²/(2v) is a residual rate error ω_d (a start misalignment adds a linear term). v = 0.30 m/s: `AUTO-8-16m` 8/32 mm at 8/16 m → 7.5e-5 rad/s (pure quadratic); `AUTO-8-16m-2` 40/105 mm → 11.7e-5 (plus 0.20° alignment); `auto-run-1` 30 mm at 16.45 m → 6.7e-5; mean 8.6e-5 rad/s (0.005 °/s), spread ±2.7e-5 (±12 mm at 16 m). The EKF uses `dpsi − ekf_bg_drive·dt` while driving, so a right drift raises the parameter by ω_d. `auto-test-3` (180 mm, 40e-5) is left out: the only run with a pause (75 s at 9.3 m), five times the others, not a rate error of this kind. A wheel-size difference does not drift the AUTO heading (gyro loop), it only changes the steering share | three runs, all to the right, all with −1.4e-3 | include `auto-test-3` (−1.24e-3); leave −1.4e-3 until the leg-1 test at 4/8/12/16 m |
+| D-109 | **Crab angle `odo_crab` (2026-12-04).** AUTO leg 1 after D-108 (`new-p-test`, straightedge alignment, no visible cross slope): taped 15/45/70/130 mm right at 2/4/8/16 m, linear in s (0.43/0.64/0.50/0.47°), so a constant direction error, not a rate error (ω_d ≈ 0, D-108 kept). The EKF heading stayed within ±0.3° over the start and the glitch filter cannot drop 0.5° (needs ≈ 140 °/s), so the vehicle runs at an angle to its heading that the gyro cannot see (tyre sideslip from the left/right asymmetry, duty ≈ 478/450 at the same speed, or axle skew to the chassis edge). Least-squares slope through zero: 8.4 mm/m → `odo_crab` = −8.4e-3 rad (right = negative, e_y left positive). New parameter 207 adds it to φ in the EKF position prediction (§7.17.2), so the EKF sees the drift, and to the heading in `nav_follow` before `map_seg_frame`, so `nav` steers the course and holds e_y = 0 (with the EKF part alone a steady offset k_ψ·crab/k_y ≈ 2 mm would stay). Heading-based checks (alignment, turns, `msn`, edge geometry) keep the body heading. Tests: `t_ekf_pred` (position at the crab angle, heading unchanged), `t_nav_line` (rig with a true crab holds the line). Ceiling: one constant with the same sign when reversing; the run-to-run spread (30 mm to 180 mm at 16 m) stays | linear drift of about 0.5° right on every leg 1 with aligned wheels | reverse leg 1 first to separate vehicle from floor (a cross slope would flip the side); speed- or load-dependent crab |
 
 ---
 
@@ -2525,3 +2527,4 @@ If the calibration firmware is used (D-31, D-47), its results map as follows; wi
 | 1.49 | 2026-12-03 | Dani / Claude | D-106: EVADE ends when the vehicle is back on the path |
 | 1.50 | 2026-12-03 | Dani / Claude | D-107: phase-7 build reports fw 0.7, ground-station GUI `tools/gs_gui.py` (G-1 … G-26 in `GS_GUI_PLAN.md`); the earlier entry of this branch called D-100 and then D-102 and D-104 is renumbered because the team's D-100, D-102 and D-104 took the numbers |
 | 1.51 | 2026-12-03 | Dani / Claude | D-108: `ekf_bg_drive` (523) −1.31e-3 rad/s from three AUTO leg-1 runs |
+| 1.52 | 2026-12-04 | Dani / Claude | D-109: `odo_crab` (207) −8.4e-3 rad, crab angle in the EKF prediction and `nav` |

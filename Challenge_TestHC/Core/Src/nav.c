@@ -38,7 +38,7 @@ nav_cmd_t nav_follow(nav_t *n, const ekf_out_t *est, float v_limit, float y_off,
     const par_t *p = par();
     nav_cmd_t c = { .type = NAV_VEL };
     map_frame_t f;
-    map_seg_frame(n->sg, est->x[0], est->x[1], est->x[2], &f);
+    map_seg_frame(n->sg, est->x[0], est->x[1], wrap_pi(est->x[2] + p->odo_crab), &f);   /* D-109: steer the course */
     if (!isfinite(f.s + f.e_y + f.e_psi)) {
         c.type = NAV_STOP;
         return c;

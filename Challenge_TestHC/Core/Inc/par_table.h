@@ -8,6 +8,9 @@
 #define PAR_S 2U
 
 /* D-97: vehicle value; the host tests model an ideal gyro and build with 0 (test/Makefile). */
+#ifndef ODO_CRAB
+#define ODO_CRAB (-8.4e-3f)       /* D-109: leg 1 taped 15/45/70/130 mm right at 2/4/8/16 m */
+#endif
 #ifndef EKF_BG_DRIVE
 #define EKF_BG_DRIVE (-1.31e-3f)   /* D-108: -1.4e-3 + 8.6e-5 from three AUTO leg-1 runs */
 #endif
@@ -59,6 +62,7 @@
     X(204, odo_backlash_l,   0.0f,      "counts",  0.0f,    200.0f, PAR_S) \
     X(205, odo_backlash_r,   0.0f,      "counts",  0.0f,    200.0f, PAR_S) \
     X(206, enc_mt_zero_s,    0.1f,      "s",       0.02f,   1.0f,   PAR_L) \
+    X(207, odo_crab,         ODO_CRAB,  "rad",     -0.05f,  0.05f,  PAR_S) /* D-109: course over ground minus heading, [VERIFY] */ \
     X(300, bat_ratio,        5.7f,      "-",       4.0f,    8.0f,   PAR_S) \
     X(301, bat_tau,          0.2f,      "s",       0.05f,   5.0f,   PAR_L) \
     X(302, bat_warn_v,       10.5f,     "V",       9.5f,    12.0f,  PAR_L) \

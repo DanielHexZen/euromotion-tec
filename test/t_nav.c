@@ -44,6 +44,22 @@ void t_nav_line(void)
     CHECK(r.fault == F_NONE);
     printf("    overshoot %.1f %%, final e_y %.2f mm\n", -min_ey / 0.2 * 100.0, r.y * 1000.0);
 
+    REQ("REQ-NAV-01, D-109: a vehicle running at a crab angle holds the line when odo_crab matches");
+    for (int k = 0; k < 2; k++) {
+        CHECK(par_set(207U, k ? -8.0e-3f : 0.0f) == ST_OK);
+        rig_init(&r, 1.0, 1.0, 0.0, 0.0, 0.0);
+        r.crab = -8.0e-3;
+        nav_init(&n);
+        rig_est(&r, &est);
+        nav_begin_segment(&n, &LINES[0], &est, 0.0f);
+        (void)follow(&r, &n, 0.0f, 3000);                              /* 60 s */
+        const double y_ss = 2.0 * (double)par()->nav_zeta * (double)V * 8.0e-3 / (double)par()->nav_wn;   /* k_psi*crab/k_y */
+        if (k) { CHECK(fabs(r.y) < 0.002); CHECK_NEAR(r.th, 8.0e-3, 5.0e-4); }
+        else   { CHECK_NEAR(r.y, -y_ss, 0.5e-3); }
+        printf("    odo_crab %s: e_y %.1f mm\n", k ? "-8e-3" : "0", r.y * 1000.0);
+    }
+    CHECK(par_set(207U, 0.0f) == ST_OK);
+
     REQ("REQ-NAV-01: y_off moves the path, speed ramps with nav_a_acc and respects v_limit");
     rig_init(&r, 1.0, 1.0, 0.0, 0.0, 0.0);
     nav_init(&n);

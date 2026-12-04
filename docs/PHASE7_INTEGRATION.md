@@ -63,6 +63,8 @@ Logs in `tools/data/2026-12-1/` and `tools/data/2026-12-2/` (README there). Firm
 
 `ekf_bg_drive` (523) −1.4e-3 → −1.31e-3 rad/s from the three clean AUTO leg-1 runs (D-108, spec 1.51): expected leg-1 offset at 16 m within about ±12 mm, no longer always right.
 
+**2026-12-04 (`new-p-test`, `d56915e`):** leg 1 taped 15/45/70/130 mm right at 2/4/8/16 m, linear: a constant crab of about 0.48° the gyro cannot see (alignment with the straightedge, no visible cross slope, no start jolt in the EKF heading). New parameter 207 `odo_crab` = −8.4e-3 rad in the EKF prediction and `nav` (D-109, spec 1.52); change it while stationary with `Podo_crab=<rad>` (more negative = steers further left), the GUI parameter panel works too. Check: leg 1 at 4/8/16 m again, expected within the run-to-run spread (±25 mm at 16 m).
+
 **Next:** flash the new course and check that the first S2 contact on leg 3c gives an accepted edge update (EKF e_y jumps by up to ≈ 1.7 m, the vehicle steers left; if it ends in RECOVER: `ekf_rej`, heading > 20° towards the edge or contact > 3 s); tape leg 2 at 0, 4 and 8 m before touching `imu_gz_scale` (the `W` test contradicts a 9 % scale error); decide the corner bound (D-98); waypoints (positions, hold times); tilt F1/F2 up 5–6° (91 mm high); fix the HC-12 interference before H11b.
 
 ## 1. Order and why

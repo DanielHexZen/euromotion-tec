@@ -18,6 +18,7 @@ typedef struct {
     uint32_t k;
     drv_out_t out;
     double x, y, th, w_true;           /* true pose and yaw rate */
+    double crab;                       /* true course minus heading (D-109) */
     double pl[2];
     bool reversed;
     int32_t cnt_prev[2];
@@ -38,8 +39,8 @@ static inline void rig_tick(rig_t *r)
     sim_advance(&r->plant, r->out.duty_d, r->out.enable, (double)CTRL_DT_S);
     const double dl = r->plant.w[0].x - r->pl[0], dr = r->plant.w[1].x - r->pl[1];
     const double dth = (dr - dl) / (double)par()->odo_wheelbase;
-    r->x += 0.5 * (dl + dr) * cos(r->th + 0.5 * dth);
-    r->y += 0.5 * (dl + dr) * sin(r->th + 0.5 * dth);
+    r->x += 0.5 * (dl + dr) * cos(r->th + 0.5 * dth + r->crab);
+    r->y += 0.5 * (dl + dr) * sin(r->th + 0.5 * dth + r->crab);
     r->th += dth;
     r->w_true = dth / (double)CTRL_DT_S;
     r->pl[0] = r->plant.w[0].x;
