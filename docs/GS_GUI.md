@@ -64,6 +64,7 @@ can be connected at the same time; each has its own reader thread, its own log a
 
 ## Tabs
 
+- **Dark mode.** Follows the macOS appearance at start (`GS_THEME=dark` or `light` overrides): plots on the window background, readable warning colours; STOP is a red label (Aqua ignores button colours).
 - **Plots.** Source port and time window selectable; **course overlay**: the corner points of a course YAML (dashed, in the course frame of the EKF pose), its landmarks and, while mapping, the map marks as coloured dots (grass, kerb, flat edge, bins); the other port is logged in the background. Panels: track x/y (EKF),
   v and w, duty L/R, e_y, th, battery, σ x/y/θ, frame loss (10 s window). Binary telemetry only. `fwd` and `gnd` are in
   `telem_fast.csv`, not plotted. The text auto-print (`a`) is not parsed (decision 2026-12-03).

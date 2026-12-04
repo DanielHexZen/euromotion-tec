@@ -29,6 +29,18 @@ RADIO_WARN = ("RADIO IS BINARY: a transmitting HC-12 disturbs the IMU (field tes
 DEFAULT_BAUD = {"usb": 115200, "radio": 19200}
 
 
+def dark_mode():
+    """GS_THEME=dark|light wins; otherwise the macOS appearance (Tk follows it, matplotlib does not)."""
+    env = os.environ.get("GS_THEME", "").lower()
+    if env in ("dark", "light"):
+        return env == "dark"
+    if sys.platform != "darwin":
+        return False
+    import subprocess
+    r = subprocess.run(["defaults", "read", "-g", "AppleInterfaceStyle"], capture_output=True, text=True)
+    return r.stdout.strip() == "Dark"
+
+
 def default_factory(device, baud):
     import serial
     return serial.Serial(device, baud, timeout=0.005)
@@ -46,6 +58,18 @@ class App:
         self.pending_set, self.prev_level, self.ev_shown = [], 0, ()
         self.course_cache, self.course_out, self.mwarn, self.last_still, self.map_texts = {}, None, "", None, []
         self.review = self._review
+        self.dark = dark_mode()
+        # foreground colours readable on the window background; idle banner; landmark marker
+        self.col = (dict(warn="#ff5252", note="#ff8a65", idle_bg="#424242", idle_fg="white", lm="#e0e0e0") if self.dark else
+                    dict(warn="#c62828", note="#bf360c", idle_bg="#bdbdbd", idle_fg="black", lm="black"))
+        if self.dark:
+            import matplotlib
+            import matplotlib.style
+            r, g, b = (v // 257 for v in root.winfo_rgb(root.cget("bg")))
+            bg = "#%02x%02x%02x" % (r, g, b)
+            matplotlib.style.use("dark_background")
+            matplotlib.rcParams.update({"figure.facecolor": bg, "axes.facecolor": bg, "savefig.facecolor": bg,
+                                        "axes.prop_cycle": matplotlib.rcParamsDefault["axes.prop_cycle"]})   # keep the tab10 colours
         self.cap_dl, self.cap_n, self.cap_set_done, self.gate_tape, self.gate_res, self.gate_rows, self.gate_verdict = None, 0, None, {}, None, [], None
         self.askstring = lambda title, msg: __import__("tkinter.simpledialog", fromlist=["x"]).askstring(title, msg, parent=self.root)
         self.presets_path = C.PRESETS
@@ -118,8 +142,10 @@ class App:
         ttk.Checkbutton(f, text="set com1_mode=1 (RAM only, D-93)", variable=self.setcom1).grid(row=3, column=5, sticky="w")
         b = ttk.Frame(self.root)
         b.pack(fill="x", padx=4)
-        self.stop_btn = tk.Button(b, text="STOP (all ports)", bg="#c62828", fg="white", font=("TkDefaultFont", 12, "bold"),
-                                  command=self.stop_all)
+        # a Label, not a Button: macOS (Aqua) ignores the background of tk.Button and left white text on a light button
+        self.stop_btn = tk.Label(b, text="STOP (all ports)", bg="#c62828", fg="white", font=("TkDefaultFont", 12, "bold"),
+                                 padx=12, pady=4, relief="raised", bd=2, cursor="hand2")
+        self.stop_btn.bind("<Button-1>", lambda e: self.stop_all())
         self.stop_btn.pack(side="left", padx=4, pady=2)
         ttk.Button(b, text="Dump L to the log", command=self.dump_l).pack(side="left", padx=4)
         # The label is a field, not a dialog: on macOS the simpledialog did not appear and the session was lost (2026-12-03).
@@ -128,7 +154,7 @@ class App:
         ttk.Entry(b, textvariable=self.label_var, width=28).pack(side="left")
         ttk.Button(b, text="End session", command=self.end_session).pack(side="left", padx=4)
         ttk.Label(b, text="Esc / Space = STOP").pack(side="left", padx=8)
-        self.banner = tk.Label(self.root, text="no port open", anchor="w", bg="#bdbdbd", font=("TkDefaultFont", 11, "bold"))
+        self.banner = tk.Label(self.root, text="no port open", anchor="w", bg=self.col["idle_bg"], fg=self.col["idle_fg"], font=("TkDefaultFont", 11, "bold"))
         self.banner.pack(fill="x", padx=4, pady=2)
         self.radio_warn = tk.Label(self.root, text="", anchor="w", bg="#ffe0b2", fg="#bf360c", font=("TkDefaultFont", 10, "bold"))
         self.radio_warn.pack(fill="x", padx=4)
@@ -265,8 +291,8 @@ class App:
         self.radio_warn.configure(text=RADIO_WARN if (rp is not None and rp.mode == "bin" and "radio" in self.threads) else "",
                                   bg="#ffe0b2" if (rp is not None and rp.mode == "bin" and "radio" in self.threads) else self.root.cget("bg"))
         lvl = max(levels)
-        self.banner.configure(text="   |   ".join(texts) or "no port open", bg=("#bdbdbd", "#66bb6a", "#ffb74d", "#e53935")[0 if not texts else lvl + 1],
-                              fg="white" if lvl == 2 else "black")
+        self.banner.configure(text="   |   ".join(texts) or "no port open", bg=(self.col["idle_bg"], "#66bb6a", "#ffb74d", "#e53935")[0 if not texts else lvl + 1],
+                              fg=self.col["idle_fg"] if not texts else ("white" if lvl == 2 else "black"))
         if lvl == 2 and self.prev_level < 2:
             self.root.bell()
         self.prev_level = lvl
@@ -352,9 +378,9 @@ class App:
         for i in (1, 2, 6):
             self.ax[i].legend(fontsize=6, loc="upper left")
         self.course_line, = self.ax[0].plot([], [], "--", color="#9e9e9e", lw=1.2, label="course")
-        self.lm_line, = self.ax[0].plot([], [], "k^", ms=6, ls="none", label="landmark")
+        self.lm_line, = self.ax[0].plot([], [], "^", color=self.col["lm"], ms=6, ls="none", label="landmark")
         self.mark_lines = {k: self.ax[0].plot([], [], "o", color=c, ms=5, ls="none", label=k)[0]
-                           for k, c in (("grass", "#43a047"), ("edging", "#6d4c41"), ("flat", "#9e9e9e"), ("bins", "#0288d1"))}
+                           for k, c in (("grass", "#43a047"), ("edging", "#a1887f"), ("flat", "#9e9e9e"), ("bins", "#0288d1"))}
         self.ax[0].legend(fontsize=6, loc="upper left")
         self.canvas = FigureCanvasTkAgg(self.fig, master=f)
         self.canvas.get_tk_widget().pack(fill="both", expand=True)
@@ -678,7 +704,7 @@ class App:
         right.pack(side="left", fill="both", expand=True, padx=4, pady=4)
         ttk.Label(right, text="Radio steps (4 to 7, 9) make the HC-12 transmit. Field test 2026-12-02: a transmitting HC-12 corrupts the IMU; the team plans to fix the "
                               "interference before H11b (PHASE7_INTEGRATION.md). Run these steps on the bench, wheels free, and nothing that needs the IMU at the same time.",
-                  wraplength=820, justify="left", foreground="#bf360c").pack(anchor="w", pady=(0, 4))
+                  wraplength=820, justify="left", foreground=self.col["note"]).pack(anchor="w", pady=(0, 4))
         self.htitle = tk.StringVar()
         ttk.Label(right, textvariable=self.htitle, wraplength=800, justify="left").pack(anchor="w")
         row = ttk.Frame(right)
@@ -859,7 +885,7 @@ class App:
         self.mstat = tk.StringVar(value="press Begin")
         ttk.Label(f, textvariable=self.mstat, font=("TkDefaultFont", 12)).pack(anchor="w", pady=(4, 0))
         self.mnote = tk.StringVar(value="")
-        tk.Label(f, textvariable=self.mnote, fg="#c62828", anchor="w", font=("TkDefaultFont", 10, "bold")).pack(fill="x")
+        tk.Label(f, textvariable=self.mnote, fg=self.col["warn"], anchor="w", font=("TkDefaultFont", 10, "bold")).pack(fill="x")
         low = ttk.Frame(f)
         low.pack(fill="both", expand=True)
         self.mmarks = tk.Listbox(low, width=62, font=("Courier", 9), exportselection=False)
@@ -870,13 +896,13 @@ class App:
         ax.grid(True, alpha=0.3)
         ax.tick_params(labelsize=7)
         self.mcourse_line, = ax.plot([], [], "--", color="#9e9e9e", lw=1.2, label="course")
-        self.mlm_line, = ax.plot([], [], "k^", ms=6, ls="none", label="landmark")
-        self.mwp_course, = ax.plot([], [], "D", color="#7b1fa2", ms=7, ls="none", label="waypoint (course)")
+        self.mlm_line, = ax.plot([], [], "^", color=self.col["lm"], ms=6, ls="none", label="landmark")
+        self.mwp_course, = ax.plot([], [], "D", color="#ab47bc", ms=7, ls="none", label="waypoint (course)")
         self.mwp_new, = ax.plot([], [], "s", color="#ab47bc", mfc="none", ms=9, ls="none", label="waypoint (marked)")
         self.mtrail, = ax.plot([], [], "-", color="#1976d2", lw=1, label="driven")
         self.mpose, = ax.plot([], [], "o", color="#d32f2f", ms=8, ls="none", label="vehicle")
         self.mmark_lines = {k: ax.plot([], [], "o", color=c, ms=5, ls="none", label=k)[0]
-                            for k, c in (("grass", "#43a047"), ("edging", "#6d4c41"), ("flat", "#9e9e9e"), ("bins", "#0288d1"))}
+                            for k, c in (("grass", "#43a047"), ("edging", "#a1887f"), ("flat", "#9e9e9e"), ("bins", "#0288d1"))}
         ax.legend(fontsize=6, loc="upper left")
         self.mcanvas = FigureCanvasTkAgg(self.mfig, master=low)
         self.mcanvas.get_tk_widget().pack(side="left", fill="both", expand=True)
@@ -900,9 +926,9 @@ class App:
         self.mwp_new.set_data([w["x"] / 1000.0 for w in wps], [w["y"] / 1000.0 for w in wps])
         for t in self.map_texts:
             t.remove()
-        self.map_texts = [self.max.annotate("WP%d" % w["id"], (w["x"] / 1000.0, w["y"] / 1000.0), fontsize=8, color="#6a1b9a",
+        self.map_texts = [self.max.annotate("WP%d" % w["id"], (w["x"] / 1000.0, w["y"] / 1000.0), fontsize=8, color="#ab47bc",
                                             xytext=(4, 4), textcoords="offset points") for w in wps]
-        self.map_texts += [self.max.annotate("WP%d" % q[0], (q[1], q[2]), fontsize=8, color="#4a148c", xytext=(4, -10),
+        self.map_texts += [self.max.annotate("WP%d" % q[0], (q[1], q[2]), fontsize=8, color="#9575cd", xytext=(4, -10),
                                              textcoords="offset points") for q in (c.wp_pts if c else [])]
         self.max.relim()
         self.max.autoscale_view()
@@ -1237,7 +1263,7 @@ class App:
         self.cap_state = tk.StringVar(value="-")
         ttk.Label(f, textvariable=self.cap_state, font=("TkDefaultFont", 11)).pack(anchor="w")
         self.cap_why = tk.StringVar(value="")
-        tk.Label(f, textvariable=self.cap_why, fg="#c62828", anchor="w", font=("TkDefaultFont", 10, "bold")).pack(fill="x")
+        tk.Label(f, textvariable=self.cap_why, fg=self.col["warn"], anchor="w", font=("TkDefaultFont", 10, "bold")).pack(fill="x")
         self.cap_fig = Figure(figsize=(10, 6), dpi=80)
         self.cap_ax = [self.cap_fig.add_subplot(2, 2, i + 1) for i in range(4)]
         self.cap_canvas = FigureCanvasTkAgg(self.cap_fig, master=f)
