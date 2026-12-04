@@ -835,6 +835,7 @@ class App:
         self.mcont = ttk.Button(row, text="Continue (MODE AUTO)", command=self.m_continue)
         self.mcont.pack(side="left")
         ttk.Button(row, text="Mode IDLE", command=self.m_idle).pack(side="left", padx=(14, 2))
+        ttk.Button(row, text="CLEAR faults", command=self.m_clear).pack(side="left", padx=2)
         self.mstart = ttk.Button(row, text="Start AUTO (pose -> course start)", command=self.m_start)
         self.mstart.pack(side="left", padx=2)
         ttk.Button(row, text="Undo last [u]", command=self.m_undo).pack(side="left", padx=(14, 2))
@@ -1047,7 +1048,7 @@ class App:
 
     def m_continue(self):
         p = self._mport()
-        if p:
+        if p and not self._in_fault(p):
             p.send_cmd("MODE=3")
             self._press_quiet("continue")
 
@@ -1063,17 +1064,38 @@ class App:
         else:
             p.send_console("MODE " + name)
 
+    def _in_fault(self, p):
+        """MODE requests from FAULT are refused (ACK 5, field test 2026-12-03): say so instead of sending."""
+        last = p.hist["telem_fast"][-1][1] if p.hist["telem_fast"] else None
+        if not last or last["mode"] != 4:
+            return False
+        slow = p.hist["telem_slow"][-1][1] if p.hist["telem_slow"] else None
+        name = L.FAULTS.get(slow["fault_first"], "0x%02X" % slow["fault_first"]) if slow else "?"
+        self.mnote.set("vehicle in FAULT (%s): fix the cause, press CLEAR faults (-> IDLE), then start again" % name)
+        return True
+
+    def m_clear(self):
+        """CLEAR: latched faults whose cause is gone; FAULT -> IDLE (app_clear_faults)."""
+        p = self._mport()
+        if not p:
+            return
+        if p.mode == "bin":
+            p.send_cmd("CLEAR")
+        else:
+            p.send_console("CLEAR")
+        self.mnote.set("CLEAR sent: the banner turns green and the mode goes to IDLE if the cause is gone")
+
     def m_idle(self):
         """Any mode -> IDLE (wheels off). The pose stays; the next AUTO start from IDLE resets it."""
         p = self._mport()
         if p:
             self._mode_req(p, 0, "IDLE")
-            self.mstat.set("MODE IDLE sent: the pose is kept until AUTO is started again")
+            self.mnote.set("MODE IDLE sent: the pose is kept until AUTO is started again")
 
     def m_start(self):
         """IDLE -> AUTO: msn sets the EKF pose to the course start (REQ-MSN-02). Not a resume: that is Continue."""
         p = self._mport()
-        if not p:
+        if not p or self._in_fault(p):
             return
         c = self.mcourse.get().replace("course_", "").replace(".yaml", "")
         if not self.confirm("Start AUTO", "AUTO starts from IDLE and sets the pose to the start of the course (%s).\n"
@@ -1082,7 +1104,7 @@ class App:
                             "caused most of the drift), and the radio NOT binary (a transmitting HC-12 disturbs the IMU)?" % c):
             return
         self._mode_req(p, 3, "AUTO")
-        self.mstat.set("MODE AUTO sent (a refused start shows as EV_START_REFUSED in the console tab)")
+        self.mnote.set("MODE AUTO sent (a refused start shows as EV_START_REFUSED in the console tab)")
 
     def m_drive(self, c, var):
         p = self._mport()
@@ -1664,7 +1686,9 @@ class FakeVehicle:
                 elif typ == 0x22:
                     m, cur = pl[0], self.vmode                     # app_mode_req: IDLE 0, BENCH 1, MANUAL 2, AUTO 3
                     res = 0
-                    if m == 0:
+                    if cur == 4:                                   # FAULT refuses every MODE (field test 2026-12-03)
+                        res = 5
+                    elif m == 0:
                         self.vmode = 0
                     elif m == 1:
                         res, self.vmode = (0, 1) if cur in (0, 1) else (5, cur)
@@ -1674,6 +1698,11 @@ class FakeVehicle:
                         res, self.vmode = (0, 3) if cur == 0 else (5, cur)
                     self._frame(5, struct.pack("<BBB", typ, seq, res))
                     self._frame(4, struct.pack("<IHi", int((time.monotonic() - self.t0) * 1000), 0x103, self.vmode))      # EV_MODE
+                elif typ == 0x28:                                  # CLEAR: FAULT -> IDLE (app_clear_faults)
+                    res = 0 if self.vmode in (0, 4) else 5
+                    if res == 0 and self.vmode == 4:
+                        self.vmode, self.fault = 0, False
+                    self._frame(5, struct.pack("<BBB", typ, seq, res))
                 elif typ == 0x26:
                     cs, dec, dur = struct.unpack("<BBH", pl)
                     res = 7 if (not self.capture or cs > 3) else 0
@@ -1836,6 +1865,20 @@ def selftest():
         pump(1.0)
         check(vehicles["fake-usb"].vmode == 0, "Start AUTO declined in the dialog: nothing is sent")
         app.confirm = lambda *a: True
+        vehicles["fake-usb"].vmode, vehicles["fake-usb"].fault = 4, True
+        pump(0.5)
+        asked.clear()
+        app.m_start()
+        pump(0.5)
+        check(vehicles["fake-usb"].vmode == 4 and not asked and "FAULT" in app.mnote.get(),
+              "Start AUTO in FAULT: nothing sent, the status says FAULT and CLEAR")
+        app.m_clear()
+        check(pump(3, lambda: vehicles["fake-usb"].vmode == 0), "CLEAR faults: FAULT -> IDLE")
+        pump(0.5)
+        app.m_start()
+        check(pump(3, lambda: vehicles["fake-usb"].vmode == 3), "after CLEAR, Start AUTO starts")
+        app.m_idle()
+        pump(1.0)
         app.mmode.set("BENCH")
         app._map_mode()
         app.m_drive("D", app.mD)
