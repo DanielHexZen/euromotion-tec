@@ -715,9 +715,10 @@ def run_eval(name, session, win, **kw):
     if name == "radio" and "radio" in P:
         P["radio"].flush()
         return ev_radio(P["radio"].dir, w("radio"))
-    if name in ("stop", "modes") and "radio" in P:
-        P["radio"].flush()
-        return (ev_stop if name == "stop" else ev_modes)(P["radio"].dir, w("radio"))
+    if name in ("stop", "modes") and ("radio" in P or "usb" in P):
+        k = "radio" if "radio" in P and "radio" in win else "usb"       # without a radio the helper sends over USB (same acks)
+        P[k].flush()
+        return (ev_stop if name == "stop" else ev_modes)(P[k].dir, w(k))
     if name == "events" and "radio" in P:                  # the USB port is text in this step
         P["radio"].flush()
         return ev_events(P["radio"].dir, w("radio"))

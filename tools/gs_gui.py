@@ -733,6 +733,11 @@ class App:
             return
         sent = []
         for role, cmd in self.hsel["cmds"]:
+            if role == "radio" and self.hsel["n"] in (5, 6) and "radio" not in self.threads and "usb" in self.threads:
+                role = "usb"                                    # no radio: STOP and MODE go over USB, which must be binary
+                if self.port("usb") and self.port("usb").mode != "bin" and not sent:
+                    self._hlog(["USB is not binary: send BIN in the console first, a binary command to a text port is lost"])
+                    return
             p = self.port(role)
             if p and role in self.threads:
                 (p.send_console(cmd[1:]) if cmd.startswith("@") else p.send_cmd(cmd))      # "@..." = console line
@@ -2170,6 +2175,17 @@ def selftest():
         check("misses" in app.gverdict.get("1.0", "end") or "miss" in app.gverdict.get("1.0", "end"), "H14 judges the miss against the nominal position")
         app.gate.set("H12")
         app.gate_eval()
+        app.hlist.selection_clear(0, "end")
+        app.hlist.selection_set(5)
+        app._h11b_show()
+        app.disconnect("radio")                                        # USB only: the same step over USB (the helper falls back)
+        pump(0.5)
+        app.h_start()
+        app.h_cmds()
+        pump(3)
+        app.h_stop()
+        check("PASS" in app.hres.get("1.0", "end") and "got []" not in app.hres.get("1.0", "end") and app.hverdict.get() == "pass",
+              "H11b step 6 without a radio: the MODE commands go over USB and the results 0,0,0,5,0 are evaluated")
         # end session
         app.ask_label = lambda: "smoke test"
         final = app.end_session()
