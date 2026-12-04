@@ -55,11 +55,13 @@ Logs in `tools/data/2026-12-1/` and `tools/data/2026-12-2/` (README there). Firm
 | IMU board | soft mount tilted up to roll 5–8° | fix level; roll enters the S2 height (REQ-LAT-07) |
 | USB | plugging resets the board (reset 0x02); a USB-C hub hid the ST-Link | direct cable; quit `screen` with Ctrl-A k |
 
-**Course survey added (leg 3):** grass edge on the right from 4.775 m; raised rubber joint (several cm) from 10.410 m; bins 18.80–20.20 m. Missing: lateral offsets path line → grass edge, → rubber joint, → bin faces.
+**Course survey added (leg 3):** grass edge on the right from 4.775 m; raised rubber joint (several cm) from 10.410 m; bins 18.80–20.20 m. Lateral offsets taped 2026-12-03 (path line → right edge): grass edge **2.000 m**, rubber joint **2.085 m**, bin faces **1.285 m**; leg 3 split in `course_jardin.yaml` (grass 4.775–10.410 m, `edging` 10.410–18.800 m and 20.200–31.840 m, `none` under the bins and in the last 2 m, where the joint ends). Segments: leg 3 is now seg 4–9, legs 4–6 are seg 11/13/15.
 
 **Since then:** D-101 built (2026-12-03): the raised joint on a surveyed boundary is an expected edge at a glancing angle (EKF edge update with `ekf_gate_edge`, path shifted 0.20 m away), the interlock stays for steep or long contacts; SIL runs with a raised edge pass, 7 of 7 seeds.
 
-**Next:** measure the corner (leg 2 at 4 m and 8 m) and set `imu_gz_scale`; measure the leg-3 offsets (path line → grass edge, → rubber joint, → bin faces) and split leg 3 in `course_jardin.yaml` (D-101); decide the corner bound (D-98); waypoints (positions, hold times); tilt F1/F2 up 5–6° (91 mm high); fix the HC-12 interference before H11b.
+**2026-12-03 (`auto-test-3`, `857f80d`):** leg 1 ended 180 mm right, leg 2 1.19 m right of the turning point, both unseen by the EKF; leg 3 again `F_GND_INTERLOCK` at the joint. Leg 3 split with the taped offsets (above). SIL: the jardin run copies the boundaries but places them at the S2 distance and its world has no edges (0 edge events), so it checks the table, not the new edge behaviour; `test/sim_vehicle.c` `MAX_SEG` 16 → 32 (the course has 17 segments, ASan caught the overflow). Pass rate over seeds 101–130 (D-98 corner re-estimate on legs 5/6 is the failure in every case): old table 10/30, new 18/30; seed 12345 passes.
+
+**Next:** flash the new course and check that the first S2 contact on leg 3c gives an accepted edge update (EKF e_y jumps by up to ≈ 1.7 m, the vehicle steers left; if it ends in RECOVER: `ekf_rej`, heading > 20° towards the edge or contact > 3 s); tape leg 2 at 0, 4 and 8 m before touching `imu_gz_scale` (the `W` test contradicts a 9 % scale error); decide the corner bound (D-98); waypoints (positions, hold times); tilt F1/F2 up 5–6° (91 mm high); fix the HC-12 interference before H11b.
 
 ## 1. Order and why
 

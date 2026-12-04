@@ -8,7 +8,8 @@
 # OPEN:
 #   - the driven path may leave the joints after the caster test (in the joints or across them); then the
 #     path legs are drawn over this frame.
-#   - waypoints 1..3 not set; boundaries and ref_side all none until the edges are surveyed (D-15/D-85).
+#   - waypoints 1..3 not set; ref_side all none (D-15/D-85). Leg 3 boundaries taped 2026-12-03 (path line to the
+#     right edge: grass 2.000 m, rubber joint 2.085 m, bin faces 1.285 m), the other legs none.
 #   - last 90 deg corner as two 45 deg turns: needs the chamfer length [DECIDE].
 name: jardin
 start: {x: 0.0, y: 0.0, theta_deg: 0.0}
@@ -19,7 +20,12 @@ legs:
   - turn:     {by_deg: -45}               # 45° CW (nominal)
   - line:     {len: 13.475}               # leg 2
   - turn:     {by_deg: -90}               # 90° CW (nominal)
-  - line:     {len: 33.840}               # leg 3: grass edge (right) from 4.775 m; from 10.410 m a raised rubber joint, several cm high (S2 EDGE_UP = interlock, D-84) (taped 2026-12-02); bins 18.80-20.20 m (not flush, gaps); edge offset from the path line still to measure
+  - line:     {len: 4.775}                # leg 3a: 0-4.775 m, no edge surveyed on the right (taped 2026-12-02)
+  - line:     {len: 5.635, bnd_right: grass, w_right: 2.000}    # leg 3b: 4.775-10.410 m grass edge, 2.000 m right of the path line (taped 2026-12-03)
+  - line:     {len: 8.390, bnd_right: edging, w_right: 2.085}   # leg 3c: 10.410-18.800 m raised rubber joint, 2.085 m right (taped 2026-12-03); D-101: expected raised edge, S2 EDGE_UP = edge update, not interlock
+  - line:     {len: 1.400, bnd_right: none, w_right: 1.285}     # leg 3d: 18.800-20.200 m bins, faces 1.285 m right (taped 2026-12-03); no boundary under the bins (D-101 plan, D-90)
+  - line:     {len: 11.640, bnd_right: edging, w_right: 2.085}  # leg 3e: 20.200-31.840 m, rubber joint continues behind the bins at 2.085 m (team 2026-12-03)
+  - line:     {len: 2.000}                # leg 3f: 31.840-33.840 m, no joint in the last 2 m before the corner (team 2026-12-03)
   - turn:     {by_deg: -89.4815}          # 90° CW, closure fit 89.48° [VERIFY]
   - line:     {len: 36.7843}              # leg 4: closure fit, Maps ~37 m [VERIFY]; slope; bins2 side face 28.60-29.13 m (edge at the bottom, S2 sees it); bins2 long front not surveyed
   - turn:     {by_deg: -90}               # 90° CW (nominal); planned: two 45° turns with a chamfer line [DECIDE length]
@@ -29,5 +35,5 @@ legs:
   - finish:   {}
 # landmarks: D-90 waste bins, right side (F-10). Positions of the faces from the path still missing;
 # lat_en 675 stays 0 until they are in.
-# - {type: face, leg: 5, side: right, from: 18.8, to: 20.2, p: [TODO, TODO], dir_deg: TODO, sigma: 0.02}
-# - {type: face, leg: 7, side: right, from: 28.6, to: 29.13, p: [TODO, TODO], dir_deg: TODO, sigma: 0.02}
+# - {type: face, leg: 8, side: right, from: 0.0, to: 1.4, p: [TODO, TODO], dir_deg: TODO, sigma: 0.02}
+# - {type: face, leg: 12, side: right, from: 28.6, to: 29.13, p: [TODO, TODO], dir_deg: TODO, sigma: 0.02}

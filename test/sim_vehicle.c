@@ -34,7 +34,7 @@
 #define TICK_US     20000U
 #define DT_S        0.02
 #define TRUE_WP_MAX 0.20          /* D-86, m */
-#define MAX_SEG     16U
+#define MAX_SEG     32U     /* course_jardin has 17 since leg 3 carries its boundaries */
 #define MAX_LM      16U
 #define EVD_BACK_M   0.8f         /* evd_back_m of the evasion scenario, m ([DECIDE], default 0) */
 #define BOX_EVADE_HW 0.10         /* half width of the box of the evasion scenario, m */
@@ -406,6 +406,7 @@ static void sil_init(sil_t *s, const world_t *w, uint32_t seed, const course_t *
     float sx, sy;
     (void)gnd_edge_obs(&sx, &sy);
     s->course = *c;
+    if (c->n_seg > MAX_SEG) { fprintf(stderr, "%s: %u segments, MAX_SEG %u\n", c->name, (unsigned)c->n_seg, (unsigned)MAX_SEG); abort(); }
     for (uint16_t i = 0U; i < c->n_seg; i++) {
         s->seg[i] = c->seg[i];
         if (s->seg[i].bnd_right != BND_NONE) { s->seg[i].w_right = -sy; }
