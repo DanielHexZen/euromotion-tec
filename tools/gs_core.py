@@ -1013,7 +1013,8 @@ def selftest_features(check):
         check(load_presets(pf) == {"one": {675: 1.0}, "two": {759: 1.0}} and "_about" in json.load(open(pf)), "save_preset keeps the others")
         check(load_presets(os.path.join(tmp, "none.json")) == {}, "missing presets file is empty")
         ship = load_presets()
-        b = detect_build(ROOT, dict(git_hash=int("24ce55e", 16), fw_major=0, fw_minor=4, dirty=1))
+        head = subprocess.run(["git", "-C", ROOT, "rev-parse", "--short=7", "HEAD"], capture_output=True, text=True).stdout.strip()
+        b = detect_build(ROOT, dict(git_hash=int(head, 16), fw_major=0, fw_minor=7, dirty=1))   # catalogue of this checkout
         check(ship and all(i in b.by_id and b.by_id[i]["min"] <= v <= b.by_id[i]["max"] for d in ship.values() for i, v in d.items()),
               "shipped presets: every id exists in the catalogue and the value is in range")
         s = Session(tmp, now=datetime(2026, 12, 3, 12, 0, 0))
