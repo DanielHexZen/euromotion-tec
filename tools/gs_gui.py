@@ -2350,6 +2350,11 @@ def build_demo(root):
 
 def main(demo=False):
     import tkinter as tk
+    if sys.platform == "darwin":
+        # Field test 2026-12-03 (new-p-test): the Mac slept 60 s mid-run and the log lost leg 3. caffeinate holds
+        # display, idle, disk and (on mains) system sleep off until this process exits. Closing the lid still sleeps.
+        import subprocess
+        subprocess.Popen(["caffeinate", "-dims", "-w", str(os.getpid())])
     root = tk.Tk()
     if not demo:
         App(root)

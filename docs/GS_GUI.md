@@ -24,6 +24,8 @@ session folder, H11b checks, doc writer), `tools/gs_map.py` (map tagger and cour
 
 ## Safety and status
 
+- **Mac stays awake:** on macOS the tool runs `caffeinate -dims` while it is open (field test 2026-12-03: the Mac slept 60 s during leg 3 and those frames were lost; the host clock stood still while the vehicle time ran on). **Do not close the lid**: that still sleeps.
+
 - **STOP:** the red button, the **Esc** key anywhere, and the **space bar** when no text field has the focus. No button can take the keyboard
   focus, so the space bar cannot press anything else. The same rule as the button: `s` on text ports, `STOP` + `STOPALL` on binary ports.
 - **Banner** under the buttons: green = ok, orange = warning (reflex, interlock, degraded, battery warning, manual timeout), **red = alarm** (and one
