@@ -78,7 +78,7 @@ can be connected at the same time; each has its own reader thread, its own log a
   value, is logged as `ok = False` and shown in the status bar (**PARAMETER NOT CONFIRMED**). PHASE7 §4.5: a parameter changes only with a log behind it. *Apply preset* sets a
   group of parameters through the same checks (range, stationary-only) and log. *Save session changes as preset* stores the confirmed values of this session
   under a name in `tools/gs_presets.json`, which is part of the repository. The file ships with the D-93 switches only: `phase3 baseline (all switches off)`
-  (`lat_en` 675 = 0, `evd_en` 759 = 0), `phase5 landmarks on`, `phase6 evasion on`; apply a phase only after its hardware gate. For the classroom obstacle tests: `classroom evasion (D-106)` (759 1, 751 0.05, 753 0.2, 754 0.2, 755 0.2, 756 0.5, 760 0.8; the alias filter 639/640 is measured per room, D-105) and `evasion defaults (spec, evd off)` to go back before the course.
+  (`lat_en` 675 = 0, `evd_en` 759 = 0), `phase5 landmarks on`, `phase6 evasion on`; apply a phase only after its hardware gate. For the classroom obstacle tests: `classroom: wait (evd off, spec defaults)` (759 0, evasion parameters back to the spec; also the way back before the course) and `classroom: evade (D-106)` (759 1, 751 0.05, 753 0.2, 754 0.2, 755 0.2, 756 0.5, 760 0.8). The alias filter 639/640 is measured per room (D-105) and is in neither.
 - **H11b.** See below.
 - **Map.** See below.
 

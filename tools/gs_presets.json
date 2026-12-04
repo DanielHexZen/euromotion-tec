@@ -3,7 +3,7 @@
   "phase3 baseline (all switches off)": {"675": 0, "759": 0},
   "phase5 landmarks on": {"675": 1},
   "phase6 evasion on": {"759": 1},
-  "classroom evasion (D-106)": {"_note": "flying lane change right; 639/640 alias filter not included, measure with VL (D-105)",
+  "classroom: evade (D-106)": {"_note": "flying lane change right; 639/640 alias filter not included, measure with VL (D-105)",
                                 "759": 1, "751": 0.05, "753": 0.2, "754": 0.2, "755": 0.2, "756": 0.5, "760": 0.8},
-  "evasion defaults (spec, evd off)": {"759": 0, "751": 0.10, "753": 0.5, "754": 0.15, "755": 0.08, "756": 0.3, "760": 0}
+  "classroom: wait (evd off, spec defaults)": {"759": 0, "751": 0.10, "753": 0.5, "754": 0.15, "755": 0.08, "756": 0.3, "760": 0}
 }
