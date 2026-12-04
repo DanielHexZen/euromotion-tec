@@ -133,6 +133,8 @@ class App:
 
     def rescan(self):
         self.devices = self._scan()
+        for role in ROLES:                                              # the drop-down lists were built once at start
+            self.dev_box[role]["values"] = [d["device"] for d in self.devices]
         for role in ROLES:
             auto = next((d["device"] for d in self.devices if d["role"] == role), "")
             if auto and not self.dev[role].get():
@@ -1740,6 +1742,13 @@ def selftest():
         app.confirm = lambda *a: True
         app.info = lambda *a: None
         app.err = lambda t, m: print("ERR", t, m)
+        app._scan = lambda: [dict(device="/dev/cu.usbserial-X", vid=0x0403, role="radio", baud=19200, desc="FTDI")]
+        app.rescan()                                                   # a radio plugged in after the start shows up in the list
+        check("/dev/cu.usbserial-X" in app.dev_box["radio"]["values"] and app.dev["radio"].get() == "/dev/cu.usbserial-X",
+              "Rescan adds a later plugged-in adapter to the drop-down list and fills the empty box")
+        app._scan = lambda: []
+        app.rescan()
+        app.dev["radio"].set("")
         app.dev["usb"].set("fake-usb")
         app.dev["radio"].set("fake-radio")
         check(app.autobin_usb.get() and not app.autobin_radio.get() and not app.setcom1.get() and app.gport.get() == "usb",
