@@ -61,6 +61,8 @@ Logs in `tools/data/2026-12-1/` and `tools/data/2026-12-2/` (README there). Firm
 
 **2026-12-03 (`auto-test-3`, `857f80d`):** leg 1 ended 180 mm right, leg 2 1.19 m right of the turning point, both unseen by the EKF; leg 3 again `F_GND_INTERLOCK` at the joint. Leg 3 split with the taped offsets (above). SIL: the jardin run copies the boundaries but places them at the S2 distance and its world has no edges (0 edge events), so it checks the table, not the new edge behaviour; `test/sim_vehicle.c` `MAX_SEG` 16 → 32 (the course has 17 segments, ASan caught the overflow). Pass rate over seeds 101–130 (D-98 corner re-estimate on legs 5/6 is the failure in every case): old table 10/30, new 18/30; seed 12345 passes.
 
+`ekf_bg_drive` (523) −1.4e-3 → −1.31e-3 rad/s from the three clean AUTO leg-1 runs (D-108, spec 1.51): expected leg-1 offset at 16 m within about ±12 mm, no longer always right.
+
 **Next:** flash the new course and check that the first S2 contact on leg 3c gives an accepted edge update (EKF e_y jumps by up to ≈ 1.7 m, the vehicle steers left; if it ends in RECOVER: `ekf_rej`, heading > 20° towards the edge or contact > 3 s); tape leg 2 at 0, 4 and 8 m before touching `imu_gz_scale` (the `W` test contradicts a 9 % scale error); decide the corner bound (D-98); waypoints (positions, hold times); tilt F1/F2 up 5–6° (91 mm high); fix the HC-12 interference before H11b.
 
 ## 1. Order and why

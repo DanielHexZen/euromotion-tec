@@ -9,7 +9,7 @@
 
 /* D-97: vehicle value; the host tests model an ideal gyro and build with 0 (test/Makefile). */
 #ifndef EKF_BG_DRIVE
-#define EKF_BG_DRIVE (-1.4e-3f)
+#define EKF_BG_DRIVE (-1.31e-3f)   /* D-108: -1.4e-3 + 8.6e-5 from three AUTO leg-1 runs */
 #endif
 
 #define PAR_TABLE(X) \
