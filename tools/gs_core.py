@@ -372,7 +372,9 @@ class PortThread(threading.Thread):
                     self.ser.write(tx)
         except Exception as e:            # port unplugged: report to the GUI, do not die silently
             self.error = e
-            p.out.append("PORT ERROR %s" % e)
+            if not self.stop_flag:         # an error while the user is disconnecting is not news
+                p.out.append("PORT ERROR %s (the port is closed; another program such as screen on the same device, or a re-plugged adapter, "
+                             "can take it away. Disconnect, then Connect again)" % e)
         finally:
             try:
                 self.ser.close()
