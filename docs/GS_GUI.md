@@ -4,8 +4,10 @@ Live plots, logger, parameter panel, H11b runner and map tagger for the binary p
 Decisions: `GS_GUI_PLAN.md` (G-1 … G-26), spec D-107. Built on `tools/gs_log.py` (codec, uplink rule of §8.3, CSV
 writer); `gs_log.py` itself is unchanged and stays the command-line tool of the H11b checklist.
 
-Status 2026-12-03: **host-tested only** (`gs_core.py --selftest`, `gs_gui.py --selftest` with a simulated vehicle),
-**not yet used on the vehicle or with real serial ports**.
+Status 2026-12-03: host-tested (`gs_core.py --selftest`, `gs_gui.py --selftest` with a simulated vehicle); **first use on the
+vehicle 2026-12-03 over USB** (AUTO run on `course_jardin`, build `857f80d`): logging worked, 0 % frame loss. The label dialog of
+*End session* did not appear on macOS and the window was closed, so the log stayed in `.tmp_191200` with empty `event.csv`/`hello.csv`
+(still buffered); the CSVs were rebuilt from `raw.bin` with `gs_log.py --file` (`tools/data/2026-12-03/auto-run-1/`). Fixed: label field, close saves, 2 s flush.
 
 ## Install and start
 
@@ -80,7 +82,7 @@ can be connected at the same time; each has its own reader thread, its own log a
 
 ## Logs
 
-A session starts at the first *Connect* and writes to `tools/data/<date>/.tmp_<time>/` (hidden folder: after a crash the log is still there, rename it by hand). *End session …* asks for the label and
+A session starts at the first *Connect* and writes to `tools/data/<date>/.tmp_<time>/` (hidden folder: after a crash the log is still there; the CSVs are flushed every 2 s, and `raw.bin` rebuilds all of them: `python3 tools/gs_log.py --file <dir>/usb/raw.bin --out <new dir>`). *End session* takes the label from the **label** field next to it (empty: `session_<time>`, no dialog), closing the window does the same, and
 renames the folder to `tools/data/<date>/<label>/` (an existing label gets `_2`):
 
 ```

@@ -122,7 +122,11 @@ class App:
                                   command=self.stop_all)
         self.stop_btn.pack(side="left", padx=4, pady=2)
         ttk.Button(b, text="Dump L to the log", command=self.dump_l).pack(side="left", padx=4)
-        ttk.Button(b, text="End session ...", command=self.end_session).pack(side="left", padx=4)
+        # The label is a field, not a dialog: on macOS the simpledialog did not appear and the session was lost (2026-12-03).
+        ttk.Label(b, text="label:").pack(side="left", padx=(8, 2))
+        self.label_var = tk.StringVar()
+        ttk.Entry(b, textvariable=self.label_var, width=28).pack(side="left")
+        ttk.Button(b, text="End session", command=self.end_session).pack(side="left", padx=4)
         ttk.Label(b, text="Esc / Space = STOP").pack(side="left", padx=8)
         self.banner = tk.Label(self.root, text="no port open", anchor="w", bg="#bdbdbd", font=("TkDefaultFont", 11, "bold"))
         self.banner.pack(fill="x", padx=4, pady=2)
@@ -234,6 +238,10 @@ class App:
             if h and self.hello_seen.get(role) != (h["git_hash"], h["dirty"]):
                 self.hello_seen[role] = (h["git_hash"], h["dirty"])
                 self.redetect()
+        if self.session and now - getattr(self, "_flush_t", 0.0) >= 2.0:
+            self._flush_t = now                      # a crash or a killed process loses at most 2 s of the CSVs
+            for p in self.session.ports.values():
+                p.flush()
         self._com1(now)
         self._banner(now)
         self._cap_tick(now)
@@ -1535,15 +1543,12 @@ class App:
 
     # ------------------------------------------------------------------ end
     def _ask_label(self):
-        from tkinter import simpledialog
-        return simpledialog.askstring("End session", "Label for this log folder:", parent=self.root)
+        return self.label_var.get().strip() or "session_" + time.strftime("%H%M%S")
 
-    def end_session(self):
+    def end_session(self, quiet=False):
         if not self.session:
             return
         label = self.ask_label()
-        if label is None:
-            return
         if self.tagger:
             self.tagger.finish(t=time.monotonic() - self.session.t0)
         for r in list(self.threads):
@@ -1552,21 +1557,23 @@ class App:
         self.tagger, self.com1_state, self.hello_seen = None, "idle", {}
         final = s.close(label)
         msg = "Log folder: " + final
-        if s.h11b and s.build:
+        if s.h11b and s.build and not quiet:
             if self.confirm("H11b", "Write the H11b result (%d steps) into PHASE4_TELEMETRY.md and the spec?\nThe commit stays yours." % len(s.h11b)):
                 try:
                     C.write_h11b_docs(s.h11b, s.build.label, os.path.relpath(final, C.ROOT), s.date, self.doc4, self.spec)
                     msg += "\nDocs updated (git diff docs/)."
                 except Exception as e:
                     msg += "\nDocs NOT updated: %s" % e
-        self.info("Session saved", msg)
+        self.label_var.set("")
         self.status.set(msg.splitlines()[0])
+        if not quiet:
+            self.info("Session saved", msg)
         return final
 
     def quit(self):
-        if self.session and self.confirm("Quit", "A session is running. End it and save the log?"):
-            if self.end_session() is None and self.session:
-                return
+        """Closing the window always saves a running session (label field or session_<time>): a log is never dropped."""
+        if self.session:
+            self.end_session(quiet=True)
         for r in list(self.threads):
             self.disconnect(r)
         self.root.destroy()
@@ -2233,6 +2240,21 @@ def selftest():
         check(all(open(f, "rb").read() == b for f, b in before.items()) and "| 6 | pass | demo |" in open(dapp.doc4).read(),
               "demo: the H11b result goes into the temp copies, the real docs stay untouched")
         shutil.rmtree(dtmp, ignore_errors=True)
+        # closing the window saves the session under the label field; the CSVs reach the disk while it runs
+        root.destroy()
+        root = tk.Tk()
+        qapp, qtmp = build_demo(root)
+        pump(4, lambda: qapp.port("usb") and qapp.port("usb").mode == "bin")
+        qdir = qapp.session.dir
+        check(pump(3, lambda: os.path.getsize(os.path.join(qdir, "usb", "telem_fast.csv")) > 0),
+              "telem_fast.csv is flushed while the session runs (a crash loses at most 2 s)")
+        qapp.label_var.set("closed by window")
+        qapp.quit()
+        qfinal = os.path.join(os.path.dirname(qdir), "closed_by_window")
+        check(not os.path.exists(qdir) and os.path.exists(os.path.join(qfinal, "README.md")) and
+              os.path.getsize(os.path.join(qfinal, "usb", "hello.csv")) > 0,
+              "closing the window saves the running session under the label, no dialog")
+        shutil.rmtree(qtmp, ignore_errors=True)
     except Exception:
         traceback.print_exc()
         res.append(False)
