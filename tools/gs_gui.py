@@ -54,6 +54,7 @@ class App:
         self.factory, self.datadir, self.repo = serial_factory, datadir, repo
         self.doc4, self.spec = C.DOC4, C.SPEC            # the files the H11b result is written to (a test points them at copies)
         self.session, self.threads, self.build, self.hello_seen = None, {}, None, {}
+        self.resets_seen, self.plot_from = {}, {}
         self.tagger, self.course, self.win, self.com1_state = None, None, {}, "idle"
         self.pending_set, self.prev_level, self.ev_shown = [], 0, ()
         self.course_cache, self.course_out, self.mwarn, self.last_still, self.map_texts = {}, None, "", None, []
@@ -268,6 +269,16 @@ class App:
             self._flush_t = now                      # a crash or a killed process loses at most 2 s of the CSVs
             for p in self.session.ports.values():
                 p.flush()
+        for role in ROLES:
+            p = self.port(role)
+            if p is not None and p.resets != self.resets_seen.get(role, 0):
+                self.resets_seen[role] = p.resets
+                msg = ("VEHICLE RESET (%s): all parameters are back to the compiled defaults (evd_en 0, evd_fly_range 0): "
+                       "apply the preset again" % role)
+                self.status.set(msg)
+                self.pinfo.set(msg)
+                self.mnote.set(msg)
+                self.clear_plots(role)                   # the new boot starts at the course start: do not join the tracks
         self._com1(now)
         self._banner(now)
         self._cap_tick(now)
@@ -354,6 +365,7 @@ class App:
         ttk.Label(bar, text="window s (0 = all)").pack(side="left")
         self.span = tk.StringVar(value="120")
         ttk.Entry(bar, textvariable=self.span, width=6).pack(side="left", padx=4)
+        ttk.Button(bar, text="Clear plots", command=self.clear_plots).pack(side="left", padx=4)
         ttk.Label(bar, text="course overlay").pack(side="left", padx=(10, 2))
         import glob
         yamls = ["none"] + sorted(os.path.basename(x) for x in glob.glob(os.path.join(self.repo, "tools", "course_*.yaml")))
@@ -385,11 +397,20 @@ class App:
         self.canvas = FigureCanvasTkAgg(self.fig, master=f)
         self.canvas.get_tk_widget().pack(fill="both", expand=True)
 
+    def clear_plots(self, role=None):
+        """Plots start again from now; the logs and the history used by the other tabs are kept."""
+        role = role or self.src.get()
+        p = self.port(role)
+        if p is not None:
+            self.plot_from[role] = time.monotonic() - p.t0
+
     def replot(self):
         try:
             p = self.port(self.src.get())
             if p:
-                fast, slow = list(p.hist["telem_fast"]), list(p.hist["telem_slow"])
+                t_from = self.plot_from.get(self.src.get(), -1e9)
+                fast = [r for r in p.hist["telem_fast"] if r[0] >= t_from]
+                slow = [r for r in p.hist["telem_slow"] if r[0] >= t_from]
                 try:
                     span = float(self.span.get())
                 except ValueError:
@@ -402,7 +423,7 @@ class App:
                 g = lambda k, f=1.0: [r[1][k] * f for r in fast]      # noqa: E731
                 gs = lambda k, f=1.0: [r[1][k] * f for r in slow]     # noqa: E731
                 Ts = [r[0] for r in slow]
-                loss = [x for x in p.loss_hist if not fast or x[0] >= fast[0][0]]
+                loss = [x for x in p.loss_hist if x[0] >= t_from and (not fast or x[0] >= fast[0][0])]
                 data = {"track": ([v / 1000 for v in g("x_mm")], [v / 1000 for v in g("y_mm")]), "v": (T, g("v_mmps")),
                         "w": (T, g("w_mradps")), "dl": (T, g("duty_l")), "dr": (T, g("duty_r")), "ey": (T, g("e_y_mm")),
                         "th": (T, g("th_cdeg", 0.01)), "bat": (Ts, gs("bat_mv", 0.001)), "sx": (Ts, gs("sig_x_mm")),
@@ -614,7 +635,8 @@ class App:
         if (q["min"] is not None and v < q["min"]) or (q["max"] is not None and v > q["max"]):
             return "%s: %g is outside %g .. %g, not sent" % (q["name"], v, q["min"], q["max"])
         fast = p.hist["telem_fast"]
-        if "S" in q["flags"].replace("PAR_", "") and fast and fast[-1][1]["mode"] in (2, 3):
+        fresh = fast and time.monotonic() - p.t0 - fast[-1][0] < 2.0   # an old frame (text port, last run) says nothing; the vehicle refuses S while moving itself
+        if "S" in q["flags"].replace("PAR_", "") and fresh and fast[-1][1]["mode"] in (2, 3):
             return "%s is stationary only, the vehicle is in %s: not sent" % (q["name"], L.name_of(L.MODES, fast[-1][1]["mode"]))
         if i not in p.params:
             self._pget(p, i)                                   # the old value, for the log
@@ -1941,6 +1963,11 @@ def selftest():
         app._space(Ev(app.stop_btn))
         pump(1.0)
         check(n_stop() > k0, "space bar = STOP")
+        app.src.set("usb")
+        app.clear_plots()
+        app.replot()
+        xs = list(app.lines["v"].get_xdata())
+        check(not xs or min(xs) >= app.plot_from["usb"], "Clear plots: only frames after the click are drawn")
         k1 = n_stop()
         app._space(Ev(app.ptree.master.winfo_children()[0].winfo_children()[1]))      # the filter entry: typing a space is not a STOP
         pump(0.5)

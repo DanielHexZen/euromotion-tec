@@ -169,6 +169,7 @@ class Port:
         self.events = deque(maxlen=200)    # (rel s, text) of EVENT frames, named by gs_log
         self.capstore, self.acks = CAP.CapStore(), {}     # capture records by set and index; type -> (last result, count) of the ACKs
         self.wp_text = []                  # (rel s, id, x mm, y mm) of `WP <id> x= y= mm` lines on a text port
+        self.resets, self._t_ms = 0, None  # vehicle reboots seen (boot banner, or the telemetry clock going back)
 
     # -- receive
     def feed(self, data, now):
@@ -205,6 +206,10 @@ class Port:
             row = dict(zip(fields, vals))
             if name in self.hist:
                 self.hist[name].append((rel, row))
+            if name == "telem_fast":
+                if self._t_ms is not None and row["t_ms"] + 1000 < self._t_ms:
+                    self._reset()
+                self._t_ms = row["t_ms"]
             if name == "cap_data":
                 self.capstore.add(f[3])
             elif name == "ack":
@@ -228,6 +233,12 @@ class Port:
             rx, lost = b[0] - a[0], b[1] - a[1]
             self.loss_hist.append((rel, 100.0 * lost / (rx + lost) if rx + lost else 0.0))
 
+    def _reset(self):
+        """The vehicle rebooted: every parameter is back to its compiled default (RAM only), the cached values are stale."""
+        self.resets += 1
+        self.params.clear()
+        self._t_ms = None
+
     def _pval(self, i, v, res, t):
         self.params[i] = (v, res, t)
         self.param_n[i] = self.param_n.get(i, 0) + 1
@@ -239,6 +250,8 @@ class Port:
             self.linebuf = bytearray(rest)
             s = line.decode("ascii", "replace").strip("\r")
             if s:
+                if s.startswith("HELLO MR2006B"):
+                    self._reset()
                 w = re.match(r"WP (\d+) x=(-?\d+) y=(-?\d+) mm", s.lstrip("> "))
                 if w:
                     self.wp_text.append((rel, int(w[1]), float(w[2]), float(w[3])))
@@ -831,6 +844,14 @@ def selftest():
         fr = L.encode_frame(0x42, 0x02, 1, struct.pack("<IBBHiihhhhhBBhBB", 1000, 1, 0, 0, 100, 200, 4500, 300, 0, 10, 10, 2, 255, 5, 0x09, 40))
         pu.feed(fr + L.encode_frame(0x42, 0x02, 2, struct.pack("<IBBHiihhhhhBBhBB", 1100, 1, 0, 0, 110, 200, 4500, 300, 0, 10, 10, 2, 255, 5, 0x09, 40)), 3.0)
         check(pu.mode == "bin" and len(pu.hist["telem_fast"]) == 2, "binary frames switch the port to bin")
+        check(pu.resets == 0, "telemetry clock running forward: no reset")
+        pu.feed(L.encode_frame(0x42, 0x02, 0, struct.pack("<IBBHiihhhhhBBhBB", 50, 1, 0, 0, 0, 0, 0, 0, 0, 10, 10, 2, 255, 5, 0x09, 40)), 3.05)
+        check(pu.resets == 1 and not pu.params, "telemetry clock going back = vehicle reset, cached parameters dropped")
+        pt = Port("usb2", "usb", 115200, 0x42, tmp, t0=0.0)
+        pt.feed(b"P759 evd_en=1.0 bool\r\n", 1.0)
+        pt.feed(b"HELLO MR2006B fw 0.7-phase7 b21df3c Debug reset=0x02 calib=0\r\n", 2.0)
+        check(pt.resets == 1 and 759 not in pt.params, "boot banner on a text port = vehicle reset (classroom 2026-12-04)")
+        pt.close()
         pu.stop_all()
         a, b = pu.poll_tx(3.1), pu.poll_tx(3.1)
         check(a is not None and b is not None and a != b and L.Decoder(0x42).feed(b)[0][1] == 0x21 and

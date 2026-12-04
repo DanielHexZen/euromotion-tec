@@ -65,7 +65,8 @@ can be connected at the same time; each has its own reader thread, its own log a
 ## Tabs
 
 - **Dark mode.** Follows the macOS appearance at start (`GS_THEME=dark` or `light` overrides): plots on the window background, readable warning colours; STOP is a red label (Aqua ignores button colours).
-- **Plots.** Source port and time window selectable; **course overlay**: the corner points of a course YAML (dashed, in the course frame of the EKF pose), its landmarks and, while mapping, the map marks as coloured dots (grass, kerb, flat edge, bins); the other port is logged in the background. Panels: track x/y (EKF),
+- **Vehicle reset.** A boot banner on a text port or the telemetry clock going back counts as a reset (classroom 2026-12-04: three NRST resets, reset cause 0x02, from the USB cable or the reset button): the status, parameter and map lines say so, the cached parameter values are dropped and the plots start again. Parameters are RAM only: apply the preset again. A stationary-only parameter is refused by the GUI only when the last frame is younger than 2 s; an old frame (text port, last run) used to block `evd_en` silently.
+- **Plots.** Source port and time window selectable; *Clear plots* starts them again from now (logs and the other tabs keep everything); **course overlay**: the corner points of a course YAML (dashed, in the course frame of the EKF pose), its landmarks and, while mapping, the map marks as coloured dots (grass, kerb, flat edge, bins); the other port is logged in the background. Panels: track x/y (EKF),
   v and w, duty L/R, e_y, th, battery, σ x/y/θ, frame loss (10 s window). Binary telemetry only. `fwd` and `gnd` are in
   `telem_fast.csv`, not plotted. The text auto-print (`a`) is not parsed (decision 2026-12-03).
 - **Console.** One text console per port (`BIN`, `#TEXT`, `MODE_TEXT`, `PING`, `a`). Text sent to a binary port is dropped by
