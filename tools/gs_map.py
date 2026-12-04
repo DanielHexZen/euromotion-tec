@@ -594,6 +594,10 @@ def selftest(check=None):
     real = os.path.join(here, "course_jardin.yaml")
     sha0 = hashlib.sha256(open(real, "rb").read()).hexdigest()
     text = open(real, encoding="utf-8").read()
+    # Fixture: leg 3 as one unmarked line, as before its boundaries were taped (2026-12-03), so the tagger
+    # scenarios below mark a clean leg. The real file is only read (sha check at the end).
+    text, n3 = re.subn(r"  - line: +\{len: 4\.775\}.*\n(?:  - line: +\{len: [\d.]+(?:,[^}]*)?\}.*\n)+", "  - line:     {len: 33.840}\n", text)
+    chk(n3 == 1, "fixture: leg 3 of course_jardin.yaml folded back into one line")
     c = Course(text=text)
     chk(len(c.legs) == 6 and c.legs[2]["lines"][0]["yaml_leg"] == 5 and abs(c.legs[2]["len"] - 33.84) < 1e-9 and c.seg_pos[4] == (2, 0.0),
         "course: 6 physical legs, the third is YAML leg 5 (33.84 m), seg 4 = (leg 2, offset 0)")

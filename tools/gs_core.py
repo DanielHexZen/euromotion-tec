@@ -1024,7 +1024,7 @@ def selftest_features(check):
         check(rows[0]["new"] == "0.25" and "| drv_v_nom | 0.3 | 0.25 | 0.25 | yes |" in open(os.path.join(d, "README.md")).read(),
               "params_changed.csv and the README table")
         c = Course(os.path.join(ROOT, "tools", "course_jardin.yaml"))
-        check(len(c.poly) == 7 and math.hypot(*c.poly[-1]) < 2e-3, "course polygon: 6 lines, closes within 2 mm")
+        check(len(c.poly) == len(c.lines) + 1 and math.hypot(*c.poly[-1]) < 2e-3, "course polygon: one point per line end, closes within 2 mm")
     finally:
         shutil.rmtree(tmp)
 

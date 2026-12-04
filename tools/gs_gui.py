@@ -1995,7 +1995,8 @@ def selftest():
               "a Set behind 30 queued PGETs is still confirmed (the clock starts when the PSET is sent)")
         app.pcourse.set("course_jardin.yaml")
         app.replot()
-        check(len(app.course_line.get_xdata()) == 7 and abs(app.course_line.get_xdata()[-1]) < 2e-3, "course overlay: jardin polygon (7 points, closed)")
+        npoly = len(app._course("course_jardin.yaml").poly)   # one point per line end (leg 3 has six lines since 2026-12-03)
+        check(len(app.course_line.get_xdata()) == npoly and abs(app.course_line.get_xdata()[-1]) < 2e-3, "course overlay: jardin polygon (%d points, closed)" % npoly)
         app.pcourse.set("none")
         app.replot()
         check(len(app.course_line.get_xdata()) == 0, "overlay off")
@@ -2089,10 +2090,11 @@ def selftest():
         app.m_begin()
         check(app.tagger.k == 2 and app.tagger.fw is not app.tagger.c and app.mnote.get() == "",
               "AUTO Begin: leg 3 from seg 4, the flashed course (git show HEAD) equals the working copy: no warning")
-        vu.seg = 6
+        seg4 = min(sg for sg, (k, off) in app._course("course_jardin.yaml").seg_pos.items() if k == 3)
+        vu.seg = seg4
         pump(1.0)
         acts = [m["action"] for m in app.tagger.marks][-2:]
-        check(app.tagger.k == 3 and acts == ["leg_end", "enter"], "AUTO: seg 6 is leg 4 of the course: leg_end and enter rows")
+        check(app.tagger.k == 3 and acts == ["leg_end", "enter"], "AUTO: seg %d is leg 4 of the course: leg_end and enter rows" % seg4)
         app.build.ref = "0000000"
         app.m_begin()
         check("working copy" in app.mnote.get(), "AUTO without a readable flashed course warns: %s" % app.mnote.get()[:60])
@@ -2101,7 +2103,7 @@ def selftest():
         app.nb.select(app.mtab)
         pump(1.0)
         app._map_draw()
-        check(len(app.mcourse_line.get_xdata()) == 7 and len(app.mpose.get_xdata()) == 1 and len(app.mtrail.get_xdata()) > 3,
+        check(len(app.mcourse_line.get_xdata()) == npoly and len(app.mpose.get_xdata()) == 1 and len(app.mtrail.get_xdata()) > 3,
               "live map: course, vehicle and driven track")
         app.mmode.set("BENCH")
         app._map_mode()
