@@ -11,7 +11,7 @@ static const seg_t SEG[] = {
     { SEG_LINE, { .line = { 25.9782639f, -9.52826388f, 22.601829f, -12.9046988f } }, 0.3f, 0.6f, 0.6f, BND_NONE, BND_NONE, 0, 0, 0U, 0U },
     { SEG_LINE, { .line = { 22.601829f, -12.9046988f, 18.6172823f, -16.8892455f } }, 0.3f, 0.6f, 2.0f, BND_NONE, BND_GRASS, 0, 0, 0U, 0U },
     { SEG_LINE, { .line = { 18.6172823f, -16.8892455f, 12.6846564f, -22.8218714f } }, 0.3f, 0.6f, 2.085f, BND_NONE, BND_EDGING, 0, 0, 0U, 0U },
-    { SEG_LINE, { .line = { 12.6846564f, -22.8218714f, 11.6947069f, -23.8118209f } }, 0.3f, 0.6f, 1.285f, BND_NONE, BND_NONE, 0, 0, 0U, 0U },
+    { SEG_LINE, { .line = { 12.6846564f, -22.8218714f, 11.6947069f, -23.8118209f } }, 0.3f, 0.6f, 1.285f, BND_NONE, BND_NONE, 0, 0, 0U, 1U },
     { SEG_LINE, { .line = { 11.6947069f, -23.8118209f, 3.46398396f, -32.0425438f } }, 0.3f, 0.6f, 2.085f, BND_NONE, BND_EDGING, 0, 0, 0U, 0U },
     { SEG_LINE, { .line = { 3.46398396f, -32.0425438f, 2.0497704f, -33.4567574f } }, 0.3f, 0.6f, 0.6f, BND_NONE, BND_NONE, 0, SEG_F_STOP_AT_END, 0U, 0U },
     { SEG_TURN, { .turn = { 2.36524402f } }, 0.0f, 0.0f, 0.0f, BND_NONE, BND_NONE, 0, 0, 0U, 0U },
@@ -23,9 +23,13 @@ static const seg_t SEG[] = {
     { SEG_FINISH, { .turn = { 0.0f } }, 0.0f, 0.0f, 0.0f, BND_NONE, BND_NONE, 0, 0, 0U, 0U },
 };
 
+static const lm_t LM[] = {
+    { LM_FACE, -1, 0.0f, 1.4f, 11.7761f, -21.9133f, -0.707106781f, -0.707106781f, 0.0f, 0.02f },
+};
+
 const course_t course_jardin = {
-    "jardin", "c121be1478117903c5039ebe18c1d74a65cb0599",
+    "jardin", "bbfdfe470396a4b19c2cfec862449353d11ee0e1",
     0.0f, 0.0f, 0.0f,
     SEG, (uint16_t)(sizeof SEG / sizeof SEG[0]),
-    NULL, 0U,
+    LM, (uint16_t)(sizeof LM / sizeof LM[0]),
 };

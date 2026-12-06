@@ -33,7 +33,11 @@ legs:
   - turn:     {by_deg: -45}               # 45° CW (nominal)
   - line:     {len: 16.800}               # leg 6: back to the start cross (confirmed 16.80 m)
   - finish:   {}
-# landmarks: D-90 waste bins, right side (F-10). Positions of the faces from the path still missing;
-# lat_en 675 stays 0 until they are in.
-# - {type: face, leg: 8, side: right, from: 0.0, to: 1.4, p: [TODO, TODO], dir_deg: TODO, sigma: 0.02}
-# - {type: face, leg: 12, side: right, from: 28.6, to: 29.13, p: [TODO, TODO], dir_deg: TODO, sigma: 0.02}
+# landmarks: D-90 waste bins, right side (F-10), seen by L1 (lat_en 675).
+# Leg 3d: bin faces 1.285 m right of the path line over 18.80-20.20 m of leg 3 (taped 2026-12-03), assumed parallel to
+# the path; p = 1.285 m right of the start of leg 8. L1 sits at lm_x/lm_y (681 = 0, vehicle centre, [MEASURE]): 1.285 m
+# to the face, beyond lat_r_max 1.2 m, so lat marks it unusable until lat_r_max 653 >= ~1.5 (only if L1 reads the bins
+# valid at that range, check with VL at the bins) or lm_y is measured. SIL 2026-12-04 with 653 = 1.6: 1 heading + 1 face update.
+# Leg 4 side face 28.60-29.13 m: 0.53 m < lat_span_min 1.0 m and no lateral distance, not usable.
+landmarks:
+  - {type: face, leg: 8, side: right, from: 0.0, to: 1.4, p: [11.7761, -21.9133], dir_deg: -135.0, sigma: 0.02}

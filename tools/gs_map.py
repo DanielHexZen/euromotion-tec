@@ -598,6 +598,12 @@ def selftest(check=None):
     # scenarios below mark a clean leg. The real file is only read (sha check at the end).
     text, n3 = re.subn(r"  - line: +\{len: 4\.775\}.*\n(?:  - line: +\{len: [\d.]+(?:,[^}]*)?\}.*\n)+", "  - line:     {len: 33.840}\n", text)
     chk(n3 == 1, "fixture: leg 3 of course_jardin.yaml folded back into one line")
+    # ... and the landmarks as they were then: two commented lines with TODO positions (the real entry names leg 8 of the split leg 3)
+    text = text.split("# landmarks: D-90")[0] + (
+        "# landmarks: D-90 waste bins, right side (F-10). Positions of the faces from the path still missing;\n"
+        "# lat_en 675 stays 0 until they are in.\n"
+        "# - {type: face, leg: 8, side: right, from: 0.0, to: 1.4, p: [TODO, TODO], dir_deg: TODO, sigma: 0.02}\n"
+        "# - {type: face, leg: 12, side: right, from: 28.6, to: 29.13, p: [TODO, TODO], dir_deg: TODO, sigma: 0.02}\n")
     c = Course(text=text)
     chk(len(c.legs) == 6 and c.legs[2]["lines"][0]["yaml_leg"] == 5 and abs(c.legs[2]["len"] - 33.84) < 1e-9 and c.seg_pos[4] == (2, 0.0),
         "course: 6 physical legs, the third is YAML leg 5 (33.84 m), seg 4 = (leg 2, offset 0)")
