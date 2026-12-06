@@ -24,6 +24,25 @@ void t_ekf_pred(void);
 void t_imu_yaw(void);
 void t_gnd(void);
 void t_fwd(void);
+void t_cobs(void);
+void t_proto_msgs(void);
+void t_tlm(void);
+void t_tlm_cap(void);
+void t_drv_vel(void);
+void t_map(void);
+void t_nav_line(void);
+void t_nav_final(void);
+void t_nav_turn(void);
+void t_msn(void);
+void t_lat_tilt(void);
+void t_edge_aid(void);
+void t_lat(void);
+void t_lm_aid(void);
+void t_backlash(void);
+void t_enc_est(void);
+void t_replay(void);
+void t_evd(void);
+void t_fwd_zones(void);
 
 int main(void)
 {
@@ -42,6 +61,25 @@ int main(void)
         { "t_imu_yaw", t_imu_yaw },
         { "t_gnd", t_gnd },
         { "t_fwd", t_fwd },
+        { "t_cobs", t_cobs },
+        { "t_proto_msgs", t_proto_msgs },
+        { "t_tlm", t_tlm },
+        { "t_tlm_cap", t_tlm_cap },
+        { "t_drv_vel", t_drv_vel },
+        { "t_map", t_map },
+        { "t_nav_line", t_nav_line },
+        { "t_nav_final", t_nav_final },
+        { "t_nav_turn", t_nav_turn },
+        { "t_msn", t_msn },
+        { "t_lat_tilt", t_lat_tilt },
+        { "t_edge_aid", t_edge_aid },
+        { "t_lat", t_lat },
+        { "t_lm_aid", t_lm_aid },
+        { "t_backlash", t_backlash },
+        { "t_enc_est", t_enc_est },
+        { "t_replay", t_replay },
+        { "t_evd", t_evd },
+        { "t_fwd_zones", t_fwd_zones },
     };
     for (unsigned i = 0; i < sizeof T / sizeof T[0]; i++) {
         printf("%s\n", T[i].name);

@@ -1,0 +1,18 @@
+# 10 x 10 m test course of the spec §7.18.5 example (leg 1 without boundary, grass on the right of
+# legs 2..4 at the 0.20 m placement distance, holds 10.5 s). Generates Core/Src/course_rect10.c.
+name: rect10
+start: {x: 0.0, y: 0.0, theta_deg: 0.0}
+defaults: {v_max: 0.30, w_left: 0.60, w_right: 0.60,
+           bnd_left: none, bnd_right: none, ref_side: none}
+legs:
+  - line:     {to: [10.0, 0.0]}
+  - waypoint: {id: 1, hold_s: 10.5}
+  - turn:     {to_deg: 90}
+  - line:     {to: [10.0, 10.0], ref_side: right, bnd_right: grass}
+  - waypoint: {id: 2, hold_s: 10.5}
+  - turn:     {to_deg: 180}
+  - line:     {to: [0.0, 10.0], ref_side: right, bnd_right: grass}
+  - waypoint: {id: 3, hold_s: 10.5}
+  - turn:     {to_deg: -90}
+  - line:     {to: [0.0, 0.0], ref_side: right, bnd_right: grass}
+  - finish:   {}

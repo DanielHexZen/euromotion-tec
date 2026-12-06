@@ -23,6 +23,10 @@ typedef struct {
                                  * "no count change for ekf_still_s" part itself (REQ-EKF-09) */
 } ekf_odo_t;
 
+/* Backlash dead band of one wheel (spec 7.6.3, REQ-ENC-04): direction of the last count change and the counts
+ * of the dead band still to swallow. Zero-initialised = no history, the first motion is not a reversal. */
+typedef struct { int8_t dir; uint32_t left; } ekf_bl_t;
+
 typedef struct { float dx, dy, dth; } ekf_back_t;     /* motion since the measurement time  */
 typedef struct { float nx, ny, d; } ekf_line_t;       /* n'q = d, n unit, pointing into the path */
 
@@ -56,10 +60,15 @@ typedef struct {
 
 void ekf_init(ekf_t *e);                                    /* P0, x = origin, b_g 0, s 1 */
 void ekf_reset_pose(ekf_t *e, float x, float y, float th);  /* keeps b_g, s               */
+/* Count increment dcnt of one wheel in, counts to convert to distance out: after a reversal the first n_dead
+ * counts are dropped (EKF odometry only, not the wheel loops). n_dead 0 returns dcnt unchanged. */
+int32_t ekf_backlash(ekf_bl_t *b, int32_t dcnt, uint32_t n_dead);
 /* Standstill, slip detector, state/covariance prediction and, when due, the ZUPT (REQ-EKF-09). */
 void ekf_predict(ekf_t *e, const ekf_odo_t *u);
 st_t ekf_update_zupt(ekf_t *e, float rate_mean_radps, float T_s);
 st_t ekf_update_edge(ekf_t *e, const ekf_line_t *ln, float sx, float sy, const ekf_back_t *bk);
+/* The same with its own NIS gate: D-101 contacts with a raised/drop boundary after a long unaided drive. */
+st_t ekf_update_edge_gate(ekf_t *e, const ekf_line_t *ln, float sx, float sy, const ekf_back_t *bk, float gate);
 st_t ekf_update_face_range(ekf_t *e, const ekf_line_t *ln, float sx, float sy,
                            float ux, float uy, float r_m, float var, const ekf_back_t *bk);
 st_t ekf_update_heading(ekf_t *e, float th_meas, float var);

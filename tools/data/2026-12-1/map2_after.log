@@ -1,0 +1,30 @@
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    FAIL 3
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+> EV
+2531 ms  0x100  512
+> FAULTS
+latched mask 0x00000000, first 0x00
+> S
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+mode IDLE, faults 0x00000000, bat 12241 mV
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 FAIL
+F2 671 mm st 0 sig 1936 amb 112 age 34 ms 
+L1 975 mm st 2 sig 784 amb 0 age 16 ms 
+S2 150 mm st 0 sig 5728 amb 8 age 22 ms EDGE_UP
+> IMU
+IMU alive  w 4.27 -4.62 -2.55 deg/s  T 18.8 C
+roll 0.09 pitch -2.31 deg  bg -2.683 deg/s  n 14413 drop 1954 sat 0 glitch 7/4 spi 16

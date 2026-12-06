@@ -66,6 +66,18 @@ void ekf_init(ekf_t *e)
     e->nochg_us = us(p->ekf_still_s);   /* the vehicle stands at start (D-37) */
 }
 
+int32_t ekf_backlash(ekf_bl_t *b, int32_t dcnt, uint32_t n_dead)
+{
+    if (dcnt == 0) { return 0; }
+    const int8_t d = (dcnt > 0) ? 1 : -1;
+    if (b->dir != 0 && d != b->dir) { b->left = n_dead; }
+    b->dir = d;
+    const uint32_t mag = (dcnt > 0) ? (uint32_t)dcnt : (uint32_t)(-(int64_t)dcnt);
+    const uint32_t sw = (mag < b->left) ? mag : b->left;
+    b->left -= sw;
+    return d * (int32_t)(mag - sw);
+}
+
 void ekf_reset_pose(ekf_t *e, float x, float y, float th)
 {
     const par_t *p = par();
@@ -105,10 +117,13 @@ void ekf_predict(ekf_t *e, const ekf_odo_t *u)
         zupt_due = e->z_T_us >= ZUPT_MIN_US;
     }
     const float zt = (float)e->z_T_us * 1.0e-6f, z_rate = e->z_sum / zt;
+    /* D-97: vibration offset of the gyro while driving; ZUPT only sees the standstill bias.
+     * ponytail: one constant, add speed/surface dependence or aiding if the residual stays large */
+    const float dpsi = e->still ? u->dpsi : u->dpsi - p->ekf_bg_drive * dt;
 
     /* slip detector, time based (D-43) */
     if (imu && !e->still && dt > 0.0f && dt_us > 0U) {
-        const float r = (u->ds_r - u->ds_l) / (p->odo_wheelbase * dt) - (u->dpsi / dt - e->x[3]);
+        const float r = (u->ds_r - u->ds_l) / (p->odo_wheelbase * dt) - (dpsi / dt - e->x[3]);
         e->slip_cnt = (fabsf(r) > p->ekf_slip_thr) ? (uint16_t)(e->slip_cnt + (e->slip_cnt < UINT16_MAX)) : 0U;
         const bool was = e->slip;
         e->slip = e->slip_cnt >= (us(p->ekf_slip_T) + dt_us - 1U) / dt_us;
@@ -122,11 +137,12 @@ void ekf_predict(ekf_t *e, const ekf_odo_t *u)
     const float s = e->x[4], dse = 0.5f * (u->ds_l + u->ds_r);
     float dth = 0.0f, ds = 0.0f;
     if (!e->still) {
-        dth = imu ? (u->dpsi - e->x[3] * dt) : ((u->ds_r - u->ds_l) / p->odo_wheelbase);
+        dth = imu ? (dpsi - e->x[3] * dt) : ((u->ds_r - u->ds_l) / p->odo_wheelbase);
         ds  = s * dse;
     }
-    if (dt > 0.0f) { e->w_meas = imu ? (u->dpsi / dt - e->x[3]) : ((u->ds_r - u->ds_l) / (p->odo_wheelbase * dt)); }
-    const float phi = e->x[2] + 0.5f * dth, c = cosf(phi), n = sinf(phi);
+    if (dt > 0.0f) { e->w_meas = imu ? (dpsi / dt - e->x[3]) : ((u->ds_r - u->ds_l) / (p->odo_wheelbase * dt)); }
+    /* D-109: the vehicle runs at odo_crab to its heading (sideslip/axle skew); ponytail: same sign reversing */
+    const float phi = e->x[2] + 0.5f * dth + p->odo_crab, c = cosf(phi), n = sinf(phi);
     e->x[0] += ds * c;
     e->x[1] += ds * n;
     e->x[2] = wrap_pi(e->x[2] + dth);
@@ -225,15 +241,17 @@ static void done(ekf_t *e, int type, float d2)
     e->nis_sum[type] += d2;
 }
 
-static st_t upd1(ekf_t *e, int type, const float *H, float nu, float R)
+static st_t upd1_gate(ekf_t *e, int type, const float *H, float nu, float R, float gate)
 {
     const float d2 = nu * nu / h_s(e, H, R);
-    if (accept(e, type, d2, par()->ekf_gate1) != ST_OK) { return ST_REJECT; }
+    if (accept(e, type, d2, gate) != ST_OK) { return ST_REJECT; }
     float dx[5];
     kal1(e, H, nu, R, dx);
     done(e, type, d2);
     return ST_OK;
 }
+
+static st_t upd1(ekf_t *e, int type, const float *H, float nu, float R) { return upd1_gate(e, type, H, nu, R, par()->ekf_gate1); }
 
 st_t ekf_update_zupt(ekf_t *e, float rate_mean_radps, float T_s)
 {
@@ -268,12 +286,17 @@ static void foot(const ekf_t *e, const ekf_back_t *bk, float rx, float ry,
     *fy += e->x[1] - bk->dy;
 }
 
-st_t ekf_update_edge(ekf_t *e, const ekf_line_t *ln, float sx, float sy, const ekf_back_t *bk)
+st_t ekf_update_edge_gate(ekf_t *e, const ekf_line_t *ln, float sx, float sy, const ekf_back_t *bk, float gate)
 {
     float fx, fy, dx, dy;
     foot(e, bk, sx, sy, &fx, &fy, &dx, &dy);
     const float H[5] = { ln->nx, ln->ny, ln->nx * dx + ln->ny * dy, 0, 0 };
-    return upd1(e, EKF_U_EDGE, H, -(ln->nx * fx + ln->ny * fy - ln->d), sqf(par()->ekf_sig_edge));
+    return upd1_gate(e, EKF_U_EDGE, H, -(ln->nx * fx + ln->ny * fy - ln->d), sqf(par()->ekf_sig_edge), gate);
+}
+
+st_t ekf_update_edge(ekf_t *e, const ekf_line_t *ln, float sx, float sy, const ekf_back_t *bk)
+{
+    return ekf_update_edge_gate(e, ln, sx, sy, bk, par()->ekf_gate1);
 }
 
 st_t ekf_update_face_range(ekf_t *e, const ekf_line_t *ln, float sx, float sy,

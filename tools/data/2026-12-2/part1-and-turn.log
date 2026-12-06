@@ -1,0 +1,723 @@
+> I
+MR2006B fw 0.4-phase4 b3400df calib=0
+reset cause 0x02, tick 1000.0 Hz, cpu 3.5 %
+S_CTRL max 230 us, overruns 0; S_FAST max 41 us
+S_CTRL period min 19975 max 20025 mean 19999.9 us n 1306; tick isr max 1.3 us
+boot failures 0x0000, par generation 0, m/cnt 63544 nm
+> ?
+D<mm> drive, V<mm/s> speed, T<ms>[ <ms>] ramps, W<deg> turn, -100..100 open loop %
+PWM <l%> <r%>, s or STOP stop, r reset counters (CLEAR in FAULT), p print, a auto, k params
+F[L|R]<Ks%> <Kv>, G<Kp> <Ki>, Y<Ksync>, P<id|name>=<v> set, P<id|name>? get, L dump
+S status, I info, IMU, IMUS stream, EKF, VL, EV events, FAULTS, CLEAR, MODE IDLE|BENCH|MANUAL|A
+RUN = MODE AUTO, M <mm/s> <mrad/s> manual drive (enters MANUAL; repeat at 2 Hz or faster, else 
+VLS [label] S2 stream, LATCAL S2 tilt check
+BIN binary protocol on this port (#TEXT returns), CAP <set> <decim> <s> capture
+> IMU
+IMU alive  w 3.87 -4.34 -1.58 deg/s  T 21.3 C
+roll -0.18 pitch -3.97 deg  bg -1.855 deg/s  n 23218 drop 409 sat 0 glitch 0/2 spi 16
+> EKF
+EKF x 0.0 y 0.0 mm th 0.00 deg bg -1.855 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.003 deg/s; slips 0, step 157 us
+ZUPT acc 29 rej 0 nis 0.59
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> EKF
+EKF x 0.0 y 0.0 mm th 0.00 deg bg -1.855 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.003 deg/s; slips 0, step 157 us
+ZUPT acc 34 rej 0 nis 0.60
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> ELF
+ERR unknown, ? for help
+> EKF
+EKF x 0.0 y 0.0 mm th 0.00 deg bg -1.856 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.003 deg/s; slips 0, step 157 us
+ZUPT acc 37 rej 0 nis 0.57
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> EKF
+EKF x 0.0 y 0.0 mm th 0.00 deg bg -1.857 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.003 deg/s; slips 0, step 157 us
+ZUPT acc 43 rej 0 nis 0.52
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 732 mm st 0 sig 1784 amb 1136 age 21 ms 
+F2 814 mm st 2 sig 856 amb 1136 age 17 ms 
+L1 754 mm st 2 sig 0 amb 56 age 39 ms 
+S2 165 mm st 0 sig 6256 amb 40 age 35 ms PATH
+> AU
+ERR unknown, ? for help
+> RUN
+OK AUTO
+DONE L=298.0 R=298.3 sync_max=1.7 t=2220
+FINAL done, EKF miss 7 mm
+> s
+STOP
+> #erster run oben
+ERR unknown, ? for help
+> #157mm to the right
+ERR unknown, ? for help
+FAULT, motors stopped. first fault 0x10
+> CLEAR
+Faults cleared
+
+HELLO MR2006B fw 0.4-phase4 b3400df Debug reset=0x02 calib=0
+ 1 sys_time OK
+ 2 mot      OK
+ 3 enc      OK
+ 4 par      OK
+ 6 clock    OK
+ 7 bat      OK
+ 8 imu      OK
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    OK
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 738 mm st 0 sig 1376 amb 248 age 32 ms 
+F2 no result
+L1 723 mm st 2 sig 40 amb 0 age 26 ms 
+S2 160 mm st 0 sig 6328 amb 8 age 22 ms PATH
+> IMU
+IMU alive  w 4.60 -4.36 -2.12 deg/s  T 20.5 C
+roll 0.03 pitch -4.02 deg  bg -2.023 deg/s  n 5792 drop 411 sat 0 glitch 0/9 spi 16
+> EKF
+EKF x 0.0 y 0.0 mm th 0.00 deg bg -2.016 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.006 deg/s; slips 0, step 146 us
+ZUPT acc 8 rej 5 nis 0.16
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> #start2
+ERR unknown, ? for help
+> RUN
+ERR AUTO refused: F1/F2/S2 not fresh
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 705 mm st 0 sig 1296 amb 256 age 20 ms 
+F2 no result
+L1 672 mm st 2 sig 80 amb 0 age 36 ms 
+S2 160 mm st 0 sig 6280 amb 16 age 24 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 728 mm st 0 sig 1424 amb 224 age 29 ms 
+F2 no result
+L1 674 mm st 2 sig 32 amb 8 age 15 ms 
+S2 157 mm st 0 sig 6456 amb 8 age 33 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 739 mm st 0 sig 1328 amb 208 age 16 ms 
+F2 no result
+L1 656 mm st 2 sig 56 amb 0 age 24 ms 
+S2 159 mm st 0 sig 6272 amb 8 age 20 ms PATH
+
+HELLO MR2006B fw 0.4-phase4 b3400df Debug reset=0x02 calib=0
+ 1 sys_time OK
+ 2 mot      OK
+ 3 enc      OK
+ 4 par      OK
+ 6 clock    OK
+ 7 bat      OK
+ 8 imu      OK
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    OK
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 67 mm st 0 sig 16992 amb 16 age 33 ms 
+F2 61 mm st 0 sig 15256 amb 16 age 17 ms 
+L1 216 mm st 0 sig 10568 amb 24 age 39 ms 
+S2 152 mm st 0 sig 7032 amb 8 age 23 ms PATH
+> IMU
+IMU alive  w 4.20 -4.08 -3.12 deg/s  T 20.5 C
+roll 0.22 pitch -3.35 deg  bg -2.077 deg/s  n 2624 drop 411 sat 0 glitch 0/3 spi 16
+> IMU
+IMU alive  w 4.55 -4.39 -1.98 deg/s  T 20.4 C
+roll 0.21 pitch -3.41 deg  bg -2.077 deg/s  n 3687 drop 411 sat 0 glitch 0/6 spi 16
+> EKF
+EKF x 0.0 y 0.0 mm th 0.00 deg bg -2.077 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.015 deg/s; slips 0, step 139 us
+ZUPT acc 1 rej 4 nis 0.17
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 314 mm st 0 sig 3152 amb 248 age 17 ms 
+F2 121 mm st 0 sig 11992 amb 8 age 27 ms 
+L1 198 mm st 0 sig 11992 amb 32 age 39 ms 
+S2 151 mm st 0 sig 6736 amb 8 age 21 ms PATH
+> RUN
+OK AUTO
+OBSTACLE, stopped
+> Ra
+ERR unknown, ? for help
+> a
+Auto print ON
+L=44708 (2843.3 mm, 256 mm/s)  R=44868 (2848.7 mm, 260 mm/s)  AUTO VEL
+POSE t 25555 x 2845 y 0 th 0.21
+L=45885 (2918.2 mm, 251 mm/s)  R=46031 (2922.6 mm, 251 mm/s)  AUTO VEL
+POSE t 25855 x 2919 y 0 th -0.22
+L=47059 (2992.8 mm, 247 mm/s)  R=47213 (2997.6 mm, 245 mm/s)  AUTO VEL
+POSE t 26155 x 2994 y -0 th -0.37
+L=48271 (3069.9 mm, 267 mm/s)  R=48445 (3075.8 mm, 277 mm/s)  AUTO VEL
+POSE t 26455 x 3071 y -1 th -0.11
+L=49561 (3152.0 mm, 304 mm/s)  R=49735 (3157.7 mm, 295 mm/s)  AUTO VEL
+POSE t 26755 x 3153 y -0 th -0.01
+L=50814 (3231.7 mm, 225 mm/s)  R=51000 (3238.0 mm, 230 mm/s)  AUTO VEL
+POSE t 27055 x 3233 y -0 th 0.32
+L=51999 (3307.0 mm, 245 mm/s)  R=52173 (3312.5 mm, 240 mm/s)  AUTO VEL
+POSE t 27355 x 3308 y -0 th 0.12
+L=53192 (3382.9 mm, 252 mm/s)  R=53374 (3388.8 mm, 250 mm/s)  AUTO VEL
+POSE t 27655 x 3384 y 0 th 0.05
+L=54371 (3457.9 mm, 249 mm/s)  R=54549 (3463.4 mm, 250 mm/s)  AUTO VEL
+POSE t 27955 x 3459 y -0 th -0.25
+L=55552 (3533.0 mm, 250 mm/s)  R=55740 (3539.0 mm, 252 mm/s)  AUTO VEL
+POSE t 28255 x 3534 y -0 th 0.03
+L=56724 (3607.5 mm, 247 mm/s)  R=56913 (3613.5 mm, 243 mm/s)  AUTO VEL
+POSE t 28555 x 3609 y 0 th 0.14
+L=57905 (3682.6 mm, 244 mm/s)  R=58091 (3688.3 mm, 248 mm/s)  AUTO VEL
+POSE t 28855 x 3684 y -0 th -0.11
+L=59095 (3758.3 mm, 258 mm/s)  R=59297 (3764.8 mm, 259 mm/s)  AUTO VEL
+POSE t 29155 x 3760 y -0 th 0.10
+L=60261 (3832.5 mm, 248 mm/s)  R=60455 (3838.4 mm, 251 mm/s)  AUTO VEL
+POSE t 29455 x 3834 y -0 th -0.26
+L=61428 (3906.7 mm, 249 mm/s)  R=61640 (3913.6 mm, 252 mm/s)  AUTO VEL
+POSE t 29755 x 3909 y -1 th -0.29
+L=62603 (3981.4 mm, 250 mm/s)  R=62838 (3989.6 mm, 250 mm/s)  AUTO VEL
+POSE t 30055 x 3984 y -1 th 0.21
+L=63790 (4056.9 mm, 249 mm/s)  R=64016 (4064.4 mm, 251 mm/s)  AUTO VEL
+POSE t 30355 x 4059 y -1 th -0.11
+L=64969 (4131.9 mm, 253 mm/s)  R=65212 (4140.4 mm, 255 mm/s)  AUTO VEL
+POSE t 30655 x 4135 y -1 th 0.10
+L=66145 (4206.7 mm, 247 mm/s)  R=66388 (4215.0 mm, 249 mm/s)  AUTO VEL
+POSE t 30955 x 4209 y -1 th -0.02
+L=67381 (4285.3 mm, 267 mm/s)  R=67631 (4294.0 mm, 272 mm/s)  AUTO VEL
+POSE t 31255 x 4288 y -1 th -0.01
+L=68679 (4367.8 mm, 249 mm/s)  R=68946 (4377.5 mm, 257 mm/s)  AUTO VEL
+POSE t 31555 x 4371 y -1 th 0.03
+L=69923 (4446.9 mm, 267 mm/s)  R=70188 (4456.3 mm, 268 mm/s)  AUTO VEL
+POSE t 31855 x 4450 y -0 th 0.18
+L=71089 (4521.1 mm, 249 mm/s)  R=71357 (4530.5 mm, 249 mm/s)  AUTO VEL
+POSE t 32155 x 4524 y -0 th 0.13
+L=72269 (4596.1 mm, 251 mm/s)  R=72533 (4605.2 mm, 248 mm/s)  AUTO VEL
+POSE t 32455 x 4599 y -0 th -0.03
+L=73449 (4671.2 mm, 250 mm/s)  R=73721 (4680.6 mm, 252 mm/s)  AUTO VEL
+POSE t 32755 x 4674 y -0 th 0.00
+L=74627 (4746.1 mm, 251 mm/s)  R=74908 (4756.0 mm, 252 mm/s)  AUTO VEL
+POSE t 33055 x 4750 y -0 th 0.00
+L=75804 (4821.0 mm, 249 mm/s)  R=76088 (4830.9 mm, 247 mm/s)  AUTO VEL
+POSE t 33355 x 4824 y -0 th -0.14
+L=76984 (4896.0 mm, 253 mm/s)  R=77277 (4906.4 mm, 258 mm/s)  AUTO VEL
+POSE t 33655 x 4900 y -0 th -0.03
+L=78159 (4970.7 mm, 249 mm/s)  R=78453 (4981.1 mm, 252 mm/s)  AUTO VEL
+POSE t 33955 x 4974 y -0 th 0.04
+L=79331 (5045.3 mm, 248 mm/s)  R=79632 (5055.9 mm, 246 mm/s)  AUTO VEL
+POSE t 34255 x 5049 y -0 th -0.16
+L=80509 (5120.2 mm, 246 mm/s)  R=80830 (5132.0 mm, 250 mm/s)  AUTO VEL
+POSE t 34555 x 5125 y -0 th -0.04
+L=81696 (5195.7 mm, 254 mm/s)  R=82015 (5207.2 mm, 260 mm/s)  AUTO VEL
+POSE t 34855 x 5200 y -1 th -0.37
+L=82873 (5270.5 mm, 246 mm/s)  R=83224 (5284.0 mm, 248 mm/s)  AUTO VEL
+POSE t 35155 x 5276 y -1 th 0.04
+L=84052 (5345.5 mm, 247 mm/s)  R=84400 (5358.6 mm, 253 mm/s)  AUTO VEL
+POSE t 35455 x 5351 y -1 th 0.24
+L=85233 (5420.6 mm, 247 mm/s)  R=85586 (5433.9 mm, 248 mm/s)  AUTO VEL
+POSE t 35755 x 5426 y -1 th 0.21
+L=86411 (5495.5 mm, 247 mm/s)  R=86765 (5508.8 mm, 248 mm/s)  AUTO VEL
+POSE t 36055 x 5501 y -0 th 0.04
+L=87592 (5570.7 mm, 249 mm/s)  R=87954 (5584.3 mm, 251 mm/s)  AUTO VEL
+POSE t 36355 x 5576 y -0 th 0.12
+L=88773 (5645.8 mm, 249 mm/s)  R=89127 (5658.8 mm, 244 mm/s)  AUTO VEL
+POSE t 36655 x 5651 y -0 th -0.02
+L=89949 (5720.6 mm, 248 mm/s)  R=90306 (5733.6 mm, 249 mm/s)  AUTO VEL
+POSE t 36955 x 5726 y -0 th -0.02
+L=91127 (5795.5 mm, 249 mm/s)  R=91487 (5808.6 mm, 250 mm/s)  AUTO VEL
+POSE t 37255 x 5800 y -0 th 0.23
+L=92361 (5874.0 mm, 278 mm/s)  R=92700 (5885.6 mm, 269 mm/s)  AUTO VEL
+POSE t 37555 x 5878 y 0 th -0.02
+L=93537 (5948.7 mm, 246 mm/s)  R=93889 (5961.1 mm, 245 mm/s)  AUTO VEL
+POSE t 37855 x 5953 y 0 th 0.06
+L=94717 (6023.8 mm, 253 mm/s)  R=95063 (6035.6 mm, 250 mm/s)  AUTO VEL
+POSE t 38155 x 6028 y 0 th -0.01
+L=95886 (6098.1 mm, 252 mm/s)  R=96249 (6110.9 mm, 262 mm/s)  AUTO VEL
+POSE t 38455 x 6103 y -0 th -0.13
+L=97068 (6173.3 mm, 251 mm/s)  R=97441 (6186.6 mm, 248 mm/s)  AUTO VEL
+POSE t 38755 x 6178 y -0 th -0.11
+L=98298 (6251.5 mm, 283 mm/s)  R=98664 (6264.3 mm, 286 mm/s)  AUTO VEL
+POSE t 39055 x 6256 y -0 th -0.05
+L=99597 (6334.1 mm, 246 mm/s)  R=99962 (6346.7 mm, 244 mm/s)  AUTO VEL
+POSE t 39355 x 6339 y 0 th 0.35
+L=100749 (6407.4 mm, 252 mm/s)  R=101108 (6419.5 mm, 249 mm/s)  AUTO VEL
+POSE t 39655 x 6412 y 0 th -0.03
+L=101935 (6482.8 mm, 257 mm/s)  R=102305 (6495.4 mm, 256 mm/s)  AUTO VEL
+POSE t 39955 x 6488 y 0 th 0.12
+L=103147 (6559.9 mm, 247 mm/s)  R=103512 (6572.1 mm, 251 mm/s)  AUTO VEL
+POSE t 40255 x 6565 y 0 th -0.20
+L=104426 (6641.3 mm, 300 mm/s)  R=104794 (6653.5 mm, 299 mm/s)  AUTO VEL
+POSE t 40555 x 6646 y -0 th -0.30
+L=105693 (6721.8 mm, 239 mm/s)  R=106075 (6734.8 mm, 245 mm/s)  AUTO VEL
+POSE t 40855 x 6727 y -0 th 0.50
+L=106894 (6798.2 mm, 273 mm/s)  R=107246 (6809.2 mm, 264 mm/s)  AUTO VEL
+POSE t 41155 x 6802 y 0 th -0.05
+L=108062 (6872.5 mm, 248 mm/s)  R=108432 (6884.5 mm, 249 mm/s)  AUTO VEL
+POSE t 41455 x 6877 y 0 th -0.02
+L=109247 (6947.9 mm, 254 mm/s)  R=109621 (6960.0 mm, 257 mm/s)  AUTO VEL
+POSE t 41755 x 6952 y 0 th -0.04
+L=110420 (7022.5 mm, 251 mm/s)  R=110803 (7035.0 mm, 252 mm/s)  AUTO VEL
+POSE t 42055 x 7027 y -0 th -0.14
+L=111600 (7097.5 mm, 253 mm/s)  R=111988 (7110.2 mm, 250 mm/s)  AUTO VEL
+POSE t 42355 x 7102 y -0 th -0.30
+L=112768 (7171.8 mm, 250 mm/s)  R=113175 (7185.6 mm, 251 mm/s)  AUTO VEL
+POSE t 42655 x 7177 y -1 th 0.26
+L=113948 (7246.8 mm, 255 mm/s)  R=114344 (7259.8 mm, 248 mm/s)  AUTO VEL
+POSE t 42955 x 7252 y -0 th -0.13
+L=115130 (7322.0 mm, 247 mm/s)  R=115544 (7336.0 mm, 255 mm/s)  AUTO VEL
+POSE t 43255 x 7327 y -0 th -0.11
+L=116303 (7396.6 mm, 250 mm/s)  R=116725 (7411.0 mm, 253 mm/s)  AUTO VEL
+POSE t 43555 x 7402 y -1 th -0.18
+L=117470 (7470.8 mm, 249 mm/s)  R=117910 (7486.2 mm, 259 mm/s)  AUTO VEL
+POSE t 43855 x 7477 y -1 th -0.22
+L=118656 (7546.3 mm, 252 mm/s)  R=119111 (7562.5 mm, 252 mm/s)  AUTO VEL
+POSE t 44155 x 7553 y -1 th -0.12
+L=119825 (7620.6 mm, 252 mm/s)  R=120286 (7637.1 mm, 251 mm/s)  AUTO VEL
+POSE t 44455 x 7627 y -1 th 0.18
+L=120995 (7695.0 mm, 249 mm/s)  R=121457 (7711.4 mm, 249 mm/s)  AUTO VEL
+POSE t 44755 x 7702 y -0 th 0.14
+L=122185 (7770.7 mm, 250 mm/s)  R=122640 (7786.5 mm, 251 mm/s)  AUTO VEL
+POSE t 45055 x 7777 y -1 th -0.33
+L=123358 (7845.3 mm, 251 mm/s)  R=123838 (7862.6 mm, 252 mm/s)  AUTO VEL
+POSE t 45355 x 7852 y -1 th 0.12
+L=124541 (7920.5 mm, 252 mm/s)  R=125014 (7937.3 mm, 254 mm/s)  AUTO VEL
+POSE t 45655 x 7927 y -1 th -0.19
+L=125721 (7995.6 mm, 254 mm/s)  R=126224 (8014.1 mm, 253 mm/s)  AUTO VEL
+POSE t 45955 x 8003 y -1 th 0.16
+L=126901 (8070.6 mm, 249 mm/s)  R=127399 (8088.7 mm, 250 mm/s)  AUTO VEL
+POSE t 46255 x 8078 y -1 th -0.05
+L=128077 (8145.4 mm, 249 mm/s)  R=128583 (8163.9 mm, 249 mm/s)  AUTO VEL
+POSE t 46555 x 8153 y -1 th 0.16
+L=129251 (8220.1 mm, 249 mm/s)  R=129770 (8239.2 mm, 255 mm/s)  AUTO VEL
+POSE t 46855 x 8228 y -1 th -0.02
+L=130428 (8294.9 mm, 249 mm/s)  R=130954 (8314.4 mm, 247 mm/s)  AUTO VEL
+POSE t 47155 x 8303 y -1 th 0.12
+L=131609 (8370.0 mm, 246 mm/s)  R=132136 (8389.5 mm, 242 mm/s)  AUTO VEL
+POSE t 47455 x 8378 y -0 th 0.23
+L=132796 (8445.5 mm, 251 mm/s)  R=133314 (8464.2 mm, 249 mm/s)  AUTO VEL
+POSE t 47755 x 8453 y -0 th -0.05
+L=133967 (8520.0 mm, 247 mm/s)  R=134493 (8539.1 mm, 250 mm/s)  AUTO VEL
+POSE t 48055 x 8528 y -0 th 0.11
+L=135148 (8595.1 mm, 246 mm/s)  R=135680 (8614.5 mm, 252 mm/s)  AUTO VEL
+POSE t 48355 x 8603 y 0 th 0.29
+L=136353 (8671.7 mm, 266 mm/s)  R=136850 (8688.7 mm, 256 mm/s)  AUTO VEL
+POSE t 48655 x 8679 y 1 th -0.16
+L=137541 (8747.3 mm, 248 mm/s)  R=138044 (8764.6 mm, 250 mm/s)  AUTO VEL
+POSE t 48955 x 8754 y 0 th 0.12
+L=138730 (8822.9 mm, 258 mm/s)  R=139226 (8839.6 mm, 255 mm/s)  AUTO VEL
+POSE t 49255 x 8830 y 0 th -0.26
+L=139889 (8896.6 mm, 255 mm/s)  R=140413 (8915.0 mm, 269 mm/s)  AUTO VEL
+POSE t 49555 x 8904 y -0 th -0.20
+L=141081 (8972.4 mm, 248 mm/s)  R=141609 (8990.9 mm, 245 mm/s)  AUTO VEL
+POSE t 49855 x 8980 y -0 th -0.00
+L=142246 (9046.5 mm, 244 mm/s)  R=142766 (9064.4 mm, 245 mm/s)  AUTO VEL
+POSE t 50155 x 9054 y -0 th -0.44
+L=143422 (9121.3 mm, 252 mm/s)  R=143968 (9140.7 mm, 248 mm/s)  AUTO VEL
+POSE t 50455 x 9129 y -0 th 0.28
+L=144609 (9196.8 mm, 247 mm/s)  R=145145 (9215.4 mm, 248 mm/s)  AUTO VEL
+POSE t 50755 x 9205 y -0 th 0.02
+L=145774 (9270.9 mm, 246 mm/s)  R=146314 (9289.6 mm, 242 mm/s)  AUTO VEL
+POSE t 51055 x 9279 y 0 th 0.22
+L=146973 (9347.2 mm, 252 mm/s)  R=147503 (9365.1 mm, 252 mm/s)  AUTO VEL
+POSE t 51355 x 9355 y 0 th -0.09
+L=148149 (9421.9 mm, 251 mm/s)  R=148690 (9440.5 mm, 250 mm/s)  AUTO VEL
+POSE t 51655 x 9430 y -0 th -0.08
+L=149321 (9496.5 mm, 249 mm/s)  R=149866 (9515.1 mm, 252 mm/s)  AUTO VEL
+POSE t 51955 x 9504 y -0 th -0.03
+L=150496 (9571.2 mm, 247 mm/s)  R=151053 (9590.5 mm, 249 mm/s)  AUTO VEL
+POSE t 52255 x 9579 y -0 th 0.07
+L=151681 (9646.6 mm, 249 mm/s)  R=152233 (9665.4 mm, 251 mm/s)  AUTO VEL
+POSE t 52555 x 9654 y -0 th 0.13
+L=152862 (9721.7 mm, 254 mm/s)  R=153409 (9740.1 mm, 250 mm/s)  AUTO VEL
+POSE t 52855 x 9729 y 0 th 0.12
+L=154038 (9796.5 mm, 249 mm/s)  R=154582 (9814.6 mm, 250 mm/s)  AUTO VEL
+POSE t 53155 x 9804 y 0 th -0.20
+L=155219 (9871.6 mm, 250 mm/s)  R=155777 (9890.4 mm, 253 mm/s)  AUTO VEL
+POSE t 53455 x 9879 y -0 th -0.04
+L=156397 (9946.5 mm, 247 mm/s)  R=156960 (9965.6 mm, 248 mm/s)  AUTO VEL
+POSE t 53755 x 9954 y -0 th 0.00
+L=157569 (10021.0 mm, 246 mm/s)  R=158138 (10040.3 mm, 248 mm/s)  AUTO VEL
+POSE t 54055 x 10029 y -0 th 0.03
+L=158776 (10097.8 mm, 257 mm/s)  R=159338 (10116.5 mm, 257 mm/s)  AUTO VEL
+POSE t 54355 x 10106 y -0 th -0.07
+L=159972 (10173.9 mm, 251 mm/s)  R=160536 (10192.6 mm, 251 mm/s)  AUTO VEL
+POSE t 54655 x 10182 y -0 th 0.11
+L=161145 (10248.5 mm, 246 mm/s)  R=161713 (10267.3 mm, 242 mm/s)  AUTO VEL
+POSE t 54955 x 10256 y -0 th -0.32
+L=162340 (10324.5 mm, 248 mm/s)  R=162936 (10345.0 mm, 260 mm/s)  AUTO VEL
+POSE t 55255 x 10333 y -1 th -0.19
+L=163518 (10399.4 mm, 250 mm/s)  R=164122 (10420.3 mm, 248 mm/s)  AUTO VEL
+POSE t 55555 x 10408 y -0 th 0.09
+L=164692 (10474.0 mm, 246 mm/s)  R=165294 (10494.7 mm, 250 mm/s)  AUTO VEL
+POSE t 55855 x 10483 y -0 th 0.08
+L=165898 (10550.7 mm, 276 mm/s)  R=166490 (10570.6 mm, 268 mm/s)  AUTO VEL
+POSE t 56155 x 10559 y -0 th 0.01
+L=167081 (10626.0 mm, 243 mm/s)  R=167692 (10646.9 mm, 246 mm/s)  AUTO VEL
+POSE t 56455 x 10635 y -0 th 0.09
+L=168252 (10700.5 mm, 249 mm/s)  R=168866 (10721.5 mm, 251 mm/s)  AUTO VEL
+POSE t 56755 x 10709 y -0 th -0.09
+L=169428 (10775.2 mm, 252 mm/s)  R=170049 (10796.6 mm, 257 mm/s)  AUTO VEL
+POSE t 57055 x 10784 y -1 th -0.20
+L=170607 (10850.2 mm, 249 mm/s)  R=171245 (10872.5 mm, 249 mm/s)  AUTO VEL
+POSE t 57355 x 10860 y -1 th 0.06
+L=171783 (10925.0 mm, 251 mm/s)  R=172419 (10947.1 mm, 250 mm/s)  AUTO VEL
+POSE t 57655 x 10934 y -1 th 0.01
+L=172966 (11000.3 mm, 252 mm/s)  R=173604 (11022.3 mm, 244 mm/s)  AUTO VEL
+POSE t 57955 x 11010 y -0 th 0.24
+L=174156 (11075.9 mm, 250 mm/s)  R=174794 (11097.9 mm, 250 mm/s)  AUTO VEL
+POSE t 58255 x 11085 y -0 th 0.13
+L=175332 (11150.7 mm, 251 mm/s)  R=175966 (11172.3 mm, 249 mm/s)  AUTO VEL
+POSE t 58555 x 11160 y 0 th -0.01
+L=176509 (11225.6 mm, 255 mm/s)  R=177149 (11247.4 mm, 252 mm/s)  AUTO VEL
+POSE t 58855 x 11235 y -0 th -0.10
+L=177687 (11300.5 mm, 249 mm/s)  R=178331 (11322.4 mm, 250 mm/s)  AUTO VEL
+POSE t 59155 x 11310 y -0 th 0.05
+L=178875 (11376.1 mm, 254 mm/s)  R=179517 (11397.7 mm, 256 mm/s)  AUTO VEL
+POSE t 59455 x 11385 y -0 th -0.05
+L=180038 (11450.0 mm, 250 mm/s)  R=180685 (11471.9 mm, 245 mm/s)  AUTO VEL
+POSE t 59755 x 11459 y 0 th 0.12
+L=181226 (11525.6 mm, 252 mm/s)  R=181867 (11546.9 mm, 252 mm/s)  AUTO VEL
+POSE t 60055 x 11535 y 0 th -0.03
+L=182404 (11600.5 mm, 250 mm/s)  R=183055 (11622.3 mm, 256 mm/s)  AUTO VEL
+POSE t 60355 x 11610 y -0 th -0.23
+L=183576 (11675.0 mm, 243 mm/s)  R=184241 (11697.7 mm, 248 mm/s)  AUTO VEL
+POSE t 60655 x 11685 y -0 th -0.30
+L=184756 (11750.1 mm, 253 mm/s)  R=185424 (11772.8 mm, 255 mm/s)  AUTO VEL
+POSE t 60955 x 11760 y -1 th -0.06
+L=185935 (11825.1 mm, 249 mm/s)  R=186617 (11848.5 mm, 252 mm/s)  AUTO VEL
+POSE t 61255 x 11835 y -1 th 0.07
+L=187110 (11899.8 mm, 250 mm/s)  R=187791 (11923.0 mm, 247 mm/s)  AUTO VEL
+POSE t 61555 x 11910 y -1 th 0.04
+L=188297 (11975.3 mm, 254 mm/s)  R=188976 (11998.3 mm, 254 mm/s)  AUTO VEL
+POSE t 61855 x 11985 y -0 th 0.23
+L=189497 (12051.6 mm, 251 mm/s)  R=190179 (12074.7 mm, 249 mm/s)  AUTO VEL
+POSE t 62155 x 12062 y 0 th 0.07
+L=190669 (12126.1 mm, 250 mm/s)  R=191350 (12149.0 mm, 252 mm/s)  AUTO VEL
+POSE t 62455 x 12136 y -0 th -0.08
+L=191853 (12201.4 mm, 253 mm/s)  R=192538 (12224.4 mm, 253 mm/s)  AUTO VEL
+POSE t 62755 x 12211 y -0 th -0.03
+L=193027 (12276.1 mm, 250 mm/s)  R=193722 (12299.6 mm, 250 mm/s)  AUTO VEL
+POSE t 63055 x 12286 y -0 th -0.01
+L=194204 (12350.9 mm, 249 mm/s)  R=194901 (12374.5 mm, 250 mm/s)  AUTO VEL
+POSE t 63355 x 12361 y -0 th -0.11
+L=195384 (12426.0 mm, 253 mm/s)  R=196084 (12449.6 mm, 253 mm/s)  AUTO VEL
+POSE t 63655 x 12436 y -0 th 0.21
+L=196561 (12500.8 mm, 248 mm/s)  R=197260 (12524.2 mm, 248 mm/s)  AUTO VEL
+POSE t 63955 x 12511 y 0 th 0.07
+L=197739 (12575.8 mm, 247 mm/s)  R=198438 (12599.0 mm, 246 mm/s)  AUTO VEL
+POSE t 64255 x 12586 y -0 th -0.05
+L=198920 (12650.9 mm, 246 mm/s)  R=199639 (12675.3 mm, 254 mm/s)  AUTO VEL
+POSE t 64555 x 12662 y -0 th 0.20
+L=200103 (12726.1 mm, 247 mm/s)  R=200803 (12749.2 mm, 247 mm/s)  AUTO VEL
+POSE t 64855 x 12736 y -0 th -0.22
+L=201277 (12800.8 mm, 250 mm/s)  R=201991 (12824.6 mm, 250 mm/s)  AUTO VEL
+POSE t 65155 x 12811 y -0 th -0.22
+L=202457 (12875.8 mm, 250 mm/s)  R=203184 (12900.4 mm, 256 mm/s)  AUTO VEL
+POSE t 65455 x 12887 y -0 th 0.10
+L=203663 (12952.5 mm, 279 mm/s)  R=204380 (12976.3 mm, 269 mm/s)  AUTO VEL
+POSE t 65755 x 12963 y -0 th -0.07
+L=204879 (13029.8 mm, 239 mm/s)  R=205616 (13054.8 mm, 245 mm/s)  AUTO VEL
+POSE t 66055 x 13041 y -0 th 0.15
+L=206053 (13104.5 mm, 253 mm/s)  R=206785 (13129.0 mm, 255 mm/s)  AUTO VEL
+POSE t 66355 x 13115 y -0 th 0.10
+L=207230 (13179.4 mm, 253 mm/s)  R=207972 (13204.4 mm, 262 mm/s)  AUTO VEL
+POSE t 66655 x 13190 y -0 th -0.28
+L=208402 (13253.9 mm, 248 mm/s)  R=209157 (13279.6 mm, 246 mm/s)  AUTO VEL
+POSE t 66955 x 13265 y -1 th -0.33
+L=209577 (13328.6 mm, 250 mm/s)  R=210352 (13355.5 mm, 253 mm/s)  AUTO VEL
+POSE t 67255 x 13340 y -1 th 0.16
+L=210753 (13403.4 mm, 248 mm/s)  R=211525 (13429.9 mm, 248 mm/s)  AUTO VEL
+POSE t 67555 x 13415 y -1 th 0.33
+L=211931 (13478.3 mm, 254 mm/s)  R=212708 (13505.0 mm, 253 mm/s)  AUTO VEL
+POSE t 67855 x 13490 y -0 th 0.15
+L=213117 (13553.8 mm, 250 mm/s)  R=213891 (13580.2 mm, 252 mm/s)  AUTO VEL
+POSE t 68155 x 13565 y -0 th 0.14
+L=214287 (13628.2 mm, 244 mm/s)  R=215060 (13654.4 mm, 242 mm/s)  AUTO VEL
+POSE t 68455 x 13640 y -0 th -0.19
+L=215467 (13703.2 mm, 247 mm/s)  R=216259 (13730.5 mm, 250 mm/s)  AUTO VEL
+POSE t 68755 x 13715 y -0 th -0.15
+L=216642 (13778.0 mm, 248 mm/s)  R=217440 (13805.5 mm, 250 mm/s)  AUTO VEL
+POSE t 69055 x 13790 y -1 th 0.15
+L=217823 (13853.1 mm, 249 mm/s)  R=218623 (13880.6 mm, 253 mm/s)  AUTO VEL
+POSE t 69355 x 13865 y -0 th 0.28
+L=219003 (13928.1 mm, 253 mm/s)  R=219800 (13955.3 mm, 250 mm/s)  AUTO VEL
+POSE t 69655 x 13940 y -0 th -0.01
+L=220181 (14003.0 mm, 249 mm/s)  R=220981 (14030.3 mm, 249 mm/s)  AUTO VEL
+POSE t 69955 x 14015 y -0 th 0.11
+L=221361 (14078.1 mm, 254 mm/s)  R=222163 (14105.4 mm, 250 mm/s)  AUTO VEL
+POSE t 70255 x 14090 y -0 th -0.08
+L=222540 (14153.1 mm, 250 mm/s)  R=223352 (14180.8 mm, 252 mm/s)  AUTO VEL
+POSE t 70555 x 14165 y -0 th -0.20
+L=223711 (14227.5 mm, 248 mm/s)  R=224528 (14255.5 mm, 250 mm/s)  AUTO VEL
+POSE t 70855 x 14240 y -0 th 0.05
+L=224892 (14302.6 mm, 253 mm/s)  R=225715 (14330.9 mm, 253 mm/s)  AUTO VEL
+POSE t 71155 x 14315 y -0 th 0.10
+L=226073 (14377.7 mm, 251 mm/s)  R=226896 (14405.9 mm, 253 mm/s)  AUTO VEL
+POSE t 71455 x 14390 y -0 th 0.25
+L=227252 (14452.7 mm, 251 mm/s)  R=228066 (14480.1 mm, 252 mm/s)  AUTO VEL
+POSE t 71755 x 14465 y 0 th 0.03
+L=228477 (14530.6 mm, 263 mm/s)  R=229296 (14558.2 mm, 267 mm/s)  AUTO VEL
+POSE t 72055 x 14543 y -0 th -0.12
+L=229738 (14610.8 mm, 292 mm/s)  R=230563 (14638.7 mm, 287 mm/s)  AUTO VEL
+POSE t 72355 x 14623 y -0 th -0.59
+L=231080 (14696.2 mm, 291 mm/s)  R=231937 (14725.9 mm, 295 mm/s)  AUTO VEL
+POSE t 72655 x 14709 y -1 th 0.17
+L=232289 (14773.1 mm, 240 mm/s)  R=233153 (14803.1 mm, 241 mm/s)  AUTO VEL
+POSE t 72955 x 14787 y -1 th 0.10
+L=233465 (14847.9 mm, 254 mm/s)  R=234326 (14877.6 mm, 252 mm/s)  AUTO VEL
+POSE t 73255 x 14861 y -1 th -0.05
+L=234665 (14924.2 mm, 248 mm/s)  R=235535 (14954.4 mm, 254 mm/s)  AUTO VEL
+POSE t 73555 x 14938 y -1 th 0.18
+L=235840 (14998.9 mm, 251 mm/s)  R=236711 (15029.0 mm, 249 mm/s)  AUTO VEL
+POSE t 73855 x 15012 y -0 th 0.01
+L=237020 (15073.9 mm, 245 mm/s)  R=237895 (15104.2 mm, 250 mm/s)  AUTO VEL
+POSE t 74155 x 15088 y -0 th -0.19
+L=238194 (15148.6 mm, 249 mm/s)  R=239082 (15179.6 mm, 250 mm/s)  AUTO VEL
+POSE t 74455 x 15163 y -0 th 0.28
+L=239396 (15225.1 mm, 257 mm/s)  R=240274 (15255.2 mm, 252 mm/s)  AUTO VEL
+POSE t 74755 x 15239 y -0 th -0.11
+L=240575 (15300.0 mm, 253 mm/s)  R=241471 (15331.2 mm, 248 mm/s)  AUTO VEL
+POSE t 75055 x 15314 y -0 th -0.23
+L=241742 (15374.3 mm, 245 mm/s)  R=242643 (15405.7 mm, 246 mm/s)  AUTO VEL
+POSE t 75355 x 15388 y -0 th 0.19
+L=242926 (15449.6 mm, 250 mm/s)  R=243826 (15480.8 mm, 250 mm/s)  AUTO VEL
+POSE t 75655 x 15464 y -0 th 0.10
+L=244103 (15524.4 mm, 251 mm/s)  R=245005 (15555.6 mm, 251 mm/s)  AUTO VEL
+POSE t 75955 x 15538 y -0 th -0.24
+L=245277 (15599.1 mm, 248 mm/s)  R=246186 (15630.6 mm, 251 mm/s)  AUTO VEL
+POSE t 76255 x 15613 y -0 th -0.02
+L=246456 (15674.1 mm, 250 mm/s)  R=247376 (15706.2 mm, 250 mm/s)  AUTO VEL
+POSE t 76555 x 15689 y -0 th -0.04
+L=247662 (15750.8 mm, 266 mm/s)  R=248588 (15783.1 mm, 264 mm/s)  AUTO VEL
+POSE t 76855 x 15765 y -1 th -0.15
+> a
+Auto print OFF
+DONE L=295.3 R=295.3 sync_max=1.3 t=2140
+FINAL done, EKF miss 7 mm
+> s
+STOP
+FAULT, motors stopped. first fault 0x10
+> CLEAR
+Faults cleared
+> #side way error was 880mm approx
+ERR unknown, ? for help
+> #angelange
+ERR unknown, ? for help
+> #angle error was 165mm at 2m
+ERR unknown, ? for help
+
+HELLO MR2006B fw 0.4-phase4 b3400df Debug reset=0x02 calib=0
+ 1 sys_time OK
+ 2 mot      OK
+ 3 enc      OK
+ 4 par      OK
+ 6 clock    OK
+ 7 bat      OK
+ 8 imu      OK
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    OK
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 749 mm st 0 sig 1344 amb 160 age 40 ms 
+F2 794 mm st 0 sig 1040 amb 168 age 24 ms 
+L1 706 mm st 2 sig 0 amb 8 age 20 ms 
+S2 163 mm st 0 sig 6096 amb 0 age 16 ms PATH
+> IMU
+IMU alive  w 4.38 -4.78 -1.51 deg/s  T 20.0 C
+roll 0.32 pitch -3.77 deg  bg -1.875 deg/s  n 19748 drop 375 sat 0 glitch 0/14 spi 16
+> IMU
+IMU alive  w 4.52 -4.55 -1.94 deg/s  T 19.9 C
+roll 0.32 pitch -3.77 deg  bg -1.875 deg/s  n 20892 drop 375 sat 0 glitch 0/15 spi 16
+> EKF
+EKF x 0.0 y 0.0 mm th 0.00 deg bg -1.873 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.003 deg/s; slips 0, step 156 us
+ZUPT acc 27 rej 0 nis 1.04
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 674 mm st 0 sig 3968 amb 168 age 16 ms 
+F2 763 mm st 0 sig 1824 amb 224 age 28 ms 
+L1 713 mm st 2 sig 32 amb 8 age 24 ms 
+S2 163 mm st 0 sig 5968 amb 0 age 20 ms PATH
+> EKF
+EKF x 0.0 y 0.0 mm th 0.00 deg bg -1.873 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.003 deg/s; slips 0, step 156 us
+ZUPT acc 35 rej 2 nis 0.89
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> IMU
+IMU alive  w 4.25 -4.62 -2.08 deg/s  T 20.1 C
+roll 0.35 pitch -3.83 deg  bg -1.875 deg/s  n 32726 drop 375 sat 0 glitch 0/28 spi 16
+> #hc12 ist mit strom verbunden
+ERR unknown, ? for help
+> EKF
+EKF x -0.1 y 0.0 mm th 0.22 deg bg -1.873 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.003 deg/s; slips 0, step 156 us
+ZUPT acc 76 rej 9 nis 1.20
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> IMU
+IMU alive  w 4.17 -4.38 -1.58 deg/s  T 20.2 C
+roll 0.29 pitch -3.87 deg  bg -1.873 deg/s  n 72873 drop 375 sat 0 glitch 0/58 spi 16
+
+HELLO MR2006B fw 0.4-phase4 b3400df Debug reset=0x02 calib=0
+ 1 sys_time OK
+ 2 mot      OK
+ 3 enc      OK
+ 4 par      OK
+ 6 clock    OK
+ 7 bat      OK
+ 8 imu      OK
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    OK
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 753 mm st 0 sig 1336 amb 160 age 24 ms 
+F2 808 mm st 2 sig 976 amb 192 age 20 ms 
+L1 719 mm st 2 sig 16 amb 0 age 16 ms 
+S2 166 mm st 0 sig 5944 amb 8 age 28 ms PATH
+> IMU
+IMU alive  w 4.20 -4.71 -2.31 deg/s  T 20.0 C
+roll 0.26 pitch -4.13 deg  bg -1.911 deg/s  n 2545 drop 375 sat 0 glitch 0/1 spi 16
+> IMU
+IMU alive  w 3.55 -4.22 -1.89 deg/s  T 19.9 C
+roll 0.26 pitch -4.14 deg  bg -1.919 deg/s  n 3744 drop 375 sat 0 glitch 0/2 spi 16
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 745 mm st 0 sig 1152 amb 144 age 28 ms 
+F2 794 mm st 0 sig 1248 amb 144 age 24 ms 
+L1 773 mm st 2 sig 32 amb 0 age 20 ms 
+S2 163 mm st 0 sig 6024 amb 0 age 32 ms PATH
+> EKF
+EKF x 0.0 y 0.0 mm th 0.00 deg bg -1.930 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.006 deg/s; slips 0, step 146 us
+ZUPT acc 7 rej 0 nis 1.66
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> RUN
+OK AUTO
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 643 mm st 0 sig 2440 amb 168 age 29 ms 
+F2 650 mm st 0 sig 2016 amb 168 age 15 ms 
+L1 578 mm st 2 sig 80 amb 0 age 23 ms 
+S2 170 mm st 0 sig 4944 amb 0 age 33 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 711 mm st 0 sig 1640 amb 152 age 21 ms 
+F2 723 mm st 0 sig 1208 amb 192 age 29 ms 
+L1 593 mm st 2 sig 112 amb 0 age 15 ms 
+S2 166 mm st 0 sig 5656 amb 8 age 35 ms PATH
+DONE L=298.1 R=299.2 sync_max=1.4 t=2140
+FINAL done, EKF miss 6 mm
+> s
+STOP
+FAULT, motors stopped. first fault 0x10
+> #angle error 97mm
+ERR unknown, ? for help
+> #at 2m
+ERR unknown, ? for help
+> 280mm  sideway error at turning point
+ERR syntax, use -100..100

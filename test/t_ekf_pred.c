@@ -26,6 +26,28 @@ void t_ekf_pred(void)
     CHECK_NEAR(s.e.x[1], 0.3 * (1.0 - cos(2.0)), 1.0e-3);
     CHECK_NEAR(wrap_pi(s.e.x[2] - 2.0f), 0.0, 1.0e-4);
 
+    REQ("REQ-EKF-03, D-109: odo_crab moves the position at the crab angle, the heading stays");
+    sim_init(&s);
+    CHECK(par_set(207U, -8.0e-3f) == ST_OK);
+    for (int i = 0; i < 100; i++) { sim_step(&s, 20000U, 0.01f, 0.01f, 0.0f, false); }
+    CHECK_NEAR(s.e.x[0], cos(-8.0e-3), 1.0e-4);
+    CHECK_NEAR(s.e.x[1], sin(-8.0e-3), 1.0e-5);
+    CHECK_NEAR(s.e.x[2], 0.0, 1.0e-6);
+    CHECK(par_set(207U, 0.0f) == ST_OK);
+
+    REQ("REQ-EKF-03, D-97: ekf_bg_drive is subtracted while driving only; a standstill sees the raw rate");
+    sim_init(&s);
+    CHECK(par_set(523U, -1.0e-3f) == ST_OK);
+    for (int i = 0; i < 500; i++) { sim_step(&s, 20000U, 0.006f, 0.006f, -1.0e-3f * dt, false); }
+    CHECK_NEAR(s.e.x[2], 0.0, 1.0e-6);
+    CHECK_NEAR(s.e.x[1], 0.0, 1.0e-6);
+    sim_init(&s);
+    CHECK(par_set(523U, -1.0e-3f) == ST_OK);
+    for (int i = 0; i < 300; i++) { sim_step(&s, 20000U, 0.0f, 0.0f, 0.01f * dt, true); }
+    CHECK(s.e.still && s.e.n_acc[EKF_U_ZUPT] > 0U);
+    CHECK_NEAR(s.e.x[3], 0.01, 1.0e-4);                  /* ZUPT learns the raw standstill rate */
+    CHECK(par_set(523U, 0.0f) == ST_OK);
+
     REQ("REQ-EKF-10: encoder-heading mode (dpsi = NAN) takes theta from the wheel difference");
     sim_init(&s);
     for (int i = 0; i < 100; i++) {

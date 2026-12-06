@@ -61,4 +61,28 @@ void t_imu_yaw(void)
         const int16_t neg[3] = { 307, (int16_t)(-275 - 6000), 20000 };
         CHECK(imu_glitch_reject(&f, neg, 5700));              /* negative jumps on any axis count too */
     }
+
+    REQ("REQ-IMU-01 / D-82: SPI divider to BR code, only powers of two 2..256");
+    CHECK(imu_spi_br_bits(2.0f) == 0);
+    CHECK(imu_spi_br_bits(16.0f) == 3);
+    CHECK(imu_spi_br_bits(64.0f) == 5);
+    CHECK(imu_spi_br_bits(256.0f) == 7);
+    CHECK(imu_spi_br_bits(0.0f) == -1 && imu_spi_br_bits(1.0f) == -1 && imu_spi_br_bits(3.0f) == -1);
+    CHECK(imu_spi_br_bits(24.0f) == -1 && imu_spi_br_bits(512.0f) == -1 && imu_spi_br_bits(NAN) == -1);
+
+    REQ("REQ-IMU-03 / D-81: corrupted temperature readings are replaced by the last good one");
+    {
+        imu_tguard_t g = { 0 };
+        float tc = 1279.3f;
+        CHECK(imu_temp_reject(&g, &tc, 1.0f) && tc == 25.0f);       /* out of range before any good reading */
+        tc = 17.5f;  CHECK(!imu_temp_reject(&g, &tc, 1.0f) && tc == 17.5f);
+        tc = 17.6f;  CHECK(!imu_temp_reject(&g, &tc, 1.0f));
+        tc = -32.9f; CHECK(imu_temp_reject(&g, &tc, 1.0f) && tc == 17.6f);
+        tc = 1279.3f; CHECK(imu_temp_reject(&g, &tc, 1.0f) && tc == 17.6f);
+        for (int k = 0; k < 5; k++) { tc = 99.0f; CHECK(imu_temp_reject(&g, &tc, 1.0f)); }   /* never accepted */
+        tc = 20.0f;  CHECK(imu_temp_reject(&g, &tc, 1.0f));
+        tc = 20.0f;  CHECK(imu_temp_reject(&g, &tc, 1.0f));
+        tc = 20.0f;  CHECK(imu_temp_reject(&g, &tc, 1.0f));
+        tc = 20.0f;  CHECK(!imu_temp_reject(&g, &tc, 1.0f) && tc == 20.0f);   /* a real step after 3 */
+    }
 }

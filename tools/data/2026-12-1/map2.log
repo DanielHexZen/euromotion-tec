@@ -1,0 +1,387 @@
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    FAIL 3
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+^M> ?
+ERR unknown, ? for help
+> ?
+D<mm> drive, V<mm/s> speed, T<ms>[ <ms>] ramps, W<deg> turn, -100..100 open loop %
+PWM <l%> <r%>, s or STOP stop, r reset counters (CLEAR in FAULT), p print, a auto, k params
+F[L|R]<Ks%> <Kv>, G<Kp> <Ki>, Y<Ksync>, P<id|name>=<v> set, P<id|name>? get, L dump
+S status, I info, IMU, IMUS stream, EKF, VL, EV events, FAULTS, CLEAR, MODE IDLE|BENCH|MANUAL|A
+RUN = MODE AUTO, M <mm/s> <mrad/s> manual drive (enters MANUAL; repeat at 2 Hz or faster, else 
+VLS [label] S2 stream, LATCAL S2 tilt check
+BIN binary protocol on this port (#TEXT returns), CAP <set> <decim> <s> capture
+> V300
+Vnom 300 mm/s
+> P637=1
+P637 fwd_reflex_bench=1.00000e+00 bool
+> a
+Auto print ON
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 60038 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 60338 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 60638 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 60938 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 61238 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 61538 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 61838 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 62138 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 62438 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 62738 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 63038 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 63338 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 63638 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 63938 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 64238 x 0 y 0 th 0.00
+> #Start
+ERR unknown, ? for help
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 64538 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 64838 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 65138 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 65438 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 65738 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 66038 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 66338 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 66638 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 66938 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 67238 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 67538 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 67838 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 68138 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 68438 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 68738 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 69038 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 69338 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 69638 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 69938 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 70238 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 70538 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 70838 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 71138 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 71438 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 71738 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 72038 x 0 y 0 th 0.00
+> D16450
+Move 16450 mm: Vmax 300 mm/s, T 55833 ms
+L=57 (3.6 mm, 35 mm/s)  R=64 (4.1 mm, 28 mm/s)  BENCH MOVE
+POSE t 72338 x 4 y 0 th 0.03
+L=581 (37.0 mm, 150 mm/s)  R=587 (37.3 mm, 152 mm/s)  BENCH MOVE
+POSE t 72638 x 36 y -0 th 0.06
+L=1499 (95.3 mm, 228 mm/s)  R=1505 (95.6 mm, 225 mm/s)  BENCH MOVE
+POSE t 72938 x 94 y 0 th -0.08
+L=2815 (179.0 mm, 312 mm/s)  R=2813 (178.6 mm, 312 mm/s)  BENCH MOVE
+POSE t 73238 x 177 y -0 th -0.61
+L=4222 (268.5 mm, 294 mm/s)  R=4238 (269.1 mm, 294 mm/s)  BENCH MOVE
+POSE t 73538 x 267 y -1 th 0.08
+L=5618 (357.3 mm, 298 mm/s)  R=5636 (357.8 mm, 298 mm/s)  BENCH MOVE
+POSE t 73838 x 356 y -1 th -0.13
+L=7027 (446.9 mm, 297 mm/s)  R=7035 (446.7 mm, 295 mm/s)  BENCH MOVE
+POSE t 74138 x 445 y -1 th -0.17
+L=8427 (535.9 mm, 296 mm/s)  R=8449 (536.4 mm, 300 mm/s)  BENCH MOVE
+POSE t 74438 x 534 y -1 th 0.06
+L=9845 (626.1 mm, 304 mm/s)  R=9862 (626.1 mm, 300 mm/s)  BENCH MOVE
+POSE t 74738 x 624 y -1 th -0.34
+L=11261 (716.2 mm, 297 mm/s)  R=11277 (716.0 mm, 299 mm/s)  BENCH MOVE
+POSE t 75038 x 714 y -2 th -0.28
+L=12672 (805.9 mm, 302 mm/s)  R=12696 (806.1 mm, 302 mm/s)  BENCH MOVE
+POSE t 75338 x 804 y -2 th -0.53
+L=14087 (895.9 mm, 302 mm/s)  R=14102 (895.4 mm, 306 mm/s)  BENCH MOVE
+POSE t 75638 x 894 y -4 th -1.07
+L=15498 (985.6 mm, 300 mm/s)  R=15530 (986.0 mm, 302 mm/s)  BENCH MOVE
+POSE t 75938 x 984 y -5 th -0.69
+L=16901 (1074.9 mm, 294 mm/s)  R=16936 (1075.3 mm, 295 mm/s)  BENCH MOVE
+POSE t 76238 x 1073 y -6 th -1.05
+L=18331 (1165.8 mm, 297 mm/s)  R=18360 (1165.7 mm, 298 mm/s)  BENCH MOVE
+POSE t 76538 x 1164 y -8 th -1.11
+L=19749 (1256.0 mm, 301 mm/s)  R=19784 (1256.1 mm, 305 mm/s)  BENCH MOVE
+POSE t 76838 x 1254 y -10 th -1.24
+L=21167 (1346.2 mm, 299 mm/s)  R=21205 (1346.3 mm, 296 mm/s)  BENCH MOVE
+POSE t 77138 x 1344 y -12 th -1.44
+L=22574 (1435.7 mm, 299 mm/s)  R=22613 (1435.7 mm, 301 mm/s)  BENCH MOVE
+POSE t 77438 x 1434 y -14 th -1.28
+L=23995 (1526.0 mm, 299 mm/s)  R=24032 (1525.8 mm, 298 mm/s)  BENCH MOVE
+POSE t 77738 x 1524 y -16 th -1.83
+L=25406 (1615.8 mm, 297 mm/s)  R=25447 (1615.7 mm, 299 mm/s)  BENCH MOVE
+POSE t 78038 x 1614 y -19 th -1.76
+L=26816 (1705.4 mm, 301 mm/s)  R=26863 (1705.6 mm, 303 mm/s)  BENCH MOVE
+POSE t 78338 x 1703 y -22 th -2.03
+L=28236 (1795.7 mm, 299 mm/s)  R=28283 (1795.7 mm, 302 mm/s)  BENCH MOVE
+POSE t 78638 x 1794 y -26 th -2.48
+L=29647 (1885.5 mm, 297 mm/s)  R=29700 (1885.7 mm, 301 mm/s)  BENCH MOVE
+POSE t 78938 x 1883 y -29 th -2.23
+L=31066 (1975.7 mm, 295 mm/s)  R=31117 (1975.7 mm, 294 mm/s)  BENCH MOVE
+POSE t 79238 x 1973 y -33 th -2.72
+L=32480 (2065.7 mm, 299 mm/s)  R=32535 (2065.7 mm, 300 mm/s)  BENCH MOVE
+POSE t 79538 x 2063 y -38 th -2.57
+L=33894 (2155.6 mm, 299 mm/s)  R=33953 (2155.7 mm, 299 mm/s)  BENCH MOVE
+POSE t 79838 x 2153 y -41 th -2.53
+L=35318 (2246.1 mm, 301 mm/s)  R=35370 (2245.7 mm, 302 mm/s)  BENCH MOVE
+POSE t 80138 x 2243 y -46 th -3.12
+L=36727 (2335.8 mm, 299 mm/s)  R=36794 (2336.1 mm, 301 mm/s)  BENCH MOVE
+POSE t 80438 x 2333 y -51 th -2.78
+L=38142 (2425.7 mm, 307 mm/s)  R=38212 (2426.1 mm, 307 mm/s)  BENCH MOVE
+POSE t 80738 x 2423 y -55 th -3.08
+L=39564 (2516.2 mm, 299 mm/s)  R=39626 (2515.9 mm, 299 mm/s)  BENCH MOVE
+POSE t 81038 x 2513 y -60 th -3.19
+L=40978 (2606.1 mm, 300 mm/s)  R=41047 (2606.1 mm, 301 mm/s)  BENCH MOVE
+POSE t 81338 x 2603 y -65 th -3.09
+L=42388 (2695.8 mm, 299 mm/s)  R=42456 (2695.6 mm, 294 mm/s)  BENCH MOVE
+POSE t 81638 x 2692 y -70 th -3.57
+L=43801 (2785.6 mm, 298 mm/s)  R=43873 (2785.5 mm, 300 mm/s)  BENCH MOVE
+POSE t 81938 x 2782 y -76 th -3.39
+L=45216 (2875.6 mm, 304 mm/s)  R=45295 (2875.8 mm, 297 mm/s)  BENCH MOVE
+POSE t 82238 x 2872 y -81 th -3.40
+L=46636 (2965.9 mm, 301 mm/s)  R=46709 (2965.6 mm, 303 mm/s)  BENCH MOVE
+POSE t 82538 x 2962 y -87 th -3.56
+L=48044 (3055.5 mm, 298 mm/s)  R=48118 (3055.1 mm, 298 mm/s)  BENCH MOVE
+POSE t 82838 x 3051 y -92 th -3.80
+L=49468 (3146.1 mm, 306 mm/s)  R=49554 (3146.2 mm, 303 mm/s)  BENCH MOVE
+POSE t 83138 x 3142 y -98 th -4.10
+L=50881 (3235.9 mm, 295 mm/s)  R=50967 (3235.9 mm, 298 mm/s)  BENCH MOVE
+POSE t 83438 x 3232 y -105 th -3.71
+L=52295 (3325.8 mm, 309 mm/s)  R=52382 (3325.8 mm, 309 mm/s)  BENCH MOVE
+POSE t 83738 x 3321 y -111 th -4.24
+L=53718 (3416.3 mm, 298 mm/s)  R=53806 (3416.2 mm, 300 mm/s)  BENCH MOVE
+POSE t 84038 x 3411 y -118 th -4.24
+L=55124 (3505.8 mm, 300 mm/s)  R=55212 (3505.5 mm, 299 mm/s)  BENCH MOVE
+POSE t 84338 x 3501 y -124 th -4.13
+L=56541 (3595.9 mm, 298 mm/s)  R=56638 (3596.0 mm, 300 mm/s)  BENCH MOVE
+POSE t 84638 x 3591 y -131 th -4.56
+L=57959 (3686.1 mm, 305 mm/s)  R=58047 (3685.5 mm, 303 mm/s)  BENCH MOVE
+POSE t 84938 x 3680 y -138 th -4.53
+L=59369 (3775.7 mm, 299 mm/s)  R=59483 (3776.6 mm, 298 mm/s)  BENCH MOVE
+POSE t 85238 x 3770 y -145 th -4.40
+L=60786 (3865.9 mm, 298 mm/s)  R=60877 (3865.1 mm, 295 mm/s)  BENCH MOVE
+POSE t 85538 x 3859 y -153 th -5.06
+L=62189 (3955.1 mm, 298 mm/s)  R=62301 (3955.6 mm, 308 mm/s)  BENCH MOVE
+POSE t 85838 x 3949 y -160 th -4.68
+L=63618 (4046.0 mm, 306 mm/s)  R=63724 (4045.9 mm, 300 mm/s)  BENCH MOVE
+POSE t 86138 x 4039 y -168 th -5.30
+L=65026 (4135.5 mm, 297 mm/s)  R=65137 (4135.6 mm, 301 mm/s)  BENCH MOVE
+POSE t 86438 x 4128 y -176 th -5.02
+L=66443 (4225.6 mm, 300 mm/s)  R=66557 (4225.8 mm, 298 mm/s)  BENCH MOVE
+POSE t 86738 x 4218 y -184 th -5.36
+L=67864 (4316.0 mm, 301 mm/s)  R=67971 (4315.5 mm, 300 mm/s)  BENCH MOVE
+POSE t 87038 x 4308 y -193 th -5.66
+L=69274 (4405.7 mm, 299 mm/s)  R=69395 (4406.0 mm, 301 mm/s)  BENCH MOVE
+POSE t 87338 x 4397 y -202 th -5.27
+L=70695 (4496.0 mm, 299 mm/s)  R=70813 (4496.0 mm, 295 mm/s)  BENCH MOVE
+POSE t 87638 x 4487 y -210 th -5.80
+L=72110 (4586.0 mm, 299 mm/s)  R=72230 (4586.0 mm, 299 mm/s)  BENCH MOVE
+POSE t 87938 x 4577 y -220 th -5.72
+L=73521 (4675.8 mm, 297 mm/s)  R=73651 (4676.2 mm, 301 mm/s)  BENCH MOVE
+POSE t 88238 x 4666 y -229 th -5.82
+L=74944 (4766.3 mm, 302 mm/s)  R=75066 (4766.0 mm, 299 mm/s)  BENCH MOVE
+POSE t 88538 x 4756 y -238 th -6.27
+L=76350 (4855.7 mm, 299 mm/s)  R=76480 (4855.8 mm, 301 mm/s)  BENCH MOVE
+POSE t 88838 x 4845 y -248 th -5.95
+L=77778 (4946.5 mm, 308 mm/s)  R=77908 (4946.5 mm, 307 mm/s)  BENCH MOVE
+POSE t 89138 x 4935 y -257 th -6.39
+L=79180 (5035.7 mm, 297 mm/s)  R=79312 (5035.6 mm, 295 mm/s)  BENCH MOVE
+POSE t 89438 x 5024 y -267 th -6.30
+L=80593 (5125.5 mm, 300 mm/s)  R=80729 (5125.6 mm, 304 mm/s)  BENCH MOVE
+POSE t 89738 x 5113 y -277 th -6.46
+L=82014 (5215.9 mm, 303 mm/s)  R=82152 (5215.9 mm, 300 mm/s)  BENCH MOVE
+POSE t 90038 x 5203 y -288 th -6.92
+L=83425 (5305.6 mm, 301 mm/s)  R=83568 (5305.8 mm, 304 mm/s)  BENCH MOVE
+POSE t 90338 x 5292 y -298 th -6.51
+L=84844 (5395.9 mm, 305 mm/s)  R=84988 (5396.0 mm, 303 mm/s)  BENCH MOVE
+POSE t 90638 x 5382 y -309 th -6.74
+L=86265 (5486.3 mm, 297 mm/s)  R=86408 (5486.1 mm, 301 mm/s)  BENCH MOVE
+POSE t 90938 x 5471 y -319 th -6.77
+L=87673 (5575.8 mm, 301 mm/s)  R=87825 (5576.1 mm, 305 mm/s)  BENCH MOVE
+POSE t 91238 x 5560 y -330 th -6.59
+L=89091 (5666.0 mm, 301 mm/s)  R=89246 (5666.3 mm, 297 mm/s)  BENCH MOVE
+POSE t 91538 x 5650 y -341 th -7.07
+L=90500 (5755.6 mm, 296 mm/s)  R=90648 (5755.3 mm, 299 mm/s)  BENCH MOVE
+POSE t 91838 x 5739 y -352 th -6.94
+L=91917 (5845.7 mm, 301 mm/s)  R=92074 (5845.9 mm, 298 mm/s)  BENCH MOVE
+POSE t 92138 x 5828 y -363 th -7.13
+L=93325 (5935.3 mm, 293 mm/s)  R=93482 (5935.3 mm, 297 mm/s)  BENCH MOVE
+POSE t 92438 x 5917 y -374 th -7.15
+L=94753 (6026.1 mm, 305 mm/s)  R=94910 (6025.9 mm, 309 mm/s)  BENCH MOVE
+POSE t 92738 x 6007 y -385 th -7.17
+L=96171 (6116.3 mm, 303 mm/s)  R=96336 (6116.5 mm, 302 mm/s)  BENCH MOVE
+POSE t 93038 x 6097 y -396 th -7.63
+L=97569 (6205.2 mm, 296 mm/s)  R=97735 (6205.3 mm, 305 mm/s)  BENCH MOVE
+POSE t 93338 x 6185 y -409 th -7.64
+L=98997 (6296.0 mm, 302 mm/s)  R=99169 (6296.3 mm, 299 mm/s)  BENCH MOVE
+POSE t 93638 x 6275 y -421 th -7.90
+L=100414 (6386.1 mm, 301 mm/s)  R=100575 (6385.6 mm, 303 mm/s)  BENCH MOVE
+POSE t 93938 x 6364 y -433 th -8.08
+L=101817 (6475.3 mm, 301 mm/s)  R=102001 (6476.1 mm, 304 mm/s)  BENCH MOVE
+POSE t 94238 x 6453 y -445 th -7.61
+L=103246 (6566.2 mm, 301 mm/s)  R=103418 (6566.1 mm, 300 mm/s)  BENCH MOVE
+POSE t 94538 x 6542 y -458 th -8.17
+L=104658 (6656.0 mm, 303 mm/s)  R=104837 (6656.2 mm, 302 mm/s)  BENCH MOVE
+POSE t 94838 x 6631 y -470 th -7.97
+L=106071 (6745.9 mm, 300 mm/s)  R=106251 (6746.0 mm, 302 mm/s)  BENCH MOVE
+POSE t 95138 x 6720 y -483 th -8.28
+L=107492 (6836.3 mm, 298 mm/s)  R=107666 (6835.8 mm, 300 mm/s)  BENCH MOVE
+POSE t 95438 x 6809 y -496 th -8.56
+L=108898 (6925.7 mm, 302 mm/s)  R=109087 (6926.0 mm, 307 mm/s)  BENCH MOVE
+POSE t 95738 x 6898 y -509 th -7.90
+L=110328 (7016.6 mm, 301 mm/s)  R=110508 (7016.3 mm, 298 mm/s)  BENCH MOVE
+POSE t 96038 x 6988 y -522 th -8.60
+L=111731 (7105.8 mm, 299 mm/s)  R=111919 (7105.9 mm, 300 mm/s)  BENCH MOVE
+POSE t 96338 x 7076 y -536 th -8.40
+L=113143 (7195.6 mm, 296 mm/s)  R=113344 (7196.3 mm, 302 mm/s)  BENCH MOVE
+POSE t 96638 x 7166 y -549 th -8.51
+L=114565 (7286.1 mm, 296 mm/s)  R=114752 (7285.7 mm, 294 mm/s)  BENCH MOVE
+POSE t 96938 x 7254 y -563 th -8.98
+L=115976 (7375.8 mm, 299 mm/s)  R=116168 (7375.6 mm, 301 mm/s)  BENCH MOVE
+POSE t 97238 x 7343 y -576 th -8.44
+L=117393 (7465.9 mm, 300 mm/s)  R=117589 (7465.8 mm, 298 mm/s)  BENCH MOVE
+POSE t 97538 x 7432 y -590 th -8.82
+L=118811 (7556.1 mm, 299 mm/s)  R=119005 (7555.7 mm, 299 mm/s)  BENCH MOVE
+POSE t 97838 x 7521 y -604 th -8.84
+L=120219 (7645.7 mm, 298 mm/s)  R=120421 (7645.7 mm, 296 mm/s)  BENCH MOVE
+POSE t 98138 x 7610 y -618 th -9.02
+L=121641 (7736.1 mm, 304 mm/s)  R=121849 (7736.3 mm, 302 mm/s)  BENCH MOVE
+POSE t 98438 x 7699 y -632 th -9.29
+L=123044 (7825.3 mm, 296 mm/s)  R=123253 (7825.5 mm, 296 mm/s)  BENCH MOVE
+POSE t 98738 x 7787 y -646 th -8.92
+L=124466 (7915.8 mm, 299 mm/s)  R=124672 (7915.6 mm, 296 mm/s)  BENCH MOVE
+POSE t 99038 x 7877 y -660 th -9.20
+L=125881 (8005.8 mm, 300 mm/s)  R=126078 (8004.8 mm, 294 mm/s)  BENCH MOVE
+POSE t 99338 x 7965 y -675 th -9.70
+L=127298 (8095.9 mm, 301 mm/s)  R=127522 (8096.5 mm, 305 mm/s)  BENCH MOVE
+POSE t 99638 x 8055 y -690 th -9.50
+L=128714 (8185.9 mm, 303 mm/s)  R=128927 (8185.7 mm, 296 mm/s)  BENCH MOVE
+POSE t 99938 x 8143 y -706 th -10.26
+L=130135 (8276.3 mm, 303 mm/s)  R=130355 (8276.4 mm, 304 mm/s)  BENCH MOVE
+POSE t 100238 x 8232 y -721 th -9.89
+L=131547 (8366.1 mm, 297 mm/s)  R=131767 (8366.0 mm, 295 mm/s)  BENCH MOVE
+POSE t 100538 x 8320 y -737 th -10.31
+L=132962 (8456.1 mm, 301 mm/s)  R=133188 (8456.2 mm, 308 mm/s)  BENCH MOVE
+POSE t 100838 x 8409 y -753 th -10.29
+L=134373 (8545.8 mm, 299 mm/s)  R=134600 (8545.9 mm, 299 mm/s)  BENCH MOVE
+POSE t 101138 x 8497 y -769 th -10.27
+L=135792 (8636.1 mm, 301 mm/s)  R=136018 (8635.9 mm, 302 mm/s)  BENCH MOVE
+POSE t 101438 x 8586 y -786 th -10.83
+L=137202 (8725.7 mm, 298 mm/s)  R=137432 (8725.7 mm, 300 mm/s)  BENCH MOVE
+POSE t 101738 x 8674 y -802 th -10.51
+L=138615 (8815.6 mm, 298 mm/s)  R=138845 (8815.4 mm, 295 mm/s)  BENCH MOVE
+POSE t 102038 x 8762 y -819 th -11.00
+L=140040 (8906.2 mm, 300 mm/s)  R=140280 (8906.5 mm, 302 mm/s)  BENCH MOVE
+POSE t 102338 x 8851 y -836 th -10.81
+L=141435 (8995.0 mm, 299 mm/s)  R=141684 (8995.7 mm, 299 mm/s)  BENCH MOVE
+POSE t 102638 x 8939 y -852 th -10.26
+L=142878 (9086.7 mm, 304 mm/s)  R=143112 (9086.3 mm, 301 mm/s)  BENCH MOVE
+POSE t 102938 x 9029 y -869 th -11.27
+L=144277 (9175.7 mm, 290 mm/s)  R=144515 (9175.4 mm, 295 mm/s)  BENCH MOVE
+POSE t 103238 x 9116 y -887 th -11.13
+L=145697 (9266.0 mm, 305 mm/s)  R=145947 (9266.3 mm, 312 mm/s)  BENCH MOVE
+POSE t 103538 x 9205 y -905 th -11.58
+L=147123 (9356.7 mm, 305 mm/s)  R=147366 (9356.4 mm, 298 mm/s)  BENCH MOVE
+POSE t 103838 x 9293 y -923 th -11.72
+L=148527 (9446.0 mm, 299 mm/s)  R=148784 (9446.4 mm, 302 mm/s)  BENCH MOVE
+POSE t 104138 x 9381 y -941 th -11.26
+L26.1 mm, 300 mm/s)  R=151608 (9625.7 mm, 303 mm/s)  BENCH MOVE
+POSE t 104738 x 9557 y -978 th -11.79
+L=152764 (9715.5 mm, 296 mm/s)  R=153025 (9715.7 mm, 293 mm/s)  BENCH MOVE
+POSE t 105038 x 9645 y -996 th -11.95
+L=154191 (9806.2 mm, 301 mm/s)  R=154448 (9806.1 mm, 304 mm/s)  BENCH MOVE
+POSE t 105338 x 9733 y -1015 th -12.24
+L=155605 (9896.1 mm, 301 mm/s)  R=155869 (9896.3 mm, 301 mm/s)  BENCH MOVE
+POSE t 105638 x 9821 y -1034 th -12.08
+L=157006 (9985.2 mm, 294 mm/s)  R=157263 (9984.8 mm, 292 mm/s)  BENCH MOVE
+POSE t 105938 x 9908 y -1053 th -12.67
+L=158431 (10075.9 mm, 301 mm/s)  R=158705 (10076.3 mm, 305 mm/s)  BENCH MOVE
+POSE t 106238 x 9997 y -1073 th -12.20
+L=159845 (10165.8 mm, 295 mm/s)  R=160118 (10166.1 mm, 298 mm/s)  BENCH MOVE
+POSE t 106538 x 10085 y -1092 th -12.45
+L=161267 (10256.2 mm, 302 mm/s)  R=161533 (10255.9 mm, 297 mm/s)  BENCH MOVE
+POSE t 106838 x 10173 y -1112 th -12.71
+L=162676 (10345.8 mm, 302 mm/s)  R=162944 (10345.5 mm, 303 mm/s)  BENCH MOVE
+POSE t 107138 x 10260 y -1131 th -12.87
+L=164091 (10435.8 mm, 305 mm/s)  R=164375 (10436.3 mm, 305 mm/s)  BENCH MOVE
+POSE t 107438 x 10348 y -1152 th -13.09
+L=165515 (10526.4 mm, 298 mm/s)  R=165790 (10526.2 mm, 299 mm/s)  BENCH MOVE
+POSE t 107738 x 10436 y -1172 th -13.05
+L=166926 (10616.1 mm, 300 mm/s)  R=167209 (10616.3 mm, 301 mm/s)  BENCH MOVE
+POSE t 108038 x 10524 y -1192 th -12.83
+L=168344 (10706.3 mm, 299 mm/s)  R=168620 (10705.9 mm, 296 mm/s)  BENCH MOVE
+POSE t 108338 x 10611 y -1213 th -13.64
+L=169756 (10796.1 mm, 298 mm/s)  R=170050 (10796.6 mm, 306 mm/s)  BENCH MOVE
+POSE t 108638 x 10699 y -1234 th -13.34
+L=171168 (10885.9 mm, 299 mm/s)  R=171461 (10886.2 mm, 294 mm/s)  BENCH MOVE
+POSE t 108938 x 10786 y -1255 th -13.66
+L=172585 (10976.0 mm, 304 mm/s)  R=172869 (10975.6 mm, 305 mm/s)  BENCH MOVE
+POSE t 109238 x 10873 y -1276 th -13.83
+L=174002 (11066.1 mm, 300 mm/s)  R=174295 (11066.2 mm, 301 mm/s)  BENCH MOVE
+POSE t 109538 x 10961 y -1298 th -13.67
+L=175420 (11156.3 mm, 307 mm/s)  R=175715 (11156.3 mm, 307 mm/s)  BENCH MOVE
+POSE t 109838 x 11049 y -1319 th -14.24
+L=176828 (11245.9 mm, 299 mm/s)  R=177128 (11246.0 mm, 302 mm/s)  BENCH MOVE
+POSE t 110138 x 11136 y -1341 th -13.92
+L=178244 (11335.9 mm, 303 mm/s)  R=178547 (11336.1 mm, 301 mm/s)  BENCH MOVE
+POSE t 110438 x 11223 y -1363 th -14.18
+L=179659 (11425.9 mm, 298 mm/s)  R=179959 (11425.8 mm, 298 mm/s)  BENCH MOVE
+POSE t 110738 x 11310 y -1385 th -14.46
+L=181073 (11515.8 mm, 299 mm/s)  R=181375 (11515.7 mm, 297 mm/s)  BENCH MOVE
+POSE t 111038 x 11397 y -1407 th -14.53
+L=182492 (11606.1 mm, 304 mm/s)  R=182799 (11606.1 mm, 299 mm/s)  BENCH MOVE
+POSE t 111338 x 11484 y -1430 th -14.83
+L=183913 (11696.5 mm, 302 mm/s)  R=184217 (11696.1 mm, 301 mm/s)  BENCH MOVE
+POSE t 111638 x 11572 y -1453 th -14.58
+L=185321 (11786.0 mm, 301 mm/s)  R=185639 (11786.4 mm, 299 mm/s)  BENCH MOVE
+POSE t 111938 x 11659 y -1476 th -14.79
+L=186738 (11876.1 mm, 298 mm/s)  R=187045 (11875.7 mm, 296 mm/s)  BENCH MOVE
+POSE t 112238 x 11745 y -1499 th -15.29
+> ?
+D<mm> drive, V<mm/s> speed, T<ms>[ <ms>] ramps, W<deg> turn, -100..100 open loop %
+PWM <l%> <r%>, s or STOP stop, r reset counters (CLEAR in FAULT), p print, a auto, k params
+F[L|R]<Ks%> <Kv>, G<Kp> <Ki>, Y<Ksync>, P<id|name>=<v> set, P<id|name>? get, L dump
+S status, I info, IMU, IMUS stream, EKF, VL, EV events, FAULTS, CLEAR, MODE IDLE|BENCH|MANUAL|A
+RUN = MODE AUTO, M <mm/s> <mrad/s> manual drive (enters MANUAL; repeat at 2 Hz or faster, else 
+VLS [label] S2 stream, LATCAL S2 tilt check
+BIN binary protocol on this port (#TEXT returns), CAP <set> <decim> <s> capture

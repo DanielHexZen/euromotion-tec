@@ -1,0 +1,138 @@
+> ?
+D<mm> drive, V<mm/s> speed, T<ms>[ <ms>] ramps, W<deg> turn, -100..100 open loop %
+PWM <l%> <r%>, s or STOP stop, r reset counters (CLEAR in FAULT), p print, a auto, k params
+F[L|R]<Ks%> <Kv>, G<Kp> <Ki>, Y<Ksync>, P<id|name>=<v> set, P<id|name>? get, L dump
+S status, I info, IMU, IMUS stream, EKF, VL, EV events, FAULTS, CLEAR, MODE IDLE|BENCH|MANUAL|A
+RUN = MODE AUTO, M <mm/s> <mrad/s> manual drive (enters MANUAL; repeat at 2 Hz or faster, else 
+VLS [label] S2 stream, LATCAL S2 tilt check
+BIN binary protocol on this port (#TEXT returns), CAP <set> <decim> <s> capture
+> I
+MR2006B fw 0.4-phase4 b3400df calib=0
+reset cause 0x02, tick 999.9 Hz, cpu 3.5 %
+S_CTRL max 238 us, overruns 0; S_FAST max 43 us
+S_CTRL period min 19976 max 20024 mean 20000.0 us n 1148; tick isr max 1.3 us
+boot failures 0x0000, par generation 0, m/cnt 63544 nm
+
+HELLO MR2006B fw 0.4-phase4 b3400df Debug reset=0x02 calib=0
+ 1 sys_time OK
+ 2 mot      OK
+ 3 enc      OK
+ 4 par      OK
+ 6 clock    OK
+ 7 bat      OK
+
+HELLO MR2006B fw 0.4-phase4 8a5515e Debug reset=0x02 calib=0
+last hard fault: code 0x02 msp 0x20000BB0
+  00000008 FFFFFFF9 00000001 00000200
+  0000AAAA 00000008 00000000 2000053D
+  20000000 21000200 20000001 00000000
+ 1 sys_time OK
+ 2 mot      OK
+ 3 enc      OK
+ 4 par      OK
+ 6 clock    OK
+ 7 bat      OK
+ 8 imu      OK
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    OK
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+WARN tick rate 604.2 Hz, TIM6 misconfigured?
+> ?
+ERR unknown, ? for help
+> I
+MR2006B fw 0.4-phase4 8a5515e calib=0
+reset cause 0x02, tick 999.9 Hz, cpu 3.5 %
+S_CTRL max 234 us, overruns 0; S_FAST max 68 us
+S_CTRL period min 19975 max 675004 mean 21044.6 us n 627; tick isr max 1.3 us
+boot failures 0x0000, par generation 0, m/cnt 63544 nm
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 1170 mm st 0 sig 2712 amb 432 age 15 ms 
+F2 1164 mm st 0 sig 2784 amb 368 age 39 ms 
+L1 79 mm st 0 sig 20064 amb 0 age 23 ms 
+S2 37 mm st 0 sig 19808 amb 0 age 19 ms EDGE_UP
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 1170 mm st 0 sig 2952 amb 256 age 24 ms 
+F2 1168 mm st 0 sig 2928 amb 224 age 20 ms 
+L1 82 mm st 0 sig 19128 amb 8 age 16 ms 
+S2 38 mm st 0 sig 19120 amb 8 age 28 ms EDGE_UP
+
+HELLO MR2006B fw 0.4-phase4 8a5515e Debug reset=0x02 calib=0
+ 1 sys_time OK
+ 2 mot      OK
+ 3 enc      OK
+ 4 par      OK
+ 6 clock    OK
+ 7 bat      OK
+ 8 imu      OK
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    OK
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+> bat
+ERR unknown, ? for help
+> S
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+mode IDLE, faults 0x00000000, bat 11941 mV
+> a
+Auto print ON
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 61455 x 0 y 0 th 0.00
+VL F1 1163/0 F2 1167/0 L1 59/0 S2 32/0 EDGE_UP
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 61755 x 0 y 0 th 0.00
+VL F1 1168/0 F2 1157/0 L1 57/0 S2 34/0 EDGE_UP
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 62055 x 0 y 0 th 0.00
+VL F1 1161/0 F2 1173/0 L1 63/0 S2 37/0 EDGE_UP
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 62355 x 0 y 0 th 0.00
+VL F1 1167/0 F2 1176/0 L1 64/0 S2 32/0 EDGE_UP
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 62655 x 0 y 0 th 0.00
+VL F1 1157/0 F2 1167/0 L1 61/0 S2 35/0 EDGE_UP
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 62955 x 0 y 0 th 0.00
+VL F1 1163/0 F2 1166/0 L1 68/0 S2 34/0 EDGE_UP
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 63255 x 0 y 0 th 0.00
+VL F1 1169/0 F2 1168/0 L1 67/0 S2 32/0 EDGE_UP
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 63555 x 0 y 0 th 0.00
+VL F1 1156/0 F2 1167/0 L1 66/0 S2 35/0 EDGE_UP
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 63855 x 0 y 0 th 0.00
+VL F1 1170/0 F2 1160/0 L1 65/0 S2 34/0 EDGE_UP
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 64155 x 0 y 0 th 0.00
+VL F1 1162/0 F2 1176/0 L1 67/0 S2 31/0 EDGE_UP
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 64455 x 0 y 0 th 0.00
+VL F1 1169/0 F2 1162/0 L1 60/0 S2 33/0 EDGE_UP
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 64755 x 0 y 0 th 0.00
+VL F1 1169/0 F2 1153/0 L1 57/0 S2 32/0 EDGE_UP
+> a
+Auto print OFF

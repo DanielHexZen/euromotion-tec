@@ -22,9 +22,10 @@
 #define TURN_MAX_DEG  3600.0f
 
 typedef struct {
-    char     line[LINE_MAX_CH + 1U];
+    char     line[LINE_MAX_CH + 1U];      /* line being assembled                  */
+    char     pend[2][LINE_MAX_CH + 1U];   /* completed lines, FIFO, for con_poll  */
+    uint8_t  npend;
     uint8_t  len;
-    bool     ready;
     uint32_t last_rx_ms;
     bool     autoprint;
     con_job_t job;
@@ -38,8 +39,12 @@ void con_rx_byte(com_port_t p, uint8_t b)
     port_t *c = &P[p];
     c->last_rx_ms = sys_ms();
     if (b == '\r' || b == '\n') {
-        if (c->len > 0U && !c->ready) { c->line[c->len] = '\0'; c->len = 0U; c->ready = true; }
-    } else if (!c->ready && c->len < LINE_MAX_CH) {
+        if (c->len > 0U) {
+            c->line[c->len] = '\0';
+            if (c->npend < 2U) { memcpy(c->pend[c->npend], c->line, sizeof c->line); c->npend++; }   /* else dropped */
+            c->len = 0U;
+        }
+    } else if (c->len < LINE_MAX_CH) {
         c->line[c->len++] = (char)b;
     }
 }
@@ -50,6 +55,7 @@ bool con_autoprint_toggle(com_port_t p) { P[p].autoprint = !P[p].autoprint; retu
 
 void con_printf(com_port_t p, const char *fmt, ...)
 {
+    if (com_mode(p) != COM_TEXT) { return; }
     char buf[128];
     va_list ap;
     va_start(ap, fmt);
@@ -63,7 +69,10 @@ static const char *const HELP[] = {
     "D<mm> drive, V<mm/s> speed, T<ms>[ <ms>] ramps, W<deg> turn, -100..100 open loop %",
     "PWM <l%> <r%>, s or STOP stop, r reset counters (CLEAR in FAULT), p print, a auto, k params",
     "F[L|R]<Ks%> <Kv>, G<Kp> <Ki>, Y<Ksync>, P<id|name>=<v> set, P<id|name>? get, L dump",
-    "S status, I info, IMU, IMUS stream, EKF, EV events, FAULTS, CLEAR, MODE IDLE|BENCH",
+    "S status, I info, IMU, IMUS stream, EKF, VL, EV events, FAULTS, CLEAR, MODE IDLE|BENCH|MANUAL|AUTO",
+    "RUN = MODE AUTO, M <mm/s> <mrad/s> manual drive (enters MANUAL; repeat at 2 Hz or faster, else it stops)",
+    "VLS [label] S2 stream, LATCAL S2 tilt check",
+    "BIN binary protocol on this port (#TEXT returns), CAP <set> <decim> <s> capture",
 };
 
 /* Every IMU / EKF number is formatted here, in legacy units (mm, deg, deg/s). */
@@ -83,8 +92,9 @@ static int imu_line(uint32_t i, char *buf, size_t n)
     if (i == 1U) {
         f_(a, sizeof a, s.roll_rad * RAD2DEG_F, 2); f_(b, sizeof b, s.pitch_rad * RAD2DEG_F, 2);
         f_(c, sizeof c, s.bg_radps * RAD2DEG_F, 3);
-        return snprintf(buf, n, "roll %s pitch %s deg  bg %s deg/s  n %lu drop %lu sat %lu glitch %lu", a, b, c,
-                        (unsigned long)s.n_samples, (unsigned long)s.n_drop, (unsigned long)s.n_sat, (unsigned long)s.n_glitch);
+        return snprintf(buf, n, "roll %s pitch %s deg  bg %s deg/s  n %lu drop %lu sat %lu glitch %lu/%lu spi %lu", a, b, c,
+                        (unsigned long)s.n_samples, (unsigned long)s.n_drop, (unsigned long)s.n_sat, (unsigned long)s.n_glitch,
+                        (unsigned long)s.n_temp_rej, (unsigned long)s.spi_div);
     }
     return -1;
 }
@@ -115,6 +125,18 @@ static int ekf_line(uint32_t i, char *buf, size_t n)
                         (unsigned long)s.n_rej[k], a);
     }
     return -1;
+}
+
+static int vl_line(uint32_t i, char *buf, size_t n)
+{
+    con_vl_t s;
+    if (!con_vl_snapshot(i, &s)) { return -1; }
+    if (s.state != 0) { return snprintf(buf, n, "%s %s", s.name, (s.state == (int)ST_NODEV) ? "absent" : "FAIL"); }
+    if (!s.seen) { return snprintf(buf, n, "%s no result", s.name); }
+    char a[12], b[12], c[12], d[12];
+    f_(a, sizeof a, s.range_m * 1000.0f, 0); f_(b, sizeof b, s.signal_kcps, 0);
+    f_(c, sizeof c, s.ambient_kcps, 0); f_(d, sizeof d, s.age_s * 1000.0f, 0);
+    return snprintf(buf, n, "%s %s mm st %u sig %s amb %s age %s ms %s", s.name, a, (unsigned)s.status, b, c, d, s.cls);
 }
 
 /* Writes the line for item i into buf; returns its length, or -1 when the list is over. */
@@ -151,6 +173,8 @@ static int job_line(con_job_t j, uint32_t i, char *buf, size_t n)
         return imu_line(i, buf, n);
     case CON_JOB_EKF:
         return ekf_line(i, buf, n);
+    case CON_JOB_VL:
+        return vl_line(i, buf, n);
     case CON_JOB_NONE:
     default:
         return -1;
@@ -250,15 +274,36 @@ static bool parse(com_port_t p, const char *s, con_cmd_t *c)
     if (kw(s, "IMUS", &r) && at_end(r))   { c->type = CMD_IMUS; return true; }
     if (kw(s, "IMU", &r) && at_end(r))    { c->type = CMD_IMU; return true; }
     if (kw(s, "EKF", &r) && at_end(r))    { c->type = CMD_EKF; return true; }
+    if (kw(s, "VL", &r) && at_end(r))     { c->type = CMD_VL; return true; }
+    if (kw(s, "LATCAL", &r) && at_end(r)) { c->type = CMD_LATCAL; return true; }
+    if (kw(s, "VLS", &r)) {
+        r = sp(r);
+        const size_t n = strlen(r);
+        if (n >= sizeof c->txt || strchr(r, ' ') != NULL) { err_syntax(p, "VLS [label, max 16 chars]"); return false; }
+        memcpy(c->txt, r, n + 1U);
+        c->type = CMD_VLS; return true;
+    }
     if (kw(s, "CLEAR", &r) && at_end(r))  { c->type = CMD_CLEAR; return true; }
+    if (kw(s, "BIN", &r) && at_end(r))    { c->type = CMD_BIN; return true; }
+    if (kw(s, "CAP", &r)) {
+        long d, t;
+        if (!num_l(sp(r), &a, &e) || !num_l(sp(e), &d, &e) || !num_l(sp(e), &t, &e) || !at_end(e)) {
+            err_syntax(p, "CAP <set> <decim> <s>"); return false;
+        }
+        if (a < 0 || a > 3) { err_range(p, 0, 3); return false; }
+        if (d < 1 || d > 255) { err_range(p, 1, 255); return false; }
+        if (t < 0 || t > 6553) { err_range(p, 0, 6553); return false; }
+        c->type = CMD_CAP; c->which = (uint8_t)a; c->f[0] = (float)d; c->f[1] = (float)t; return true;
+    }
     if (kw(s, "STOP", &r) && at_end(r))   { c->type = CMD_STOP; return true; }
-    if (kw(s, "RUN", &r) && at_end(r))    { c->type = CMD_UNAVAILABLE; return true; }
+    if (kw(s, "RUN", &r) && at_end(r))    { c->type = CMD_MODE; c->which = 3U; return true; }
     if (kw(s, "EV", &r) && at_end(r))     { c->type = CMD_EVLOG; return true; }
     if (kw(s, "MODE", &r)) {
         r = sp(r);
         if (strcmp(r, "IDLE") == 0)  { c->type = CMD_MODE; c->which = 0U; return true; }
         if (strcmp(r, "BENCH") == 0) { c->type = CMD_MODE; c->which = 1U; return true; }
-        if (strcmp(r, "MANUAL") == 0 || strcmp(r, "AUTO") == 0) { c->type = CMD_UNAVAILABLE; return true; }
+        if (strcmp(r, "MANUAL") == 0) { c->type = CMD_MODE; c->which = 2U; return true; }
+        if (strcmp(r, "AUTO") == 0)   { c->type = CMD_MODE; c->which = 3U; return true; }
         err_syntax(p, "MODE IDLE|BENCH|MANUAL|AUTO"); return false;
     }
     if (kw(s, "PWM", &r)) {
@@ -281,7 +326,11 @@ static bool parse(com_port_t p, const char *s, con_cmd_t *c)
     case 'L': if (noarg(c, CMD_DUMP, r))      { return true; } break;
     case 'S': if (noarg(c, CMD_STATUS, r))    { return true; } break;
     case 'I': if (noarg(c, CMD_INFO, r))      { return true; } break;
-    case 'M': if (r[0] == '\0' || r[0] == ' ') { c->type = CMD_UNAVAILABLE; return true; } break;
+    case 'M':
+        if (!num_l(sp(r), &a, &e) || !num_l(sp(e), &b, &e) || !at_end(e)) { err_syntax(p, "M <mm/s> <mrad/s>"); return false; }
+        if (a < -600 || a > 600) { err_range(p, -600, 600); return false; }
+        if (b < -3000 || b > 3000) { err_range(p, -3000, 3000); return false; }
+        c->type = CMD_DRIVE; c->f[0] = (float)a * 1.0e-3f; c->f[1] = (float)b * 1.0e-3f; return true;
     case 'D': case 'd':
         if (!num_l(r, &a, &e) || !at_end(e)) { err_syntax(p, "D<mm>"); return false; }
         if (labs(a) < DIST_MIN_MM || labs(a) > DIST_MAX_MM) { err_range(p, DIST_MIN_MM, DIST_MAX_MM); return false; }
@@ -345,10 +394,11 @@ bool con_poll(con_cmd_t *cmd)
     for (uint32_t i = 0U; i < (uint32_t)COM_N; i++) { job_advance((com_port_t)i); }
     for (uint32_t i = 0U; i < (uint32_t)COM_N; i++) {
         port_t *c = &P[i];
-        if (!c->ready) { continue; }
+        if (c->npend == 0U) { continue; }
         char line[LINE_MAX_CH + 1U];
-        memcpy(line, c->line, sizeof line);
-        c->ready = false;
+        memcpy(line, c->pend[0], sizeof line);
+        if (c->npend == 2U) { memcpy(c->pend[0], c->pend[1], sizeof c->pend[0]); }
+        c->npend--;
         con_printf((com_port_t)i, "> %s\r\n", line);                 /* echo: corrupted radio input is visible */
         if (parse((com_port_t)i, line, cmd)) { return true; }
     }
@@ -357,6 +407,34 @@ bool con_poll(con_cmd_t *cmd)
 
 /* ---- replies in legacy units ---------------------------------------------------------- */
 static long mm(float m)  { return lroundf(m * 1000.0f); }
+
+void con_print_pose(com_port_t p, uint32_t t_ms)
+{
+    con_ekf_t s;
+    con_ekf_snapshot(&s);
+    char a[14], b[14], c[14];
+    f_(a, sizeof a, s.x_m * 1000.0f, 0);
+    f_(b, sizeof b, s.y_m * 1000.0f, 0);
+    f_(c, sizeof c, s.th_rad * RAD2DEG_F, 2);
+    con_printf(p, "POSE t %lu x %s y %s th %s\r\n", (unsigned long)t_ms, a, b, c);
+}
+
+void con_print_vl(com_port_t p)
+{
+    char buf[96];
+    size_t n = (size_t)snprintf(buf, sizeof buf, "VL");
+    con_vl_t s;
+    for (uint32_t i = 0U; con_vl_snapshot(i, &s) && n < sizeof buf; i++) {
+        if (s.state == (int)ST_NODEV) { continue; }
+        if (s.state != 0 || !s.seen) {
+            n += (size_t)snprintf(buf + n, sizeof buf - n, " %s -", s.name);
+        } else {
+            n += (size_t)snprintf(buf + n, sizeof buf - n, " %s %ld/%u%s%s", s.name, mm(s.range_m), (unsigned)s.status,
+                                  (s.cls[0] != '\0') ? " " : "", s.cls);
+        }
+    }
+    con_printf(p, "%s\r\n", buf);
+}
 
 void con_print_status(com_port_t p, const con_status_t *s)
 {
@@ -386,6 +464,24 @@ void con_print_param(com_port_t p, const par_desc_t *d, float v)
     char num[20];
     (void)fmt_sci(num, sizeof num, v);
     con_printf(p, "P%u %s=%s %s\r\n", (unsigned)d->id, d->name, num, d->unit);
+}
+
+void con_print_vls(com_port_t p, uint32_t t_us, uint16_t seq, float range_m, uint8_t status, float signal_kcps,
+                   float ambient_kcps, float h_m, const char *cls)
+{
+    con_printf(p, "VLS %lu %u %ld %u %ld %ld %ld %s\r\n", (unsigned long)t_us, (unsigned)seq, lroundf(range_m * 1000.0f),
+               (unsigned)status, lroundf(signal_kcps), lroundf(ambient_kcps), lroundf(h_m * 10000.0f), cls);
+}
+
+void con_print_latcal(com_port_t p, float r_med_m, uint32_t n, float theta_meas_rad, float lat_tilt_rad, float roll_rad)
+{
+    if (n == 0U || !isfinite(theta_meas_rad)) { con_printf(p, "LATCAL S2: no valid sample (n %lu)\r\n", (unsigned long)n); return; }
+    char r[12], a[12], b[12], c[12];
+    (void)fmt_fixed(r, sizeof r, r_med_m * 1000.0f, 1);
+    (void)fmt_fixed(a, sizeof a, theta_meas_rad * RAD2DEG_F, 2);
+    (void)fmt_fixed(b, sizeof b, lat_tilt_rad * RAD2DEG_F, 2);
+    (void)fmt_fixed(c, sizeof c, roll_rad * RAD2DEG_F, 2);
+    con_printf(p, "LATCAL S2 r %s mm n %lu tilt %s deg (lat_tilt %s, roll %s)\r\n", r, (unsigned long)n, a, b, c);
 }
 
 void con_print_imus(com_port_t p, uint32_t t_us, uint32_t n_total, const float w_radps[3], float temp_c)

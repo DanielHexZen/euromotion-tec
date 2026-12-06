@@ -1,0 +1,999 @@
+> I
+MR2006B fw 0.4-phase4 b3400df calib=0
+reset cause 0x02, tick 1000.0 Hz, cpu 3.5 %
+S_CTRL max 230 us, overruns 0; S_FAST max 40 us
+S_CTRL period min 19975 max 20025 mean 20000.0 us n 390; tick isr max 1.3 us
+boot failures 0x0000, par generation 0, m/cnt 63544 nm
+
+HELLO MR2006B fw 0.4-phase4 b3400df Debug reset=0x02 calib=0
+ 1 sys_time OK
+ 2 mot      OK
+ 3 enc      OK
+ 4 par      OK
+ 6 clock    OK
+ 7 bat      OK
+ 8 imu      OK
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    OK
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 675 mm st 0 sig 1856 amb 5528 age 22 ms 
+F2 no result
+L1 694 mm st 2 sig 176 amb 152 age 16 ms 
+S2 161 mm st 0 sig 6256 amb 240 age 26 ms PATH
+> IMU
+IMU alive  w 4.36 -4.50 -2.10 deg/s  T 21.3 C
+roll 0.33 pitch -3.42 deg  bg -1.922 deg/s  n 5849 drop 411 sat 0 glitch 0/2 spi 16
+> EKF
+ERR unknown, ? for help
+> EKF
+EKF x 0.0 y 0.0 mm th 0.00 deg bg -1.929 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.008 deg/s; slips 0, step 156 us
+ZUPT acc 5 rej 5 nis 0.10
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> #Start
+ERR unknown, ? for help
+> P808=0.3
+P808 msn_v_degraded=3.00000e-01 m/s
+> V300
+Vnom 300 mm/s
+> D
+ERR syntax, use D<mm>
+> RUN
+ERR AUTO refused: F1/F2/S2 not fresh
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 675 mm st 2 sig 280 amb 5088 age 21 ms 
+F2 no result
+L1 777 mm st 2 sig 0 amb 176 age 15 ms 
+S2 156 mm st 0 sig 6280 amb 224 age 25 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 705 mm st 0 sig 1624 amb 4808 age 27 ms 
+F2 no result
+L1 789 mm st 2 sig 0 amb 240 age 21 ms 
+S2 162 mm st 0 sig 6104 amb 272 age 17 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 694 mm st 1 sig 1104 amb 4960 age 18 ms 
+F2 no result
+L1 894 mm st 2 sig 72 amb 200 age 34 ms 
+S2 164 mm st 0 sig 6144 amb 224 age 22 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 713 mm st 2 sig 608 amb 5032 age 18 ms 
+F2 no result
+L1 882 mm st 2 sig 176 amb 192 age 34 ms 
+S2 163 mm st 0 sig 6320 amb 248 age 22 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 703 mm st 0 sig 1856 amb 4912 age 24 ms 
+F2 no result
+L1 688 mm st 2 sig 64 amb 184 age 18 ms 
+S2 164 mm st 0 sig 6296 amb 264 age 36 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 857 mm st 2 sig 824 amb 5008 age 31 ms 
+F2 no result
+L1 842 mm st 2 sig 48 amb 200 age 25 ms 
+S2 162 mm st 0 sig 6056 amb 264 age 21 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 771 mm st 2 sig 624 amb 5208 age 24 ms 
+F2 no result
+L1 938 mm st 2 sig 40 amb 192 age 18 ms 
+S2 158 mm st 0 sig 6104 amb 264 age 28 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 748 mm st 2 sig 520 amb 5328 age 23 ms 
+F2 no result
+L1 886 mm st 2 sig 200 amb 192 age 17 ms 
+S2 163 mm st 0 sig 6136 amb 248 age 39 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 689 mm st 2 sig 0 amb 5440 age 38 ms 
+F2 no result
+L1 890 mm st 2 sig 144 amb 200 age 20 ms 
+S2 155 mm st 0 sig 6040 amb 280 age 28 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 798 mm st 2 sig 848 amb 5320 age 33 ms 
+F2 no result
+L1 918 mm st 2 sig 80 amb 232 age 17 ms 
+S2 162 mm st 0 sig 6320 amb 208 age 25 ms PATH
+
+HELLO MR2006B fw 0.4-phase4 b3400df Debug reset=0x02 calib=0
+ 1 sys_time OK
+ 2 mot      OK
+ 3 enc      OK
+ 4 par      OK
+ 6 clock    OK
+ 7 bat      OK
+ 8 imu      OK
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    OK
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+> P808=0.3
+P808 msn_v_degraded=3.00000e-01 m/s
+> IMU
+IMU alive  w 4.20 -4.53 -1.86 deg/s  T 21.1 C
+roll 0.09 pitch -3.93 deg  bg -1.921 deg/s  n 4652 drop 376 sat 0 glitch 0/1 spi 16
+> EKF
+EKF x 0.0 y 0.0 mm th 0.00 deg bg -1.919 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.006 deg/s; slips 0, step 146 us
+ZUPT acc 6 rej 0 nis 0.46
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 688 mm st 0 sig 1368 amb 5080 age 19 ms 
+F2 777 mm st 2 sig 592 amb 4560 age 15 ms 
+L1 76 mm st 0 sig 19600 amb 112 age 27 ms 
+S2 160 mm st 0 sig 6456 amb 184 age 23 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 892 mm st 0 sig 1288 amb 4888 age 19 ms 
+F2 652 mm st 2 sig 928 amb 4432 age 15 ms 
+L1 943 mm st 2 sig 120 amb 192 age 25 ms 
+S2 164 mm st 0 sig 6504 amb 224 age 35 ms PATH
+> RUN
+OK AUTO
+> a
+Auto print ON
+L=228560 (14535.9 mm, 257 mm/s)  R=229529 (14573.0 mm, 260 mm/s)  AUTO VEL
+POSE t 73313 x 14553 y -1 th 0.14
+L=229746 (14611.3 mm, 250 mm/s)  R=230717 (14648.5 mm, 247 mm/s)  AUTO VEL
+POSE t 73613 x 14628 y -0 th 0.06
+L=230952 (14688.0 mm, 244 mm/s)  R=231934 (14725.7 mm, 251 mm/s)  AUTO VEL
+POSE t 73913 x 14705 y -1 th -0.17
+L=232294 (14773.4 mm, 296 mm/s)  R=233274 (14810.8 mm, 300 mm/s)  AUTO VEL
+POSE t 74213 x 14790 y -1 th -0.13
+L=233474 (14848.4 mm, 261 mm/s)  R=234474 (14887.0 mm, 260 mm/s)  AUTO VEL
+POSE t 74513 x 14866 y -1 th 0.09
+L=234744 (14929.2 mm, 297 mm/s)  R=235740 (14967.4 mm, 296 mm/s)  AUTO VEL
+POSE t 74813 x 14946 y -1 th -0.30
+L=235940 (15005.3 mm, 245 mm/s)  R=236969 (15045.4 mm, 244 mm/s)  AUTO VEL
+POSE t 75113 x 15024 y -1 th 0.47
+L=237116 (15080.1 mm, 251 mm/s)  R=238123 (15118.7 mm, 252 mm/s)  AUTO VEL
+POSE t 75413 x 15098 y -0 th 0.03
+L=238299 (15155.3 mm, 249 mm/s)  R=239314 (15194.3 mm, 250 mm/s)  AUTO VEL
+POSE t 75713 x 15173 y -0 th -0.08
+L=239470 (15229.8 mm, 254 mm/s)  R=240491 (15269.0 mm, 251 mm/s)  AUTO VEL
+POSE t 76013 x 15248 y -0 th 0.37
+L=240880 (15319.4 mm, 304 mm/s)  R=241887 (15357.7 mm, 309 mm/s)  AUTO VEL
+POSE t 76313 x 15337 y -0 th -0.14
+L=242042 (15393.3 mm, 235 mm/s)  R=243071 (15432.8 mm, 242 mm/s)  AUTO VEL
+POSE t 76613 x 15412 y -0 th 0.09
+L=243236 (15469.3 mm, 257 mm/s)  R=244262 (15508.4 mm, 261 mm/s)  AUTO VEL
+POSE t 76913 x 15487 y -0 th -0.08
+L=244421 (15544.6 mm, 253 mm/s)  R=245451 (15583.9 mm, 249 mm/s)  AUTO VEL
+POSE t 77213 x 15563 y 0 th 0.18
+L=245604 (15619.9 mm, 250 mm/s)  R=246627 (15658.6 mm, 249 mm/s)  AUTO VEL
+POSE t 77513 x 15638 y -0 th -0.21
+L=246792 (15695.4 mm, 245 mm/s)  R=247830 (15735.0 mm, 249 mm/s)  AUTO VEL
+POSE t 77813 x 15714 y -0 th 0.19
+L=248014 (15773.1 mm, 250 mm/s)  R=249050 (15812.4 mm, 254 mm/s)  AUTO VEL
+POSE t 78113 x 15791 y -0 th -0.12
+L=249253 (15851.9 mm, 249 mm/s)  R=250296 (15891.5 mm, 255 mm/s)  AUTO VEL
+POSE t 78413 x 15870 y -0 th -0.22
+L=250582 (15936.5 mm, 302 mm/s)  R=251627 (15976.1 mm, 301 mm/s)  AUTO VEL
+POSE t 78713 x 15954 y -0 th 0.09
+L=251816 (16014.9 mm, 259 mm/s)  R=252874 (16055.2 mm, 259 mm/s)  AUTO VEL
+POSE t 79013 x 16033 y -0 th 0.02
+L=253002 (16090.4 mm, 270 mm/s)  R=254060 (16130.5 mm, 267 mm/s)  AUTO VEL
+POSE t 79313 x 16109 y -0 th -0.14
+L=254242 (16169.2 mm, 249 mm/s)  R=255304 (16209.5 mm, 252 mm/s)  AUTO MOVE
+POSE t 79613 x 16188 y -0 th -0.03
+L=255398 (16242.7 mm, 245 mm/s)  R=256462 (16283.0 mm, 246 mm/s)  AUTO MOVE
+POSE t 79913 x 16261 y -0 th -0.00
+L=256582 (16318.0 mm, 249 mm/s)  R=257643 (16358.0 mm, 250 mm/s)  AUTO MOVE
+POSE t 80213 x 16336 y -0 th -0.13
+L=257589 (16382.1 mm, 180 mm/s)  R=258646 (16421.7 mm, 171 mm/s)  AUTO MOVE
+POSE t 80513 x 16401 y -0 th 0.14
+L=258074 (16412.9 mm, 64 mm/s)  R=259131 (16452.5 mm, 69 mm/s)  AUTO MOVE
+POSE t 80813 x 16432 y -0 th -0.14
+L=258166 (16418.8 mm, 13 mm/s)  R=259235 (16459.1 mm, 24 mm/s)  AUTO SETTLE
+POSE t 81113 x 16439 y -0 th 0.02
+L=258210 (16421.6 mm, 7 mm/s)  R=259279 (16461.9 mm, 8 mm/s)  AUTO SETTLE
+POSE t 81413 x 16442 y -0 th 0.05
+DONE L=295.9 R=296.2 sync_max=1.2 t=2160
+FINAL done, EKF miss 7 mm
+L=258230 (16422.9 mm, 0 mm/s)  R=259297 (16463.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 81713 x 16443 y -0 th 0.02
+L=258230 (16422.9 mm, 0 mm/s)  R=259297 (16463.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 82013 x 16443 y -0 th 0.04
+L=258230 (16422.9 mm, 0 mm/s)  R=259297 (16463.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 82313 x 16443 y -0 th 0.04
+L=258230 (16422.9 mm, 0 mm/s)  R=259297 (16463.0 mm, 0 mm/s)  AUTO HOLD
+POSE t 82613 x 16443 y -0 th 0.04
+L=258233 (16423.0 mm, 3 mm/s)  R=259295 (16462.9 mm, -3 mm/s)  AUTO VEL
+POSE t 82913 x 16443 y 16 th 0.17
+L=258455 (16437.2 mm, 87 mm/s)  R=259124 (16452.0 mm, -78 mm/s)  AUTO VEL
+POSE t 83213 x 16444 y 16 th -5.15
+L=258908 (16466.0 mm, 81 mm/s)  R=258657 (16422.4 mm, -97 mm/s)  AUTO VEL
+POSE t 83513 x 16444 y 16 th -20.18
+L=259294 (16490.5 mm, 87 mm/s)  R=258221 (16394.7 mm, -92 mm/s)  AUTO VEL
+POSE t 83813 x 16443 y 17 th -33.19
+L=259576 (16508.5 mm, 25 mm/s)  R=257953 (16377.7 mm, -27 mm/s)  AUTO VEL
+POSE t 84113 x 16443 y 16 th -42.71
+L=259649 (16513.1 mm, 21 mm/s)  R=257895 (16374.0 mm, -15 mm/s)  AUTO VEL
+POSE t 84413 x 16443 y 16 th -45.04
+L=259649 (16513.1 mm, 12 mm/s)  R=257889 (16373.6 mm, 2 mm/s)  AUTO VEL
+POSE t 84713 x 16443 y 16 th -45.29
+L=259649 (16513.1 mm, 0 mm/s)  R=257885 (16373.4 mm, 0 mm/s)  AUTO VEL
+POSE t 85013 x 16443 y 16 th -45.29
+L=259649 (16513.1 mm, 0 mm/s)  R=257885 (16373.4 mm, 0 mm/s)  AUTO VEL
+POSE t 85313 x 16443 y 16 th -45.27
+L=259649 (16513.1 mm, 0 mm/s)  R=257885 (16373.4 mm, 0 mm/s)  AUTO VEL
+POSE t 85613 x 16443 y 16 th -45.24
+L=259649 (16513.1 mm, 0 mm/s)  R=257885 (16373.4 mm, 0 mm/s)  AUTO VEL
+POSE t 85913 x 16443 y 16 th -45.22
+L=259649 (16513.1 mm, 0 mm/s)  R=257885 (16373.4 mm, 0 mm/s)  AUTO VEL
+POSE t 86213 x 16443 y 16 th -45.19
+L=259892 (16528.6 mm, 76 mm/s)  R=257964 (16378.4 mm, 47 mm/s)  AUTO VEL
+POSE t 86513 x 16450 y 9 th -48.17
+L=260505 (16567.5 mm, 163 mm/s)  R=258609 (16419.4 mm, 186 mm/s)  AUTO VEL
+POSE t 86813 x 16476 y -20 th -47.92
+L=261501 (16630.9 mm, 241 mm/s)  R=259682 (16487.5 mm, 248 mm/s)  AUTO VEL
+POSE t 87113 x 16520 y -68 th -46.98
+L=262658 (16704.5 mm, 240 mm/s)  R=260890 (16564.2 mm, 251 mm/s)  AUTO VEL
+POSE t 87413 x 16572 y -123 th -46.70
+L=263781 (16775.9 mm, 239 mm/s)  R=262072 (16639.2 mm, 250 mm/s)  AUTO VEL
+POSE t 87713 x 16622 y -176 th -45.69
+L=264938 (16849.5 mm, 242 mm/s)  R=263272 (16715.4 mm, 252 mm/s)  AUTO VEL
+POSE t 88013 x 16675 y -229 th -45.06
+L=266098 (16923.2 mm, 247 mm/s)  R=264452 (16790.3 mm, 250 mm/s)  AUTO VEL
+POSE t 88313 x 16728 y -282 th -44.90
+L=267267 (16997.6 mm, 251 mm/s)  R=265643 (16865.9 mm, 255 mm/s)  AUTO VEL
+POSE t 88613 x 16781 y -334 th -44.55
+L=268459 (17073.4 mm, 248 mm/s)  R=266840 (16941.9 mm, 252 mm/s)  AUTO VEL
+POSE t 88913 x 16835 y -388 th -44.69
+L=269678 (17150.9 mm, 248 mm/s)  R=268061 (17019.5 mm, 253 mm/s)  AUTO VEL
+POSE t 89213 x 16890 y -442 th -44.85
+L=270868 (17226.6 mm, 258 mm/s)  R=269256 (17095.3 mm, 255 mm/s)  AUTO VEL
+POSE t 89513 x 16944 y -495 th -44.55
+L=272046 (17301.5 mm, 247 mm/s)  R=270431 (17169.9 mm, 245 mm/s)  AUTO VEL
+POSE t 89813 x 16997 y -548 th -44.83
+L=273222 (17376.3 mm, 248 mm/s)  R=271609 (17244.7 mm, 249 mm/s)  AUTO VEL
+POSE t 90113 x 17050 y -601 th -44.96
+L=274404 (17451.5 mm, 251 mm/s)  R=272797 (17320.2 mm, 251 mm/s)  AUTO VEL
+POSE t 90413 x 17103 y -654 th -44.84
+L=275583 (17526.5 mm, 249 mm/s)  R=273976 (17395.0 mm, 247 mm/s)  AUTO VEL
+POSE t 90713 x 17157 y -707 th -45.02
+L=276758 (17601.2 mm, 249 mm/s)  R=275155 (17469.9 mm, 249 mm/s)  AUTO VEL
+POSE t 91013 x 17209 y -760 th -45.09
+L=277940 (17676.4 mm, 250 mm/s)  R=276342 (17545.2 mm, 251 mm/s)  AUTO VEL
+POSE t 91313 x 17263 y -813 th -44.95
+L=279120 (17751.4 mm, 250 mm/s)  R=277527 (17620.5 mm, 250 mm/s)  AUTO VEL
+POSE t 91613 x 17316 y -866 th -44.88
+L=280311 (17827.2 mm, 255 mm/s)  R=278716 (17696.0 mm, 256 mm/s)  AUTO VEL
+POSE t 91913 x 17369 y -919 th -45.03
+L=281519 (17904.0 mm, 250 mm/s)  R=279934 (17773.3 mm, 254 mm/s)  AUTO VEL
+POSE t 92213 x 17424 y -974 th -44.82
+L=282710 (17979.7 mm, 256 mm/s)  R=281120 (17848.6 mm, 252 mm/s)  AUTO VEL
+POSE t 92513 x 17477 y -1027 th -44.90
+L=283906 (18055.8 mm, 257 mm/s)  R=282313 (17924.3 mm, 254 mm/s)  AUTO VEL
+POSE t 92813 x 17531 y -1081 th -45.13
+L=285079 (18130.4 mm, 251 mm/s)  R=283498 (17999.6 mm, 253 mm/s)  AUTO VEL
+POSE t 93113 x 17584 y -1134 th -45.06
+L=286385 (18213.5 mm, 272 mm/s)  R=284803 (18082.4 mm, 277 mm/s)  AUTO VEL
+POSE t 93413 x 17642 y -1193 th -45.26
+L=287540 (18286.9 mm, 242 mm/s)  R=285980 (18157.2 mm, 242 mm/s)  AUTO VEL
+POSE t 93713 x 17695 y -1245 th -44.92
+L=288719 (18361.9 mm, 252 mm/s)  R=287166 (18232.5 mm, 256 mm/s)  AUTO VEL
+POSE t 94013 x 17748 y -1298 th -44.83
+L=289902 (18437.1 mm, 253 mm/s)  R=288343 (18307.2 mm, 251 mm/s)  AUTO VEL
+POSE t 94313 x 17801 y -1351 th -45.22
+L=291087 (18512.5 mm, 250 mm/s)  R=289549 (18383.8 mm, 253 mm/s)  AUTO VEL
+POSE t 94613 x 17854 y -1405 th -44.96
+L=292349 (18592.7 mm, 261 mm/s)  R=290812 (18464.0 mm, 267 mm/s)  AUTO VEL
+POSE t 94913 x 17911 y -1462 th -44.61
+L=293598 (18672.2 mm, 270 mm/s)  R=292064 (18543.4 mm, 270 mm/s)  AUTO VEL
+POSE t 95213 x 17968 y -1518 th -44.77
+L=294774 (18747.0 mm, 241 mm/s)  R=293224 (18617.1 mm, 237 mm/s)  AUTO VEL
+POSE t 95513 x 18020 y -1570 th -44.74
+L=295958 (18822.3 mm, 245 mm/s)  R=294407 (18692.2 mm, 247 mm/s)  AUTO VEL
+POSE t 95813 x 18074 y -1623 th -44.89
+L=297171 (18899.4 mm, 270 mm/s)  R=295610 (18768.6 mm, 266 mm/s)  AUTO VEL
+POSE t 96113 x 18128 y -1677 th -45.19
+L=298343 (18974.0 mm, 245 mm/s)  R=296799 (18844.1 mm, 250 mm/s)  AUTO VEL
+POSE t 96413 x 18181 y -1731 th -45.14
+L=299514 (19048.4 mm, 246 mm/s)  R=297975 (18918.7 mm, 244 mm/s)  AUTO VEL
+POSE t 96713 x 18233 y -1784 th -44.94
+L=300712 (19124.6 mm, 261 mm/s)  R=299175 (18994.9 mm, 259 mm/s)  AUTO VEL
+POSE t 97013 x 18287 y -1837 th -45.13
+L=301901 (19200.2 mm, 261 mm/s)  R=300368 (19070.7 mm, 259 mm/s)  AUTO VEL
+POSE t 97313 x 18341 y -1891 th -45.17
+L=303107 (19276.9 mm, 271 mm/s)  R=301588 (19148.1 mm, 272 mm/s)  AUTO VEL
+POSE t 97613 x 18395 y -1946 th -44.93
+L=304465 (19363.3 mm, 285 mm/s)  R=302952 (19234.7 mm, 289 mm/s)  AUTO VEL
+POSE t 97913 x 18456 y -2007 th -45.06
+L=305698 (19441.7 mm, 268 mm/s)  R=304185 (19313.0 mm, 262 mm/s)  AUTO VEL
+POSE t 98213 x 18512 y -2062 th -45.06
+L=306888 (19517.4 mm, 247 mm/s)  R=305387 (19389.3 mm, 244 mm/s)  AUTO VEL
+POSE t 98513 x 18566 y -2116 th -44.93
+L=308188 (19600.1 mm, 284 mm/s)  R=306674 (19471.0 mm, 284 mm/s)  AUTO VEL
+POSE t 98813 x 18623 y -2174 th -45.43
+L=309333 (19672.9 mm, 240 mm/s)  R=307851 (19545.8 mm, 237 mm/s)  AUTO VEL
+POSE t 99113 x 18676 y -2226 th -44.70
+L=310538 (19749.5 mm, 256 mm/s)  R=309047 (19621.7 mm, 256 mm/s)  AUTO VEL
+POSE t 99413 x 18730 y -2280 th -44.85
+L=311775 (19828.2 mm, 262 mm/s)  R=310274 (19699.6 mm, 262 mm/s)  AUTO VEL
+POSE t 99713 x 18785 y -2335 th -45.14
+L=313129 (19914.3 mm, 289 mm/s)  R=311645 (19786.7 mm, 292 mm/s)  AUTO VEL
+POSE t 100013 x 18846 y -2397 th -44.96
+L=314472 (19999.7 mm, 297 mm/s)  R=312986 (19871.8 mm, 292 mm/s)  AUTO VEL
+POSE t 100313 x 18907 y -2457 th -44.72
+L=315672 (20076.0 mm, 239 mm/s)  R=314182 (19947.7 mm, 241 mm/s)  AUTO VEL
+POSE t 100613 x 18961 y -2510 th -44.28
+L=316871 (20152.3 mm, 252 mm/s)  R=315351 (20022.0 mm, 250 mm/s)  AUTO VEL
+POSE t 100913 x 19015 y -2563 th -44.60
+L=318066 (20228.3 mm, 256 mm/s)  R=316528 (20096.7 mm, 250 mm/s)  AUTO VEL
+POSE t 101213 x 19068 y -2616 th -44.97
+L=319247 (20303.4 mm, 247 mm/s)  R=317700 (20171.1 mm, 246 mm/s)  AUTO VEL
+POSE t 101513 x 19121 y -2669 th -45.34
+L=320429 (20378.6 mm, 250 mm/s)  R=318888 (20246.5 mm, 251 mm/s)  AUTO VEL
+POSE t 101813 x 19174 y -2723 th -45.32
+L=321603 (20453.2 mm, 250 mm/s)  R=320072 (20321.7 mm, 249 mm/s)  AUTO VEL
+POSE t 102113 x 19227 y -2776 th -45.16
+L=322864 (20533.4 mm, 291 mm/s)  R=321328 (20401.4 mm, 294 mm/s)  AUTO VEL
+POSE t 102413 x 19283 y -2832 th -45.38
+L=324197 (20618.2 mm, 261 mm/s)  R=322682 (20487.4 mm, 266 mm/s)  AUTO VEL
+POSE t 102713 x 19343 y -2893 th -45.03
+L=325359 (20692.1 mm, 248 mm/s)  R=323855 (20561.9 mm, 248 mm/s)  AUTO VEL
+POSE t 103013 x 19395 y -2946 th -45.04
+L=326540 (20767.2 mm, 248 mm/s)  R=325044 (20637.4 mm, 248 mm/s)  AUTO VEL
+POSE t 103313 x 19449 y -2999 th -45.07
+L=327725 (20842.6 mm, 246 mm/s)  R=326235 (20713.0 mm, 250 mm/s)  AUTO VEL
+POSE t 103613 x 19502 y -3053 th -44.86
+L=328909 (20917.9 mm, 255 mm/s)  R=327418 (20788.1 mm, 255 mm/s)  AUTO VEL
+POSE t 103913 x 19555 y -3106 th -45.09
+L=330077 (20992.2 mm, 248 mm/s)  R=328596 (20862.9 mm, 250 mm/s)  AUTO VEL
+POSE t 104213 x 19608 y -3158 th -45.13
+L=331262 (21067.5 mm, 258 mm/s)  R=329789 (20938.6 mm, 258 mm/s)  AUTO VEL
+POSE t 104513 x 19661 y -3212 th -44.99
+L=332494 (21145.9 mm, 241 mm/s)  R=331036 (21017.8 mm, 249 mm/s)  AUTO VEL
+POSE t 104813 x 19717 y -3268 th -45.05
+L=333690 (21221.9 mm, 266 mm/s)  R=332244 (21094.5 mm, 266 mm/s)  AUTO VEL
+POSE t 105113 x 19770 y -3322 th -45.31
+L=335079 (21310.3 mm, 281 mm/s)  R=333658 (21184.3 mm, 286 mm/s)  AUTO VEL
+POSE t 105413 x 19833 y -3385 th -45.26
+L=336388 (21393.5 mm, 298 mm/s)  R=334995 (21269.2 mm, 307 mm/s)  AUTO VEL
+POSE t 105713 x 19892 y -3445 th -45.15
+L=337694 (21476.6 mm, 252 mm/s)  R=336321 (21353.4 mm, 254 mm/s)  AUTO VEL
+POSE t 106013 x 19951 y -3504 th -44.98
+L=338876 (21551.8 mm, 268 mm/s)  R=337513 (21429.0 mm, 267 mm/s)  AUTO VEL
+POSE t 106313 x 20005 y -3557 th -44.78
+L=340079 (21628.3 mm, 247 mm/s)  R=338728 (21506.2 mm, 245 mm/s)  AUTO VEL
+POSE t 106613 x 20060 y -3611 th -44.67
+L=341257 (21703.2 mm, 251 mm/s)  R=339904 (21580.9 mm, 250 mm/s)  AUTO VEL
+POSE t 106913 x 20113 y -3664 th -44.86
+L=342439 (21778.4 mm, 252 mm/s)  R=341095 (21656.5 mm, 256 mm/s)  AUTO VEL
+POSE t 107213 x 20166 y -3717 th -44.78
+L=343620 (21853.5 mm, 247 mm/s)  R=342277 (21731.5 mm, 247 mm/s)  AUTO VEL
+POSE t 107513 x 20219 y -3770 th -44.93
+L=344797 (21928.3 mm, 249 mm/s)  R=343456 (21806.4 mm, 251 mm/s)  AUTO VEL
+POSE t 107813 x 20272 y -3823 th -44.97
+L=345974 (22003.2 mm, 248 mm/s)  R=344639 (21881.5 mm, 250 mm/s)  AUTO VEL
+POSE t 108113 x 20325 y -3876 th -44.84
+L=347154 (22078.2 mm, 247 mm/s)  R=345823 (21956.7 mm, 251 mm/s)  AUTO VEL
+POSE t 108413 x 20379 y -3929 th -44.88
+L=348334 (22153.3 mm, 252 mm/s)  R=347002 (22031.5 mm, 251 mm/s)  AUTO VEL
+POSE t 108713 x 20431 y -3982 th -45.10
+L=349508 (22227.9 mm, 250 mm/s)  R=348185 (22106.6 mm, 251 mm/s)  AUTO VEL
+POSE t 109013 x 20484 y -4035 th -44.94
+L=350704 (22304.0 mm, 248 mm/s)  R=349386 (22182.9 mm, 251 mm/s)  AUTO VEL
+POSE t 109313 x 20538 y -4089 th -44.98
+L=351880 (22378.8 mm, 247 mm/s)  R=350562 (22257.5 mm, 249 mm/s)  AUTO VEL
+POSE t 109613 x 20591 y -4142 th -45.11
+L=353054 (22453.5 mm, 248 mm/s)  R=351745 (22332.6 mm, 250 mm/s)  AUTO VEL
+POSE t 109913 x 20644 y -4195 th -44.89
+L=354231 (22528.3 mm, 249 mm/s)  R=352928 (22407.8 mm, 251 mm/s)  AUTO VEL
+POSE t 110213 x 20697 y -4248 th -45.07
+L=355420 (22603.9 mm, 255 mm/s)  R=354125 (22483.8 mm, 255 mm/s)  AUTO VEL
+POSE t 110513 x 20751 y -4301 th -45.03
+L=356627 (22680.7 mm, 261 mm/s)  R=355341 (22561.0 mm, 266 mm/s)  AUTO VEL
+POSE t 110813 x 20805 y -4356 th -44.87
+L=357982 (22766.9 mm, 265 mm/s)  R=356689 (22646.5 mm, 265 mm/s)  AUTO VEL
+POSE t 111113 x 20866 y -4416 th -44.71
+L=359136 (22840.3 mm, 258 mm/s)  R=357840 (22719.6 mm, 251 mm/s)  AUTO VEL
+POSE t 111413 x 20918 y -4468 th -45.03
+L=360364 (22918.3 mm, 256 mm/s)  R=359072 (22797.8 mm, 257 mm/s)  AUTO VEL
+POSE t 111713 x 20973 y -4523 th -44.93
+L=361675 (23001.7 mm, 283 mm/s)  R=360384 (22881.1 mm, 284 mm/s)  AUTO VEL
+POSE t 112013 x 21032 y -4582 th -45.09
+L=362962 (23083.6 mm, 297 mm/s)  R=361675 (22963.1 mm, 295 mm/s)  AUTO VEL
+POSE t 112313 x 21090 y -4640 th -45.04
+L=364150 (23159.1 mm, 240 mm/s)  R=362874 (23039.2 mm, 238 mm/s)  AUTO VEL
+POSE t 112613 x 21144 y -4694 th -44.82
+L=365328 (23234.0 mm, 251 mm/s)  R=364044 (23113.5 mm, 249 mm/s)  AUTO VEL
+POSE t 112913 x 21196 y -4746 th -45.02
+L=366511 (23309.3 mm, 249 mm/s)  R=365227 (23188.6 mm, 250 mm/s)  AUTO VEL
+POSE t 113213 x 21250 y -4800 th -45.17
+L=367691 (23384.3 mm, 251 mm/s)  R=366417 (23264.2 mm, 252 mm/s)  AUTO VEL
+POSE t 113513 x 21303 y -4853 th -45.00
+L=368872 (23459.4 mm, 248 mm/s)  R=367595 (23339.0 mm, 247 mm/s)  AUTO VEL
+POSE t 113813 x 21356 y -4906 th -44.97
+L=370054 (23534.6 mm, 253 mm/s)  R=368778 (23414.1 mm, 252 mm/s)  AUTO VEL
+POSE t 114113 x 21409 y -4959 th -45.06
+L=371233 (23609.6 mm, 249 mm/s)  R=369968 (23489.6 mm, 252 mm/s)  AUTO VEL
+POSE t 114413 x 21462 y -5012 th -44.74
+L=372421 (23685.1 mm, 250 mm/s)  R=371143 (23564.2 mm, 248 mm/s)  AUTO VEL
+POSE t 114713 x 21515 y -5065 th -45.05
+L=373601 (23760.2 mm, 247 mm/s)  R=372323 (23639.2 mm, 249 mm/s)  AUTO VEL
+POSE t 115013 x 21568 y -5118 th -44.97
+L=374784 (23835.4 mm, 252 mm/s)  R=373504 (23714.2 mm, 252 mm/s)  AUTO VEL
+POSE t 115313 x 21622 y -5171 th -44.76
+L=375966 (23910.6 mm, 248 mm/s)  R=374678 (23788.7 mm, 248 mm/s)  AUTO VEL
+POSE t 115613 x 21675 y -5224 th -44.83
+L=377148 (23985.8 mm, 251 mm/s)  R=375855 (23863.4 mm, 250 mm/s)  AUTO VEL
+POSE t 115913 x 21728 y -5277 th -45.04
+L=378331 (24061.0 mm, 251 mm/s)  R=377033 (23938.2 mm, 252 mm/s)  AUTO VEL
+POSE t 116213 x 21781 y -5330 th -44.90
+L=379511 (24136.1 mm, 248 mm/s)  R=378210 (24012.9 mm, 248 mm/s)  AUTO VEL
+POSE t 116513 x 21834 y -5383 th -45.06
+L=380693 (24211.2 mm, 251 mm/s)  R=379387 (24087.7 mm, 247 mm/s)  AUTO VEL
+POSE t 116813 x 21887 y -5436 th -45.23
+L=381871 (24286.1 mm, 249 mm/s)  R=380576 (24163.2 mm, 249 mm/s)  AUTO VEL
+POSE t 117113 x 21940 y -5489 th -44.84
+L=383061 (24361.8 mm, 254 mm/s)  R=381760 (24238.3 mm, 253 mm/s)  AUTO VEL
+POSE t 117413 x 21993 y -5542 th -45.05
+L=384243 (24437.0 mm, 250 mm/s)  R=382936 (24313.0 mm, 248 mm/s)  AUTO VEL
+POSE t 117713 x 22046 y -5596 th -45.14
+L=385449 (24513.7 mm, 255 mm/s)  R=384148 (24389.9 mm, 261 mm/s)  AUTO VEL
+POSE t 118013 x 22100 y -5650 th -45.04
+L=386624 (24588.4 mm, 248 mm/s)  R=385332 (24465.1 mm, 249 mm/s)  AUTO VEL
+POSE t 118313 x 22153 y -5703 th -45.12
+L=387803 (24663.4 mm, 253 mm/s)  R=386513 (24540.1 mm, 255 mm/s)  AUTO VEL
+POSE t 118613 x 22206 y -5756 th -45.23
+L=388976 (24738.0 mm, 249 mm/s)  R=387701 (24615.5 mm, 252 mm/s)  AUTO VEL
+POSE t 118913 x 22259 y -5809 th -45.10
+L=390149 (24812.6 mm, 250 mm/s)  R=388886 (24690.8 mm, 252 mm/s)  AUTO VEL
+POSE t 119213 x 22312 y -5862 th -45.17
+L=391322 (24887.2 mm, 247 mm/s)  R=390071 (24766.0 mm, 250 mm/s)  AUTO VEL
+POSE t 119513 x 22364 y -5916 th -45.27
+L=392490 (24961.5 mm, 246 mm/s)  R=391258 (24841.4 mm, 250 mm/s)  AUTO VEL
+POSE t 119813 x 22417 y -5969 th -44.94
+L=393666 (25036.3 mm, 249 mm/s)  R=392446 (24916.8 mm, 251 mm/s)  AUTO VEL
+POSE t 120113 x 22470 y -6022 th -44.94
+L=394844 (25111.2 mm, 246 mm/s)  R=393628 (24991.8 mm, 247 mm/s)  AUTO VEL
+POSE t 120413 x 22524 y -6075 th -44.97
+L=396022 (25186.1 mm, 251 mm/s)  R=394814 (25067.1 mm, 255 mm/s)  AUTO VEL
+POSE t 120713 x 22577 y -6128 th -44.83
+L=397197 (25260.8 mm, 250 mm/s)  R=395998 (25142.3 mm, 251 mm/s)  AUTO VEL
+POSE t 121013 x 22630 y -6181 th -44.90
+L=398374 (25335.7 mm, 249 mm/s)  R=397179 (25217.3 mm, 251 mm/s)  AUTO VEL
+POSE t 121313 x 22683 y -6234 th -45.09
+L=399679 (25418.7 mm, 303 mm/s)  R=398484 (25300.2 mm, 306 mm/s)  AUTO VEL
+POSE t 121613 x 22741 y -6292 th -45.09
+L=401050 (25505.9 mm, 276 mm/s)  R=399869 (25388.1 mm, 270 mm/s)  AUTO VEL
+POSE t 121913 x 22803 y -6354 th -45.11
+L=402451 (25595.0 mm, 303 mm/s)  R=401287 (25478.1 mm, 307 mm/s)  AUTO VEL
+POSE t 122213 x 22866 y -6417 th -45.05
+L=403867 (25685.0 mm, 301 mm/s)  R=402707 (25568.3 mm, 301 mm/s)  AUTO VEL
+POSE t 122513 x 22930 y -6481 th -44.82
+L=405127 (25765.2 mm, 235 mm/s)  R=403966 (25648.2 mm, 238 mm/s)  AUTO VEL
+POSE t 122813 x 22987 y -6538 th -45.04
+L=406283 (25838.7 mm, 254 mm/s)  R=405129 (25722.1 mm, 257 mm/s)  AUTO VEL
+POSE t 123113 x 23039 y -6590 th -45.01
+L=407480 (25914.8 mm, 254 mm/s)  R=406341 (25799.0 mm, 255 mm/s)  AUTO VEL
+POSE t 123413 x 23093 y -6644 th -44.97
+L=408787 (25997.9 mm, 305 mm/s)  R=407646 (25881.9 mm, 309 mm/s)  AUTO VEL
+POSE t 123713 x 23152 y -6703 th -45.14
+L=410053 (26078.5 mm, 237 mm/s)  R=408925 (25963.1 mm, 235 mm/s)  AUTO VEL
+POSE t 124013 x 23209 y -6760 th -44.78
+L=411218 (26152.5 mm, 250 mm/s)  R=410085 (26036.7 mm, 248 mm/s)  AUTO VEL
+POSE t 124313 x 23262 y -6812 th -44.90
+L=412403 (26227.9 mm, 254 mm/s)  R=411273 (26112.1 mm, 255 mm/s)  AUTO VEL
+POSE t 124613 x 23315 y -6865 th -45.05
+L=413610 (26304.7 mm, 258 mm/s)  R=412475 (26188.5 mm, 257 mm/s)  AUTO VEL
+POSE t 124913 x 23369 y -6919 th -44.79
+L=414820 (26381.6 mm, 259 mm/s)  R=413688 (26265.5 mm, 256 mm/s)  AUTO VEL
+POSE t 125213 x 23424 y -6973 th -44.88
+L=416187 (26468.6 mm, 272 mm/s)  R=415047 (26351.8 mm, 266 mm/s)  AUTO VEL
+POSE t 125513 x 23485 y -7035 th -45.17
+L=417341 (26542.0 mm, 248 mm/s)  R=416212 (26425.7 mm, 250 mm/s)  AUTO VEL
+POSE t 125813 x 23537 y -7087 th -45.01
+L=418626 (26623.7 mm, 283 mm/s)  R=417504 (26507.8 mm, 287 mm/s)  AUTO VEL
+POSE t 126113 x 23595 y -7145 th -45.18
+L=419951 (26708.0 mm, 249 mm/s)  R=418826 (26591.7 mm, 250 mm/s)  AUTO VEL
+POSE t 126413 x 23654 y -7204 th -45.29
+L=421083 (26779.9 mm, 249 mm/s)  R=419976 (26664.7 mm, 247 mm/s)  AUTO VEL
+POSE t 126713 x 23705 y -7256 th -44.92
+L=422279 (26856.0 mm, 255 mm/s)  R=421167 (26740.3 mm, 254 mm/s)  AUTO VEL
+POSE t 127013 x 23759 y -7309 th -44.95
+L=423458 (26931.0 mm, 251 mm/s)  R=422347 (26815.2 mm, 249 mm/s)  AUTO VEL
+POSE t 127313 x 23812 y -7362 th -44.85
+L=424638 (27006.0 mm, 252 mm/s)  R=423520 (26889.7 mm, 247 mm/s)  AUTO VEL
+POSE t 127613 x 23865 y -7415 th -44.71
+L=425825 (27081.5 mm, 252 mm/s)  R=424701 (26964.7 mm, 249 mm/s)  AUTO VEL
+POSE t 127913 x 23919 y -7468 th -44.72
+L=427015 (27157.2 mm, 252 mm/s)  R=425872 (27039.1 mm, 249 mm/s)  AUTO VEL
+POSE t 128213 x 23972 y -7521 th -45.19
+L=428190 (27231.9 mm, 248 mm/s)  R=427051 (27113.9 mm, 251 mm/s)  AUTO VEL
+POSE t 128513 x 24025 y -7574 th -45.16
+L=429391 (27308.3 mm, 267 mm/s)  R=428253 (27190.2 mm, 264 mm/s)  AUTO VEL
+POSE t 128813 x 24078 y -7628 th -45.21
+L=430701 (27391.6 mm, 249 mm/s)  R=429572 (27274.0 mm, 254 mm/s)  AUTO VEL
+POSE t 129113 x 24137 y -7687 th -45.21
+L=431830 (27463.4 mm, 247 mm/s)  R=430717 (27346.7 mm, 246 mm/s)  AUTO VEL
+POSE t 129413 x 24188 y -7738 th -44.91
+L=433019 (27539.0 mm, 252 mm/s)  R=431904 (27422.0 mm, 254 mm/s)  AUTO VEL
+POSE t 129713 x 24242 y -7792 th -45.21
+L=434201 (27614.2 mm, 251 mm/s)  R=433095 (27497.6 mm, 253 mm/s)  AUTO VEL
+POSE t 130013 x 24295 y -7845 th -45.29
+L=435377 (27689.0 mm, 252 mm/s)  R=434281 (27572.9 mm, 255 mm/s)  AUTO VEL
+POSE t 130313 x 24348 y -7899 th -45.27
+L=436547 (27763.4 mm, 250 mm/s)  R=435475 (27648.8 mm, 253 mm/s)  AUTO VEL
+POSE t 130613 x 24401 y -7952 th -44.90
+L=437727 (27838.5 mm, 249 mm/s)  R=436658 (27723.9 mm, 251 mm/s)  AUTO VEL
+POSE t 130913 x 24454 y -8005 th -45.07
+L=438897 (27912.9 mm, 249 mm/s)  R=437836 (27798.7 mm, 250 mm/s)  AUTO VEL
+POSE t 131213 x 24507 y -8058 th -44.83
+L=440080 (27988.1 mm, 253 mm/s)  R=439015 (27873.5 mm, 246 mm/s)  AUTO VEL
+POSE t 131513 x 24560 y -8110 th -44.91
+L=441259 (28063.1 mm, 251 mm/s)  R=440203 (27948.9 mm, 250 mm/s)  AUTO VEL
+POSE t 131813 x 24613 y -8163 th -44.89
+L=442446 (28138.6 mm, 254 mm/s)  R=441381 (28023.7 mm, 254 mm/s)  AUTO VEL
+POSE t 132113 x 24666 y -8217 th -45.03
+L=443612 (28212.7 mm, 249 mm/s)  R=442554 (28098.2 mm, 249 mm/s)  AUTO VEL
+POSE t 132413 x 24719 y -8269 th -44.97
+L=444795 (28288.0 mm, 253 mm/s)  R=443743 (28173.7 mm, 251 mm/s)  AUTO VEL
+POSE t 132713 x 24772 y -8322 th -44.97
+L=445970 (28362.7 mm, 249 mm/s)  R=444924 (28248.7 mm, 249 mm/s)  AUTO VEL
+POSE t 133013 x 24825 y -8375 th -44.96
+L=447155 (28438.1 mm, 250 mm/s)  R=446113 (28324.2 mm, 249 mm/s)  AUTO VEL
+POSE t 133313 x 24878 y -8429 th -44.99
+L=448334 (28513.0 mm, 245 mm/s)  R=447295 (28399.2 mm, 247 mm/s)  AUTO VEL
+POSE t 133613 x 24931 y -8482 th -45.07
+L=449512 (28588.0 mm, 250 mm/s)  R=448474 (28474.1 mm, 249 mm/s)  AUTO VEL
+POSE t 133913 x 24984 y -8535 th -45.01
+L=450693 (28663.1 mm, 249 mm/s)  R=449666 (28549.8 mm, 253 mm/s)  AUTO VEL
+POSE t 134213 x 25038 y -8588 th -44.77
+L=451872 (28738.1 mm, 252 mm/s)  R=450832 (28623.8 mm, 248 mm/s)  AUTO VEL
+POSE t 134513 x 25091 y -8641 th -45.17
+L=453048 (28812.8 mm, 248 mm/s)  R=452016 (28699.0 mm, 248 mm/s)  AUTO VEL
+POSE t 134813 x 25143 y -8694 th -45.06
+L=454221 (28887.4 mm, 242 mm/s)  R=453199 (28774.1 mm, 243 mm/s)  AUTO VEL
+POSE t 135113 x 25196 y -8747 th -44.94
+L=455409 (28963.0 mm, 251 mm/s)  R=454391 (28849.8 mm, 252 mm/s)  AUTO VEL
+POSE t 135413 x 25250 y -8800 th -45.05
+L=456586 (29037.9 mm, 248 mm/s)  R=455574 (28924.9 mm, 245 mm/s)  AUTO VEL
+POSE t 135713 x 25303 y -8853 th -44.85
+L=457773 (29113.3 mm, 252 mm/s)  R=456757 (29000.0 mm, 255 mm/s)  AUTO VEL
+POSE t 136013 x 25356 y -8906 th -44.89
+L=458947 (29188.0 mm, 251 mm/s)  R=457928 (29074.3 mm, 248 mm/s)  AUTO VEL
+POSE t 136313 x 25409 y -8959 th -44.89
+L=460160 (29265.2 mm, 261 mm/s)  R=459136 (29151.0 mm, 261 mm/s)  AUTO VEL
+POSE t 136613 x 25463 y -9013 th -45.00
+L=461340 (29340.2 mm, 251 mm/s)  R=460315 (29225.9 mm, 245 mm/s)  AUTO VEL
+POSE t 136913 x 25517 y -9066 th -45.04
+L=462526 (29415.6 mm, 251 mm/s)  R=461506 (29301.5 mm, 251 mm/s)  AUTO VEL
+POSE t 137213 x 25570 y -9119 th -45.02
+L=463702 (29490.4 mm, 250 mm/s)  R=462682 (29376.2 mm, 249 mm/s)  AUTO VEL
+POSE t 137513 x 25623 y -9172 th -44.98
+L=464883 (29565.5 mm, 250 mm/s)  R=463868 (29451.5 mm, 251 mm/s)  AUTO VEL
+POSE t 137813 x 25676 y -9226 th -44.99
+L=466069 (29641.0 mm, 252 mm/s)  R=465048 (29526.4 mm, 252 mm/s)  AUTO VEL
+POSE t 138113 x 25729 y -9279 th -45.16
+L=467244 (29715.7 mm, 247 mm/s)  R=466236 (29601.8 mm, 249 mm/s)  AUTO MOVE
+POSE t 138413 x 25782 y -9332 th -44.87
+L=468424 (29790.7 mm, 252 mm/s)  R=467418 (29676.8 mm, 256 mm/s)  AUTO MOVE
+POSE t 138713 x 25835 y -9385 th -44.83
+L=469606 (29865.9 mm, 251 mm/s)  R=468599 (29751.8 mm, 253 mm/s)  AUTO MOVE
+POSE t 139013 x 25888 y -9438 th -45.03
+L=470672 (29933.7 mm, 194 mm/s)  R=469661 (29819.3 mm, 188 mm/s)  AUTO MOVE
+POSE t 139313 x 25936 y -9486 th -45.09
+L=471272 (29971.9 mm, 87 mm/s)  R=470254 (29856.9 mm, 85 mm/s)  AUTO MOVE
+POSE t 139613 x 25964 y -9513 th -45.17
+L=471396 (29979.7 mm, 6 mm/s)  R=470390 (29865.5 mm, 2 mm/s)  AUTO MOVE
+POSE t 139913 x 25970 y -9519 th -44.99
+L=471457 (29983.6 mm, 17 mm/s)  R=470442 (29868.8 mm, 2 mm/s)  AUTO SETTLE
+POSE t 140213 x 25972 y -9522 th -44.90
+DONE L=295.8 R=296.4 sync_max=0.9 t=2120
+FINAL done, EKF miss 7 mm
+L=471480 (29985.1 mm, 0 mm/s)  R=470485 (29871.6 mm, 0 mm/s)  AUTO HOLD
+POSE t 140513 x 25974 y -9524 th -44.82
+L=471480 (29985.1 mm, 0 mm/s)  R=470485 (29871.6 mm, 0 mm/s)  AUTO HOLD
+POSE t 140813 x 25974 y -9524 th -44.83
+L=471480 (29985.1 mm, 0 mm/s)  R=470485 (29871.6 mm, 0 mm/s)  AUTO HOLD
+POSE t 141113 x 25974 y -9524 th -44.83
+L=471480 (29985.1 mm, 0 mm/s)  R=470485 (29871.6 mm, 0 mm/s)  AUTO HOLD
+POSE t 141413 x 25974 y -9524 th -44.83
+L=471492 (29985.8 mm, 7 mm/s)  R=470465 (29870.3 mm, -18 mm/s)  AUTO VEL
+POSE t 141713 x 25957 y -9547 th -45.24
+L=471807 (30005.9 mm, 103 mm/s)  R=470207 (29853.9 mm, -100 mm/s)  AUTO VEL
+POSE t 142013 x 25958 y -9548 th -53.61
+L=472219 (30032.1 mm, 75 mm/s)  R=469768 (29826.1 mm, -81 mm/s)  AUTO VEL
+POSE t 142313 x 25958 y -9548 th -67.94
+L=472610 (30056.9 mm, 85 mm/s)  R=469342 (29799.0 mm, -85 mm/s)  AUTO VEL
+POSE t 142613 x 25957 y -9547 th -81.62
+L=473026 (30083.4 mm, 87 mm/s)  R=468931 (29772.9 mm, -87 mm/s)  AUTO VEL
+POSE t 142913 x 25957 y -9547 th -95.17
+L=473445 (30110.1 mm, 85 mm/s)  R=468519 (29746.8 mm, -87 mm/s)  AUTO VEL
+POSE t 143213 x 25957 y -9547 th -108.78
+L=473872 (30137.2 mm, 92 mm/s)  R=468092 (29719.6 mm, -91 mm/s)  AUTO VEL
+POSE t 143513 x 25957 y -9547 th -122.67
+L=474175 (30156.5 mm, 38 mm/s)  R=467805 (29701.4 mm, -33 mm/s)  AUTO VEL
+POSE t 143813 x 25957 y -9547 th -132.58
+L=474242 (30160.7 mm, 11 mm/s)  R=467738 (29697.2 mm, -8 mm/s)  AUTO VEL
+POSE t 144113 x 25957 y -9547 th -134.75
+L=474259 (30161.8 mm, 0 mm/s)  R=467716 (29695.8 mm, 0 mm/s)  AUTO VEL
+POSE t 144413 x 25957 y -9547 th -135.34
+L=474259 (30161.8 mm, 0 mm/s)  R=467716 (29695.8 mm, 0 mm/s)  AUTO VEL
+POSE t 144713 x 25957 y -9547 th -135.33
+L=474259 (30161.8 mm, 0 mm/s)  R=467716 (29695.8 mm, 0 mm/s)  AUTO VEL
+POSE t 145013 x 25957 y -9547 th -135.32
+L=474259 (30161.8 mm, 0 mm/s)  R=467716 (29695.8 mm, 0 mm/s)  AUTO VEL
+POSE t 145313 x 25957 y -9547 th -135.31
+L=474259 (30161.8 mm, 0 mm/s)  R=467716 (29695.8 mm, 0 mm/s)  AUTO VEL
+POSE t 145613 x 25957 y -9547 th -135.29
+L=474259 (30161.8 mm, 0 mm/s)  R=467716 (29695.8 mm, 0 mm/s)  AUTO VEL
+POSE t 145913 x 25957 y -9547 th -135.27
+L=474350 (30167.6 mm, 47 mm/s)  R=467885 (29706.5 mm, 66 mm/s)  AUTO VEL
+POSE t 146213 x 25952 y -9553 th -134.37
+L=474967 (30206.8 mm, 161 mm/s)  R=468484 (29744.5 mm, 171 mm/s)  AUTO VEL
+POSE t 146513 x 25925 y -9580 th -134.98
+L=475958 (30269.9 mm, 244 mm/s)  R=469506 (29809.4 mm, 239 mm/s)  AUTO VEL
+POSE t 146813 x 25880 y -9625 th -134.67
+L=477138 (30344.9 mm, 245 mm/s)  R=470684 (29884.2 mm, 247 mm/s)  AUTO VEL
+POSE t 147113 x 25827 y -9678 th -134.48
+L=478296 (30418.6 mm, 245 mm/s)  R=471830 (29957.0 mm, 244 mm/s)  AUTO VEL
+POSE t 147413 x 25776 y -9730 th -134.89
+L=479459 (30492.5 mm, 250 mm/s)  R=472995 (30030.9 mm, 253 mm/s)  AUTO VEL
+POSE t 147713 x 25724 y -9782 th -135.25
+L=480628 (30566.9 mm, 248 mm/s)  R=474178 (30106.0 mm, 247 mm/s)  AUTO VEL
+POSE t 148013 x 25671 y -9835 th -134.88
+L=481804 (30641.7 mm, 255 mm/s)  R=475356 (30180.8 mm, 254 mm/s)  AUTO VEL
+POSE t 148313 x 25618 y -9888 th -134.96
+L=482984 (30716.7 mm, 251 mm/s)  R=476539 (30256.0 mm, 243 mm/s)  AUTO VEL
+POSE t 148613 x 25565 y -9941 th -135.09
+L=484158 (30791.4 mm, 242 mm/s)  R=477720 (30330.9 mm, 250 mm/s)  AUTO VEL
+POSE t 148913 x 25512 y -9994 th -135.03
+L=485331 (30866.0 mm, 249 mm/s)  R=478900 (30405.9 mm, 250 mm/s)  AUTO VEL
+POSE t 149213 x 25459 y -10047 th -134.88
+L=486515 (30941.3 mm, 248 mm/s)  R=480079 (30480.7 mm, 244 mm/s)  AUTO VEL
+POSE t 149513 x 25406 y -10100 th -135.20
+L=487691 (31016.1 mm, 246 mm/s)  R=481273 (30556.5 mm, 252 mm/s)  AUTO VEL
+POSE t 149813 x 25353 y -10153 th -134.94
+L=488868 (31090.9 mm, 251 mm/s)  R=482446 (30631.0 mm, 249 mm/s)  AUTO VEL
+POSE t 150113 x 25300 y -10206 th -135.04
+L=490051 (31166.2 mm, 247 mm/s)  R=483638 (30706.7 mm, 249 mm/s)  AUTO VEL
+POSE t 150413 x 25246 y -10259 th -135.25
+L=491219 (31240.4 mm, 247 mm/s)  R=484821 (30781.8 mm, 248 mm/s)  AUTO VEL
+POSE t 150713 x 25194 y -10312 th -134.83
+L=492405 (31315.9 mm, 252 mm/s)  R=486014 (30857.5 mm, 252 mm/s)  AUTO VEL
+POSE t 151013 x 25140 y -10366 th -134.38
+L=493592 (31391.4 mm, 250 mm/s)  R=487183 (30931.7 mm, 249 mm/s)  AUTO VEL
+POSE t 151313 x 25088 y -10419 th -134.96
+L=494772 (31466.4 mm, 249 mm/s)  R=488360 (31006.5 mm, 250 mm/s)  AUTO VEL
+POSE t 151613 x 25035 y -10472 th -134.84
+L=495960 (31542.0 mm, 250 mm/s)  R=489541 (31081.5 mm, 251 mm/s)  AUTO VEL
+POSE t 151913 x 24982 y -10525 th -134.87
+L=497135 (31616.7 mm, 250 mm/s)  R=490715 (31156.0 mm, 255 mm/s)  AUTO VEL
+POSE t 152213 x 24929 y -10578 th -134.99
+L=498311 (31691.5 mm, 248 mm/s)  R=491894 (31230.9 mm, 249 mm/s)  AUTO VEL
+POSE t 152513 x 24876 y -10631 th -135.08
+L=499494 (31766.7 mm, 251 mm/s)  R=493079 (31306.1 mm, 248 mm/s)  AUTO VEL
+POSE t 152813 x 24823 y -10684 th -134.94
+L=500708 (31843.9 mm, 255 mm/s)  R=494292 (31383.1 mm, 260 mm/s)  AUTO VEL
+POSE t 153113 x 24768 y -10738 th -135.33
+L=501872 (31917.9 mm, 246 mm/s)  R=495477 (31458.3 mm, 250 mm/s)  AUTO VEL
+POSE t 153413 x 24715 y -10791 th -134.98
+L=503054 (31993.1 mm, 249 mm/s)  R=496657 (31533.3 mm, 249 mm/s)  AUTO VEL
+POSE t 153713 x 24662 y -10844 th -134.93
+L=504228 (32067.8 mm, 246 mm/s)  R=497838 (31608.2 mm, 249 mm/s)  AUTO VEL
+POSE t 154013 x 24609 y -10897 th -135.29
+L=505406 (32142.7 mm, 243 mm/s)  R=499031 (31684.0 mm, 248 mm/s)  AUTO VEL
+POSE t 154313 x 24555 y -10950 th -135.21
+L=506582 (32217.5 mm, 254 mm/s)  R=500227 (31759.9 mm, 254 mm/s)  AUTO VEL
+POSE t 154613 x 24502 y -11003 th -134.89
+L=507762 (32292.5 mm, 251 mm/s)  R=501411 (31835.1 mm, 252 mm/s)  AUTO VEL
+POSE t 154913 x 24449 y -11056 th -135.16
+L=508932 (32366.9 mm, 249 mm/s)  R=502594 (31910.2 mm, 256 mm/s)  AUTO VEL
+POSE t 155213 x 24396 y -11109 th -135.21
+L=510122 (32442.6 mm, 250 mm/s)  R=503799 (31986.7 mm, 254 mm/s)  AUTO VEL
+POSE t 155513 x 24342 y -11163 th -134.88
+L=511300 (32517.5 mm, 254 mm/s)  R=504976 (32061.4 mm, 254 mm/s)  AUTO VEL
+POSE t 155813 x 24290 y -11216 th -134.98
+L=512471 (32592.0 mm, 256 mm/s)  R=506163 (32136.8 mm, 265 mm/s)  AUTO VEL
+POSE t 156113 x 24237 y -11269 th -134.73
+L=513669 (32668.2 mm, 254 mm/s)  R=507349 (32212.1 mm, 251 mm/s)  AUTO VEL
+POSE t 156413 x 24183 y -11323 th -134.76
+L=514961 (32750.4 mm, 302 mm/s)  R=508635 (32293.8 mm, 307 mm/s)  AUTO VEL
+POSE t 156713 x 24125 y -11380 th -135.53
+L=516125 (32824.4 mm, 235 mm/s)  R=509838 (32370.1 mm, 233 mm/s)  AUTO VEL
+POSE t 157013 x 24072 y -11434 th -134.66
+L=517324 (32900.7 mm, 253 mm/s)  R=511024 (32445.4 mm, 257 mm/s)  AUTO VEL
+POSE t 157313 x 24019 y -11487 th -134.93
+L=518501 (32975.5 mm, 252 mm/s)  R=512210 (32520.7 mm, 251 mm/s)  AUTO VEL
+POSE t 157613 x 23965 y -11540 th -135.30
+L=519814 (33059.0 mm, 300 mm/s)  R=513530 (32604.5 mm, 307 mm/s)  AUTO VEL
+POSE t 157913 x 23906 y -11599 th -135.11
+L=521136 (33143.1 mm, 288 mm/s)  R=514878 (32690.1 mm, 289 mm/s)  AUTO VEL
+POSE t 158213 x 23846 y -11659 th -134.76
+L=522348 (33220.2 mm, 239 mm/s)  R=516098 (32767.6 mm, 240 mm/s)  AUTO VEL
+POSE t 158513 x 23792 y -11714 th -134.80
+L=523524 (33295.0 mm, 254 mm/s)  R=517269 (32841.9 mm, 254 mm/s)  AUTO VEL
+POSE t 158813 x 23739 y -11767 th -134.94
+L=524709 (33370.3 mm, 250 mm/s)  R=518456 (32917.3 mm, 251 mm/s)  AUTO VEL
+POSE t 159113 x 23686 y -11820 th -135.02
+L=525878 (33444.7 mm, 244 mm/s)  R=519631 (32991.9 mm, 244 mm/s)  AUTO VEL
+POSE t 159413 x 23633 y -11873 th -135.00
+L=527062 (33520.0 mm, 252 mm/s)  R=520825 (33067.7 mm, 255 mm/s)  AUTO VEL
+POSE t 159713 x 23579 y -11926 th -135.15
+L=528246 (33595.3 mm, 251 mm/s)  R=522013 (33143.1 mm, 245 mm/s)  AUTO VEL
+POSE t 160013 x 23526 y -11980 th -134.68
+L=529420 (33669.9 mm, 243 mm/s)  R=523180 (33217.2 mm, 242 mm/s)  AUTO VEL
+POSE t 160313 x 23474 y -12032 th -135.13
+L=530592 (33744.5 mm, 251 mm/s)  R=524367 (33292.6 mm, 254 mm/s)  AUTO VEL
+POSE t 160613 x 23421 y -12085 th -134.99
+L=531791 (33820.7 mm, 244 mm/s)  R=525572 (33369.1 mm, 246 mm/s)  AUTO VEL
+POSE t 160913 x 23367 y -12139 th -134.86
+L=532965 (33895.4 mm, 247 mm/s)  R=526756 (33444.3 mm, 251 mm/s)  AUTO VEL
+POSE t 161213 x 23314 y -12192 th -135.02
+L=534140 (33970.1 mm, 250 mm/s)  R=527932 (33518.9 mm, 248 mm/s)  AUTO VEL
+POSE t 161513 x 23261 y -12245 th -135.12
+L=535475 (34055.0 mm, 304 mm/s)  R=529274 (33604.2 mm, 309 mm/s)  AUTO VEL
+POSE t 161813 x 23201 y -12305 th -135.13
+L=536892 (34145.1 mm, 298 mm/s)  R=530715 (33695.6 mm, 300 mm/s)  AUTO VEL
+POSE t 162113 x 23136 y -12369 th -135.17
+L=538298 (34234.6 mm, 291 mm/s)  R=532135 (33785.8 mm, 295 mm/s)  AUTO VEL
+POSE t 162413 x 23073 y -12432 th -134.85
+L=539476 (34309.5 mm, 232 mm/s)  R=533319 (33861.0 mm, 238 mm/s)  AUTO VEL
+POSE t 162713 x 23020 y -12486 th -134.98
+L=540638 (34383.4 mm, 251 mm/s)  R=534497 (33935.8 mm, 253 mm/s)  AUTO VEL
+POSE t 163013 x 22967 y -12538 th -135.22
+L=541818 (34458.4 mm, 250 mm/s)  R=535691 (34011.6 mm, 249 mm/s)  AUTO VEL
+POSE t 163313 x 22914 y -12591 th -134.70
+L=543003 (34533.8 mm, 246 mm/s)  R=536874 (34086.7 mm, 248 mm/s)  AUTO VEL
+POSE t 163613 x 22861 y -12645 th -134.90
+L=544178 (34608.5 mm, 252 mm/s)  R=538057 (34161.8 mm, 257 mm/s)  AUTO VEL
+POSE t 163913 x 22808 y -12698 th -135.18
+L=545516 (34693.6 mm, 306 mm/s)  R=539408 (34247.6 mm, 312 mm/s)  AUTO VEL
+POSE t 164213 x 22747 y -12758 th -134.83
+L=546858 (34779.0 mm, 294 mm/s)  R=540754 (34333.0 mm, 292 mm/s)  AUTO VEL
+POSE t 164513 x 22687 y -12818 th -135.00
+L=548053 (34855.0 mm, 238 mm/s)  R=541971 (34410.3 mm, 243 mm/s)  AUTO VEL
+POSE t 164813 x 22633 y -12873 th -134.83
+L=549223 (34929.4 mm, 250 mm/s)  R=543132 (34484.0 mm, 248 mm/s)  AUTO VEL
+POSE t 165113 x 22581 y -12925 th -134.77
+L=550417 (35005.3 mm, 256 mm/s)  R=544323 (34559.6 mm, 254 mm/s)  AUTO VEL
+POSE t 165413 x 22527 y -12979 th -135.02
+L=551590 (35079.9 mm, 245 mm/s)  R=545506 (34634.7 mm, 247 mm/s)  AUTO VEL
+POSE t 165713 x 22474 y -13032 th -135.04
+L=552773 (35155.1 mm, 246 mm/s)  R=546693 (34710.1 mm, 251 mm/s)  AUTO VEL
+POSE t 166013 x 22421 y -13085 th -134.76
+L=553952 (35230.1 mm, 253 mm/s)  R=547873 (34785.0 mm, 251 mm/s)  AUTO VEL
+POSE t 166313 x 22368 y -13138 th -134.95
+L=555130 (35305.0 mm, 253 mm/s)  R=549054 (34860.0 mm, 255 mm/s)  AUTO VEL
+POSE t 166613 x 22315 y -13191 th -135.17
+L=556310 (35380.1 mm, 251 mm/s)  R=550243 (34935.5 mm, 249 mm/s)  AUTO VEL
+POSE t 166913 x 22262 y -13244 th -134.71
+L=557529 (35457.6 mm, 247 mm/s)  R=551457 (35012.6 mm, 250 mm/s)  AUTO VEL
+POSE t 167213 x 22207 y -13299 th -135.03
+L=558685 (35531.1 mm, 250 mm/s)  R=552632 (35087.2 mm, 253 mm/s)  AUTO VEL
+POSE t 167513 x 22155 y -13351 th -135.16
+L=559867 (35606.3 mm, 250 mm/s)  R=553816 (35162.3 mm, 249 mm/s)  AUTO VEL
+POSE t 167813 x 22101 y -13405 th -134.74
+L=561051 (35681.6 mm, 249 mm/s)  R=554996 (35237.3 mm, 248 mm/s)  AUTO VEL
+POSE t 168113 x 22048 y -13458 th -135.00
+L=562232 (35756.7 mm, 251 mm/s)  R=556183 (35312.6 mm, 254 mm/s)  AUTO VEL
+POSE t 168413 x 21995 y -13511 th -134.92
+L=563412 (35831.8 mm, 251 mm/s)  R=557356 (35387.1 mm, 251 mm/s)  AUTO VEL
+POSE t 168713 x 21943 y -13564 th -134.83
+L=564595 (35907.0 mm, 248 mm/s)  R=558538 (35462.2 mm, 244 mm/s)  AUTO VEL
+POSE t 169013 x 21890 y -13617 th -135.01
+L=565774 (35982.0 mm, 245 mm/s)  R=559720 (35537.2 mm, 246 mm/s)  AUTO VEL
+POSE t 169313 x 21836 y -13670 th -135.21
+L=566951 (36056.8 mm, 250 mm/s)  R=560904 (35612.4 mm, 251 mm/s)  AUTO VEL
+POSE t 169613 x 21783 y -13723 th -134.96
+L=568132 (36131.9 mm, 252 mm/s)  R=562084 (35687.3 mm, 250 mm/s)  AUTO VEL
+POSE t 169913 x 21730 y -13776 th -135.18
+L=569301 (36206.3 mm, 249 mm/s)  R=563264 (35762.2 mm, 250 mm/s)  AUTO VEL
+POSE t 170213 x 21677 y -13829 th -135.35
+L=570481 (36281.3 mm, 256 mm/s)  R=564464 (35838.4 mm, 258 mm/s)  AUTO VEL
+POSE t 170513 x 21624 y -13882 th -134.96
+L=571660 (36356.3 mm, 253 mm/s)  R=565656 (35914.1 mm, 253 mm/s)  AUTO VEL
+POSE t 170813 x 21570 y -13935 th -134.74
+L=572897 (36435.0 mm, 272 mm/s)  R=566740 (35982.9 mm, 229 mm/s)  AUTO VEL
+POSE t 171113 x 21521 y -13990 th -128.82
+L=574321 (36525.5 mm, 308 mm/s)  R=567743 (36046.6 mm, 187 mm/s)  AUTO VEL
+POSE t 171413 x 21476 y -14053 th -123.19
+L=575803 (36619.8 mm, 313 mm/s)  R=568635 (36103.2 mm, 197 mm/s)  AUTO VEL
+POSE t 171713 x 21433 y -14114 th -129.50
+L=577184 (36707.6 mm, 277 mm/s)  R=569673 (36169.1 mm, 227 mm/s)  AUTO VEL
+POSE t 172013 x 21380 y -14170 th -136.15
+L=578436 (36787.2 mm, 264 mm/s)  R=570784 (36239.7 mm, 233 mm/s)  AUTO VEL
+POSE t 172313 x 21324 y -14221 th -138.37
+L=579647 (36864.3 mm, 254 mm/s)  R=571924 (36312.0 mm, 243 mm/s)  AUTO VEL
+POSE t 172613 x 21268 y -14270 th -139.88
+L=580829 (36939.4 mm, 248 mm/s)  R=573118 (36387.9 mm, 255 mm/s)  AUTO VEL
+POSE t 172913 x 21210 y -14318 th -139.97
+L=581975 (37012.3 mm, 236 mm/s)  R=574322 (36464.3 mm, 249 mm/s)  AUTO VEL
+POSE t 173213 x 21153 y -14367 th -138.97
+L=583116 (37084.9 mm, 248 mm/s)  R=575525 (36540.7 mm, 261 mm/s)  AUTO VEL
+POSE t 173513 x 21098 y -14416 th -138.07
+L=584271 (37158.3 mm, 244 mm/s)  R=576752 (36618.6 mm, 255 mm/s)  AUTO VEL
+POSE t 173813 x 21042 y -14467 th -137.24
+L=585418 (37231.3 mm, 244 mm/s)  R=577965 (36695.6 mm, 253 mm/s)  AUTO VEL
+POSE t 174113 x 20987 y -14519 th -136.13
+L=586577 (37305.0 mm, 249 mm/s)  R=579164 (36771.7 mm, 256 mm/s)  AUTO VEL
+POSE t 174413 x 20933 y -14571 th -135.49
+L=587751 (37379.7 mm, 253 mm/s)  R=580366 (36848.0 mm, 255 mm/s)  AUTO VEL
+POSE t 174713 x 20880 y -14624 th -135.37
+L=588922 (37454.1 mm, 245 mm/s)  R=581568 (36924.3 mm, 252 mm/s)  AUTO VEL
+POSE t 175013 x 20826 y -14677 th -134.77
+L=590098 (37528.9 mm, 252 mm/s)  R=582756 (36999.8 mm, 256 mm/s)  AUTO VEL
+POSE t 175313 x 20774 y -14731 th -134.20
+L=591282 (37604.2 mm, 247 mm/s)  R=583931 (37074.4 mm, 250 mm/s)  AUTO VEL
+POSE t 175613 x 20721 y -14784 th -134.91
+L=592470 (37679.8 mm, 261 mm/s)  R=585122 (37150.0 mm, 260 mm/s)  AUTO VEL
+POSE t 175913 x 20668 y -14837 th -134.81
+L=593656 (37755.2 mm, 253 mm/s)  R=586309 (37225.4 mm, 249 mm/s)  AUTO VEL
+POSE t 176213 x 20615 y -14891 th -134.43
+L=594841 (37830.6 mm, 246 mm/s)  R=587479 (37299.6 mm, 246 mm/s)  AUTO VEL
+POSE t 176513 x 20562 y -14945 th -134.76
+L=596025 (37905.9 mm, 250 mm/s)  R=588655 (37374.3 mm, 247 mm/s)  AUTO VEL
+POSE t 176813 x 20509 y -14998 th -134.91
+L=597203 (37980.8 mm, 247 mm/s)  R=589829 (37448.8 mm, 245 mm/s)  AUTO VEL
+POSE t 177113 x 20456 y -15051 th -135.00
+L=598385 (38056.0 mm, 249 mm/s)  R=591016 (37524.2 mm, 251 mm/s)  AUTO VEL
+POSE t 177413 x 20403 y -15104 th -135.27
+L=599560 (38130.7 mm, 251 mm/s)  R=592197 (37599.2 mm, 249 mm/s)  AUTO VEL
+POSE t 177713 x 20350 y -15156 th -135.36
+L=600735 (38205.4 mm, 249 mm/s)  R=593390 (37674.9 mm, 248 mm/s)  AUTO VEL
+POSE t 178013 x 20297 y -15210 th -134.85
+L=601914 (38280.4 mm, 247 mm/s)  R=594570 (37749.9 mm, 247 mm/s)  AUTO VEL
+POSE t 178313 x 20244 y -15263 th -135.25
+L=603087 (38355.0 mm, 248 mm/s)  R=595754 (37825.0 mm, 254 mm/s)  AUTO VEL
+POSE t 178613 x 20190 y -15315 th -135.30
+L=604253 (38429.2 mm, 247 mm/s)  R=596937 (37900.1 mm, 248 mm/s)  AUTO VEL
+POSE t 178913 x 20138 y -15368 th -135.12
+L=605426 (38503.7 mm, 245 mm/s)  R=598136 (37976.3 mm, 249 mm/s)  AUTO VEL
+POSE t 179213 x 20084 y -15421 th -135.09
+L=606603 (38578.6 mm, 250 mm/s)  R=599326 (38051.8 mm, 249 mm/s)  AUTO VEL
+POSE t 179513 x 20031 y -15474 th -135.04
+L=607794 (38654.3 mm, 252 mm/s)  R=600528 (38128.1 mm, 255 mm/s)  AUTO VEL
+POSE t 179813 x 19977 y -15528 th -134.82
+L=608969 (38729.1 mm, 251 mm/s)  R=601704 (38202.8 mm, 247 mm/s)  AUTO VEL
+POSE t 180113 x 19925 y -15581 th -134.89
+L=610154 (38804.4 mm, 250 mm/s)  R=602899 (38278.7 mm, 255 mm/s)  AUTO VEL
+POSE t 180413 x 19871 y -15634 th -134.97
+L=611327 (38879.0 mm, 248 mm/s)  R=604076 (38353.4 mm, 246 mm/s)  AUTO VEL
+POSE t 180713 x 19818 y -15687 th -134.76
+L=612504 (38953.9 mm, 253 mm/s)  R=605250 (38427.9 mm, 251 mm/s)  AUTO VEL
+POSE t 181013 x 19766 y -15740 th -135.16
+L=613673 (39028.2 mm, 247 mm/s)  R=606445 (38503.8 mm, 250 mm/s)  AUTO VEL
+POSE t 181313 x 19712 y -15793 th -134.87
+L=614872 (39104.5 mm, 257 mm/s)  R=607648 (38580.2 mm, 265 mm/s)  AUTO VEL
+POSE t 181613 x 19658 y -15847 th -134.80
+L=616064 (39180.3 mm, 253 mm/s)  R=608843 (38656.1 mm, 252 mm/s)  AUTO VEL
+POSE t 181913 x 19605 y -15901 th -135.16
+L=617231 (39254.5 mm, 238 mm/s)  R=610019 (38730.7 mm, 237 mm/s)  AUTO VEL
+POSE t 182213 x 19552 y -15953 th -134.99
+L=618459 (39332.6 mm, 251 mm/s)  R=611256 (38809.3 mm, 252 mm/s)  AUTO VEL
+POSE t 182513 x 19497 y -16009 th -134.71
+L=619636 (39407.5 mm, 253 mm/s)  R=612430 (38883.8 mm, 253 mm/s)  AUTO VEL
+POSE t 182813 x 19444 y -16062 th -135.06
+L=620811 (39482.2 mm, 248 mm/s)  R=613615 (38959.0 mm, 247 mm/s)  AUTO VEL
+POSE t 183113 x 19391 y -16115 th -135.08
+L=621989 (39557.1 mm, 251 mm/s)  R=614797 (39034.1 mm, 253 mm/s)  AUTO VEL
+POSE t 183413 x 19338 y -16168 th -134.85
+L=623171 (39632.3 mm, 251 mm/s)  R=615980 (39109.2 mm, 252 mm/s)  AUTO VEL
+POSE t 183713 x 19285 y -16221 th -134.98
+L=624339 (39706.6 mm, 249 mm/s)  R=617153 (39183.7 mm, 248 mm/s)  AUTO VEL
+POSE t 184013 x 19233 y -16274 th -134.96
+L=625528 (39782.2 mm, 250 mm/s)  R=618333 (39258.6 mm, 253 mm/s)  AUTO VEL
+POSE t 184313 x 19180 y -16327 th -134.75
+L=626714 (39857.6 mm, 251 mm/s)  R=619515 (39333.6 mm, 252 mm/s)  AUTO VEL
+POSE t 184613 x 19126 y -16380 th -134.96
+L=627887 (39932.2 mm, 254 mm/s)  R=620691 (39408.3 mm, 255 mm/s)  AUTO VEL
+POSE t 184913 x 19074 y -16433 th -135.25
+L=629064 (40007.1 mm, 253 mm/s)  R=621877 (39483.6 mm, 254 mm/s)  AUTO VEL
+POSE t 185213 x 19020 y -16486 th -134.82
+L=630246 (40082.2 mm, 251 mm/s)  R=623059 (39558.7 mm, 252 mm/s)  AUTO VEL
+POSE t 185513 x 18967 y -16539 th -135.24
+L=631415 (40156.6 mm, 246 mm/s)  R=624240 (39633.6 mm, 247 mm/s)  AUTO VEL
+POSE t 185813 x 18914 y -16592 th -135.36
+L=632591 (40231.4 mm, 249 mm/s)  R=625435 (39709.5 mm, 252 mm/s)  AUTO VEL
+POSE t 186113 x 18861 y -16645 th -134.90
+L=633771 (40306.4 mm, 252 mm/s)  R=626625 (39785.1 mm, 253 mm/s)  AUTO VEL
+POSE t 186413 x 18808 y -16698 th -135.25
+L=634938 (40380.6 mm, 250 mm/s)  R=627809 (39860.2 mm, 255 mm/s)  AUTO VEL
+POSE t 186713 x 18754 y -16751 th -135.31
+L=636104 (40454.8 mm, 244 mm/s)  R=628994 (39935.5 mm, 252 mm/s)  AUTO VEL
+POSE t 187013 x 18702 y -16803 th -134.84
+L=637288 (40530.1 mm, 249 mm/s)  R=630179 (40010.7 mm, 246 mm/s)  AUTO VEL
+POSE t 187313 x 18649 y -16857 th -134.92
+L=638458 (40604.5 mm, 247 mm/s)  R=631360 (40085.7 mm, 250 mm/s)  AUTO VEL
+POSE t 187613 x 18596 y -16910 th -135.04
+L=639637 (40679.5 mm, 252 mm/s)  R=632549 (40161.2 mm, 253 mm/s)  AUTO VEL
+POSE t 187913 x 18543 y -16963 th -134.75
+L=640808 (40754.0 mm, 249 mm/s)  R=633735 (40236.5 mm, 262 mm/s)  AUTO VEL
+POSE t 188213 x 18490 y -17016 th -134.83
+L=641975 (40828.2 mm, 238 mm/s)  R=634910 (40311.1 mm, 237 mm/s)  AUTO VEL
+POSE t 188513 x 18437 y -17068 th -135.18
+> s
+STOP
+L=642832 (40882.7 mm, 102 mm/s)  R=635725 (40362.8 mm, 108 mm/s)  AUTO VEL
+POSE t 188813 x 18398 y -17106 th -135.71
+L=642867 (40884.9 mm, 0 mm/s)  R=635788 (40366.8 mm, 0 mm/s)  AUTO HOLD
+POSE t 189113 x 18396 y -17109 th -135.39
+L=642867 (40884.9 mm, 0 mm/s)  R=635788 (40366.8 mm, 0 mm/s)  AUTO HOLD
+POSE t 189413 x 18396 y -17109 th -135.38
+L=642867 (40884.9 mm, 0 mm/s)  R=635788 (40366.8 mm, 0 mm/s)  AUTO HOLD
+POSE t 189713 x 18396 y -17109 th -135.38
+L=642867 (40884.9 mm, 0 mm/s)  R=635788 (40366.8 mm, 0 mm/s)  AUTO HOLD
+POSE t 190013 x 18396 y -17109 th -135.38
+L=642867 (40884.9 mm, 0 mm/s)  R=635788 (40366.8 mm, 0 mm/s)  AUTO HOLD
+POSE t 190313 x 18409 y -17110 th -135.30
+L=642867 (40884.9 mm, 0 mm/s)  R=635788 (40366.8 mm, 0 mm/s)  AUTO HOLD
+POSE t 190613 x 18409 y -17110 th -135.30
+L=642867 (40884.9 mm, 0 mm/s)  R=635788 (40366.8 mm, 0 mm/s)  AUTO HOLD
+POSE t 190913 x 18409 y -17110 th -135.30
+L=642867 (40884.9 mm, 0 mm/s)  R=635788 (40366.8 mm, 0 mm/s)  AUTO HOLD
+POSE t 191213 x 18409 y -17110 th -135.30
+L=642867 (40884.9 mm, 0 mm/s)  R=635788 (40366.8 mm, 0 mm/s)  AUTO HOLD
+POSE t 191513 x 18478 y -17114 th -134.90

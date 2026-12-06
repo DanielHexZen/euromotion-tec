@@ -1,0 +1,208 @@
+> I
+MR2006B fw 0.4-phase4 24ce55e-dirty calib=0
+reset cause 0x02, tick 1000.0 Hz, cpu 3.5 %
+S_CTRL max 237 us, overruns 0; S_FAST max 140 us
+S_CTRL period min 19975 max 20025 mean 20000.0 us n 20930; tick isr max 1.4 us
+boot failures 0x0000, par generation 0, m/cnt 63544 nm
+> IMU
+IMU alive  w 4.38 -4.43 -1.89 deg/s  T 21.8 C
+roll 3.29 pitch -6.51 deg  bg -1.950 deg/s  n 790114 drop 270 sat 0 glitch 28/1255 spi 16
+> EKF
+EKF x 26.7 y -1.7 mm th 1.32 deg bg -1.950 deg/s s 1.0000 STILL
+sigma x 17.1 y 10.1 mm th 0.55 deg bg 4.985 deg/s; slips 4, step 158 us
+ZUPT acc 167 rej 795 nis 0.67
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> EKF
+EKF x 26.7 y -1.7 mm th 1.32 deg bg -2.015 deg/s s 1.0000 STILL
+sigma x 17.1 y 10.1 mm th 0.55 deg bg 0.007 deg/s; slips 4, step 158 us
+ZUPT acc 178 rej 812 nis 0.70
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+
+HELLO MR2006B fw 0.4-phase4 24ce55e-dirty Debug reset=0x02 calib=0
+ 1 sys_time OK
+ 2 mot      OK
+ 3 enc      OK
+ 4 par      OK
+ 6 clock    OK
+ 7 bat      OK
+ 8 imu      OK
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    OK
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 825 mm st 2 sig 0 amb 19568 age 38 ms 
+F2 369 mm st 2 sig 0 amb 17200 age 24 ms 
+L1 286 mm st 2 sig 760 amb 3336 age 20 ms 
+S2 158 mm st 0 sig 5088 amb 3576 age 16 ms EDGE_UP
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 1147 mm st 2 sig 0 amb 19072 age 28 ms 
+F2 138 mm st 2 sig 616 amb 16720 age 38 ms 
+L1 327 mm st 2 sig 968 amb 3376 age 22 ms 
+S2 162 mm st 0 sig 4568 amb 3240 age 18 ms EDGE_UP
+> DIMU
+ERR syntax, use D<mm>
+> IMU
+IMU alive  w 4.22 -4.29 -1.75 deg/s  T 22.1 C
+roll 4.32 pitch -6.03 deg  bg -2.110 deg/s  n 48686 drop 376 sat 0 glitch 3/77 spi 16
+> IMU
+IMU alive  w 4.32 -4.43 -1.73 deg/s  T 22.2 C
+roll 4.32 pitch -6.04 deg  bg -2.108 deg/s  n 49539 drop 376 sat 0 glitch 3/77 spi 16
+> EKF
+EKF x 0.0 y 0.0 mm th 0.00 deg bg -2.109 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.003 deg/s; slips 0, step 154 us
+ZUPT acc 48 rej 13 nis 2.39
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> V300
+Vnom 300 mm/s
+> P3
+ERR syntax, use P<id|name>=<value> or P<id|name>?
+> P637=1
+P637 fwd_reflex_bench=1.00000e+00 bool
+> IMU
+IMU alive  w 4.41 -4.30 -2.05 deg/s  T 22.1 C
+roll 4.31 pitch -5.99 deg  bg -2.113 deg/s  n 66133 drop 376 sat 0 glitch 4/106 spi 16
+> EKF
+EKF x 0.0 y 0.0 mm th 0.00 deg bg -2.113 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.003 deg/s; slips 0, step 155 us
+ZUPT acc 67 rej 14 nis 2.12
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> D5000
+Move 5000 mm: Vmax 300 mm/s, T 17667 ms
+DONE L=4998.1 R=4998.0 sync_max=1.1 t=18320
+> IMU
+IMU alive  w 4.41 -4.55 -2.03 deg/s  T 22.1 C
+roll 5.50 pitch -5.98 deg  bg -2.113 deg/s  n 87800 drop 376 sat 0 glitch 5/162 spi 16
+> EKF
+EKF x 4994.3 y -175.3 mm th -3.77 deg bg -2.113 deg/s s 1.0000 STILL
+sigma x 35.0 y 46.9 mm th 0.58 deg bg 0.004 deg/s; slips 0, step 155 us
+ZUPT acc 74 rej 15 nis 2.00
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> IMU
+IMU alive  w 4.41 -4.30 -2.27 deg/s  T 21.9 C
+roll 5.52 pitch -6.00 deg  bg -2.109 deg/s  n 90286 drop 376 sat 0 glitch 5/168 spi 16
+> EKF
+EKF x 4994.2 y -177.1 mm th -3.82 deg bg -2.109 deg/s s 1.0000 STILL
+sigma x 35.0 y 46.9 mm th 0.58 deg bg 0.004 deg/s; slips 0, step 156 us
+ZUPT acc 77 rej 15 nis 2.07
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> IMU
+IMU alive  w 4.38 -4.59 -2.03 deg/s  T 22.3 C
+roll 5.49 pitch -5.97 deg  bg -2.108 deg/s  n 92506 drop 376 sat 0 glitch 5/170 spi 16
+> EKF
+EKF x 4994.2 y -177.4 mm th -3.83 deg bg -2.109 deg/s s 1.0000 STILL
+sigma x 35.0 y 46.9 mm th 0.58 deg bg 0.003 deg/s; slips 0, step 156 us
+ZUPT acc 80 rej 16 nis 2.00
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> IMU
+IMU alive  w 4.50 -4.71 -1.99 deg/s  T 22.1 C
+roll 5.48 pitch -5.99 deg  bg -2.107 deg/s  n 96513 drop 376 sat 0 glitch 6/174 spi 16
+> EKF
+EKF x 4994.2 y -177.6 mm th -3.83 deg bg -2.108 deg/s s 1.0000 STILL
+sigma x 35.0 y 46.9 mm th 0.58 deg bg 0.003 deg/s; slips 0, step 156 us
+ZUPT acc 84 rej 16 nis 2.01
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> #2nd run
+ERR unknown, ? for help
+> IMU
+IMU alive  w 4.27 -4.41 -1.82 deg/s  T 21.9 C
+roll 5.76 pitch -4.86 deg  bg -2.078 deg/s  n 313509 drop 376 sat 0 glitch 12/551 spi 16
+> EKF
+EKF x 4994.3 y -176.7 mm th -5.15 deg bg -2.077 deg/s s 1.0000 STILL
+sigma x 35.0 y 46.9 mm th 0.60 deg bg 0.003 deg/s; slips 2, step 158 us
+ZUPT acc 318 rej 44 nis 1.62
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> IMU+
+ERR unknown, ? for help
+> IMU
+IMU alive  w 4.60 -4.43 -2.25 deg/s  T 22.1 C
+roll 5.75 pitch -4.87 deg  bg -2.076 deg/s  n 316934 drop 376 sat 0 glitch 12/560 spi 16
+> EKF
+EKF x 4994.3 y -176.7 mm th -5.15 deg bg -2.076 deg/s s 1.0000 STILL
+sigma x 35.0 y 46.9 mm th 0.60 deg bg 0.003 deg/s; slips 2, step 158 us
+ZUPT acc 322 rej 44 nis 1.62
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> D5000
+Move 5000 mm: Vmax 300 mm/s, T 17667 ms
+DONE L=4998.0 R=4998.6 sync_max=0.9 t=18260
+> IMU
+IMU alive  w 4.53 -4.43 -2.15 deg/s  T 21.7 C
+roll 5.70 pitch -5.63 deg  bg -2.079 deg/s  n 340578 drop 376 sat 0 glitch 13/620 spi 16
+> EKF
+EKF x 9937.8 y -898.2 mm th -10.83 deg bg -2.080 deg/s s 1.0000 STILL
+sigma x 60.5 y 97.3 mm th 0.67 deg bg 0.004 deg/s; slips 2, step 158 us
+ZUPT acc 329 rej 48 nis 1.64
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> IMU
+IMU alive  w 4.17 -4.41 -2.13 deg/s  T 22.0 C
+roll 5.68 pitch -5.62 deg  bg -2.081 deg/s  n 342697 drop 376 sat 0 glitch 13/623 spi 16
+> EKF
+EKF x 9937.8 y -897.7 mm th -10.81 deg bg -2.081 deg/s s 1.0000 STILL
+sigma x 60.5 y 97.3 mm th 0.67 deg bg 0.004 deg/s; slips 2, step 158 us
+ZUPT acc 330 rej 49 nis 1.63
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> IMU
+IMU alive  w 4.59 -4.36 -2.31 deg/s  T 21.8 C
+roll 5.71 pitch -5.62 deg  bg -2.083 deg/s  n 344293 drop 376 sat 0 glitch 13/626 spi 16
+> EKF
+EKF x 9938.0 y -896.9 mm th -10.79 deg bg -2.083 deg/s s 1.0000 STILL
+sigma x 60.5 y 97.3 mm th 0.67 deg bg 0.004 deg/s; slips 2, step 158 us
+ZUPT acc 331 rej 50 nis 1.64
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> IMU
+IMU alive  w 4.71 -4.59 -2.20 deg/s  T 21.6 C
+roll 5.68 pitch -5.61 deg  bg -2.085 deg/s  n 346310 drop 376 sat 0 glitch 13/628 spi 16

@@ -1,0 +1,191 @@
+
+HELLO MR2006B fw 0.4-phase4 7375d77-dirty Debug reset=0x02 calib=0
+last hard fault: code 0x02 msp 0x20000BB0
+  00000008 FFFFFFF9 00000001 00000200
+  0000AAAA 00000008 00000000 2000053D
+  20000000 21000200 20000001 00000000
+ 1 sys_time OK
+ 2 mot      OK
+ 3 enc      OK
+ 4 par      OK
+ 6 clock    OK
+ 7 bat      OK
+ 8 imu      OK
+
+HELLO MR2006B fw 0.4-phase4 7375d77-dirty Debug reset=0x02 calib=0
+ 1 sys_time OK
+ 2 mot      OK
+ 3 enc      OK
+ 4 par      OK
+ 6 clock    OK
+ 7 bat      OK
+ 8 imu      OK
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    OK
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+> I
+MR2006B fw 0.4-phase4 7375d77-dirty calib=0
+reset cause 0x02, tick 1000.0 Hz, cpu 3.5 %
+S_CTRL max 230 us, overruns 0; S_FAST max 40 us
+S_CTRL period min 19976 max 20024 mean 20000.0 us n 450; tick isr max 1.3 us
+boot failures 0x0000, par generation 0, m/cnt 63544 nm
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 1047 mm st 0 sig 1872 amb 552 age 26 ms 
+F2 1049 mm st 0 sig 1728 amb 504 age 22 ms 
+L1 671 mm st 2 sig 120 amb 16 age 34 ms 
+S2 152 mm st 0 sig 4304 amb 16 age 30 ms PATH
+> IMU
+IMU alive  w 4.38 -4.86 -2.31 deg/s  T 21.0 C
+roll -0.26 pitch -4.85 deg  bg -2.033 deg/s  n 9436 drop 409 sat 0 glitch 0/1 spi 16
+> P759=1
+P759 evd_en=1.00000e+00 bool
+> P760=1.0
+P760 evd_fly_range=1.00000e+00 m
+> P758=0
+P758 evd_back_m=0.0 m
+> RUN
+OK AUTO
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 98 mm st 0 sig 2424 amb 744 age 22 ms 
+F2 102 mm st 0 sig 2352 amb 440 age 18 ms 
+L1 736 mm st 2 sig 656 amb 16 age 38 ms 
+S2 156 mm st 0 sig 3952 amb 16 age 26 ms PATH
+> VL
+ERR syntax, use V<mm/s>
+> VL
+ERR syntax, use V<mm/s>
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 102 mm st 0 sig 2576 amb 424 age 38 ms 
+F2 101 mm st 0 sig 2488 amb 600 age 22 ms 
+L1 717 mm st 2 sig 672 amb 24 age 32 ms 
+S2 158 mm st 0 sig 3968 amb 16 age 28 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 0 mm st 4 sig 2824 amb 720 age 38 ms 
+F2 17 mm st 4 sig 2104 amb 640 age 22 ms 
+L1 718 mm st 2 sig 776 amb 16 age 18 ms 
+S2 165 mm st 0 sig 3936 amb 16 age 28 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 84 mm st 0 sig 2648 amb 496 age 17 ms 
+F2 17 mm st 4 sig 2184 amb 568 age 29 ms 
+L1 738 mm st 2 sig 752 amb 0 age 25 ms 
+S2 163 mm st 0 sig 4136 amb 24 age 21 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 103 mm st 0 sig 2656 amb 448 age 25 ms 
+F2 17 mm st 4 sig 2480 amb 544 age 37 ms 
+L1 719 mm st 2 sig 640 amb 24 age 19 ms 
+S2 162 mm st 0 sig 4240 amb 40 age 29 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 84 mm st 0 sig 2472 amb 720 age 19 ms 
+F2 17 mm st 4 sig 2144 amb 624 age 31 ms 
+L1 708 mm st 2 sig 784 amb 0 age 27 ms 
+S2 162 mm st 0 sig 4216 amb 8 age 23 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 88 mm st 0 sig 2592 amb 616 age 26 ms 
+F2 90 mm st 0 sig 2368 amb 568 age 22 ms 
+L1 710 mm st 2 sig 704 amb 0 age 34 ms 
+S2 163 mm st 0 sig 4112 amb 24 age 30 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 0 mm st 4 sig 1896 amb 800 age 40 ms 
+F2 17 mm st 4 sig 2264 amb 576 age 22 ms 
+L1 706 mm st 2 sig 760 amb 8 age 18 ms 
+S2 167 mm st 0 sig 4056 amb 32 age 28 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 88 mm st 0 sig 2320 amb 480 age 24 ms 
+F2 17 mm st 4 sig 2040 amb 664 age 20 ms 
+L1 723 mm st 2 sig 728 amb 16 age 30 ms 
+S2 156 mm st 0 sig 4168 amb 32 age 40 ms PATH
+> #das fahzeug hat vor dem ersten VL gestopped
+ERR unknown, ? for help
+> #auf höhre err ksites
+ERR unknown, ? for help
+> a
+Auto print ON
+L=23650 (1504.1 mm, 0 mm/s)  R=23344 (1482.1 mm, -2 mm/s)  AUTO VEL
+POSE t 98056 x 1372 y -455 th -2.31
+VL F1 73/0 F2 17/4 L1 728/2 S2 161/0 PATH
+L=23658 (1504.6 mm, 9 mm/s)  R=23358 (1483.0 mm, 24 mm/s)  AUTO VEL
+POSE t 98356 x 1373 y -455 th -2.41
+VL F1 76/0 F2 17/4 L1 728/2 S2 156/0 PATH
+L=23661 (1504.8 mm, 0 mm/s)  R=23346 (1482.3 mm, -12 mm/s)  AUTO VEL
+POSE t 98656 x 1373 y -455 th -2.41
+VL F1 82/0 F2 17/4 L1 739/2 S2 158/0 PATH
+L=23661 (1504.8 mm, 0 mm/s)  R=23348 (1482.4 mm, 0 mm/s)  AUTO VEL
+POSE t 98956 x 1373 y -455 th -2.39
+VL F1 93/0 F2 103/0 L1 725/2 S2 156/0 PATH
+L=23661 (1504.8 mm, 0 mm/s)  R=23348 (1482.4 mm, 0 mm/s)  AUTO VEL
+POSE t 99256 x 1373 y -455 th -2.37
+VL F1 100/0 F2 17/4 L1 709/2 S2 160/0 PATH
+L=23661 (1504.8 mm, 0 mm/s)  R=23348 (1482.4 mm, 0 mm/s)  AUTO VEL
+POSE t 99556 x 1373 y -455 th -2.35
+VL F1 86/0 F2 106/0 L1 719/2 S2 160/0 PATH
+L=23661 (1504.8 mm, 0 mm/s)  R=23347 (1482.3 mm, 0 mm/s)  AUTO VEL
+POSE t 99856 x 1373 y -455 th -2.34
+VL F1 102/0 F2 106/0 L1 722/2 S2 158/0 PATH
+L=23661 (1504.8 mm, 0 mm/s)  R=23346 (1482.3 mm, 0 mm/s)  AUTO VEL
+POSE t 100156 x 1373 y -455 th -2.31
+VL F1 0/4 F2 17/4 L1 751/2 S2 161/0 PATH
+L=23662 (1504.9 mm, 0 mm/s)  R=23336 (1481.6 mm, -10 mm/s)  AUTO VEL
+POSE t 100456 x 1372 y -455 th -2.33
+VL F1 76/0 F2 17/4 L1 712/2 S2 160/0 PATH
+L=23661 (1504.8 mm, 0 mm/s)  R=23337 (1481.7 mm, 0 mm/s)  AUTO VEL
+POSE t 100756 x 1372 y -455 th -2.33
+VL F1 1925/4 F2 94/0 L1 744/2 S2 161/0 PATH
+L=23664 (1505.0 mm, 0 mm/s)  R=23340 (1481.9 mm, 0 mm/s)  AUTO VEL
+POSE t 101056 x 1372 y -455 th -2.34
+VL F1 86/0 F2 17/4 L1 732/2 S2 158/0 PATH
+L=23670 (1505.4 mm, 0 mm/s)  R=23340 (1481.9 mm, 0 mm/s)  AUTO VEL
+POSE t 101356 x 1373 y -455 th -2.38
+VL F1 83/0 F2 17/4 L1 732/2 S2 156/0 PATH
+L=23670 (1505.4 mm, 0 mm/s)  R=23340 (1481.9 mm, 0 mm/s)  AUTO VEL
+POSE t 101656 x 1373 y -455 th -2.37
+VL F1 78/0 F2 108/0 L1 745/2 S2 164/0 PATH
+> a
+Auto print OFF

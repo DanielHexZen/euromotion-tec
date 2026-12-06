@@ -1,0 +1,328 @@
+> ?
+D<mm> drive, V<mm/s> speed, T<ms>[ <ms>] ramps, W<deg> turn, -100..100 open loop %
+PWM <l%> <r%>, s or STOP stop, r reset counters (CLEAR in FAULT), p print, a auto, k params
+F[L|R]<Ks%> <Kv>, G<Kp> <Ki>, Y<Ksync>, P<id|name>=<v> set, P<id|name>? get, L dump
+S status, I info, IMU, IMUS stream, EKF, VL, EV events, FAULTS, CLEAR, MODE IDLE|BENCH|MANUAL|A
+RUN = MODE AUTO, M <mm/s> <mrad/s> manual drive (enters MANUAL; repeat at 2 Hz or faster, else 
+VLS [label] S2 stream, LATCAL S2 tilt check
+BIN binary protocol on this port (#TEXT returns), CAP <set> <decim> <s> capture
+> I
+MR2006B fw 0.4-phase4 24ce55e-dirty calib=0
+reset cause 0x03, tick 999.8 Hz, cpu 4.4 %
+S_CTRL max 233 us, overruns 0; S_FAST max 144 us
+S_CTRL period min 19870 max 20130 mean 20000.0 us n 1373; tick isr max 1.3 us
+boot failures 0x0000, par generation 0, m/cnt 63544 nm
+> I
+MR2006B fw 0.4-phase4 24ce55e-dirty calib=0
+reset cause 0x03, tick 1000.1 Hz, cpu 4.4 %
+S_CTRL max 233 us, overruns 0; S_FAST max 144 us
+S_CTRL period min 19870 max 20130 mean 19999.9 us n 1471; tick isr max 1.3 us
+boot failures 0x0000, par generation 0, m/cnt 63544 nm
+> I
+MR2006B fw 0.4-phase4 24ce55e-dirty calib=0
+reset cause 0x03, tick 1000.0 Hz, cpu 4.4 %
+S_CTRL max 233 us, overruns 0; S_FAST max 144 us
+S_CTRL period min 19870 max 20130 mean 19999.9 us n 1553; tick isr max 1.3 us
+boot failures 0x0000, par generation 0, m/cnt 63544 nm
+> I
+MR2006B fw 0.4-phase4 24ce55e-dirty calib=0
+reset cause 0x03, tick 1000.0 Hz, cpu 4.4 %
+S_CTRL max 233 us, overruns 0; S_FAST max 144 us
+S_CTRL period min 19870 max 20130 mean 19999.9 us n 1623; tick isr max 1.3 us
+boot failures 0x0000, par generation 0, m/cnt 63544 nm
+> I
+MR2006B fw 0.4-phase4 24ce55e-dirty calib=0
+reset cause 0x03, tick 999.8 Hz, cpu 4.4 %
+S_CTRL max 233 us, overruns 0; S_FAST max 144 us
+S_CTRL period min 19870 max 20130 mean 20000.0 us n 1711; tick isr max 1.3 us
+boot failures 0x0000, par generation 0, m/cnt 63544 nm
+> IMU
+IMU alive  w 4.99 -3.82 -1.49 deg/s  T 14.3 C
+roll 14.07 pitch 1.16 deg  bg -1.475 deg/s  n 32219 drop 411 sat 0 glitch 0/53 spi 16
+> #Stillstand auf dem tisch
+ERR unknown, ? for help
+> IMU
+IMU alive  w 3.31 -6.44 -1.44 deg/s  T 14.3 C
+roll 14.05 pitch 1.22 deg  bg -1.475 deg/s  n 38345 drop 411 sat 0 glitch 0/65 spi 16
+> EKF
+EKF x 0.0 y -0.0 mm th 0.23 deg bg -1.475 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.003 deg/s; slips 0, step 150 us
+ZUPT acc 39 rej 8 nis 0.89
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> vl
+ERR syntax, use V<mm/s>
+> VL
+ERR syntax, use V<mm/s>
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 382 mm st 0 sig 1672 amb 136 age 52336 ms 
+F2 219 mm st 0 sig 18072 amb 64 age 33 ms 
+L1 716 mm st 2 sig 8 amb 8 age 19 ms 
+S2 162 mm st 0 sig 6840 amb 8 age 27 ms PATH
+> VL
+G1 absent
+G2 absent
+G3 absent
+G4 absent
+F1 382 mm st 0 sig 1672 amb 136 age 55123 ms 
+F2 222 mm st 0 sig 21616 amb 72 age 22 ms 
+L1 681 mm st 2 sig 40 amb 0 age 18 ms 
+S2 160 mm st 0 sig 6904 amb 0 age 38 ms PATH
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    FAIL 3
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+> ?
+D<mm> drive, V<mm/s> speed, T<ms>[ <ms>] ramps, W<deg> turn, -100..100 open loop %
+PWM <l%> <r%>, s or STOP stop, r reset counters (CLEAR in FAULT), p print, a auto, k params
+F[L|R]<Ks%> <Kv>, G<Kp> <Ki>, Y<Ksync>, P<id|name>=<v> set, P<id|name>? get, L dump
+S status, I info, IMU, IMUS stream, EKF, VL, EV events, FAULTS, CLEAR, MODE IDLE|BENCH|MANUAL|A
+RUN = MODE AUTO, M <mm/s> <mrad/s> manual drive (enters MANUAL; repeat at 2 Hz or faster, else 
+VLS [label] S2 stream, LATCAL S2 tilt check
+BIN binary protocol on this port (#TEXT returns), CAP <set> <decim> <s> capture
+> #disconnect wegen Kabel
+ERR unknown, ? for help
+> ?
+D<mm> drive, V<mm/s> speed, T<ms>[ <ms>] ramps, W<deg> turn, -100..100 open loop %
+PWM <l%> <r%>, s or STOP stop, r reset counters (CLEAR in FAULT), p print, a auto, k params
+F[L|R]<Ks%> <Kv>, G<Kp> <Ki>, Y<Ksync>, P<id|name>=<v> set, P<id|name>? get, L dump
+S status, I info, IMU, IMUS stream, EKF, VL, EV events, FAULTS, CLEAR, MODE IDLE|BENCH|MANUAL|A
+RUN = MODE AUTO, M <mm/s> <mrad/s> manual drive (enters MANUAL; repeat at 2 Hz or faster, else 
+VLS [label] S2 stream, LATCAL S2 tilt check
+BIN binary protocol on this port (#TEXT returns), CAP <set> <decim> <s> capture
+> IMU
+IMU alive  w 5.55 -4.30 -1.99 deg/s  T 14.5 C
+roll 13.42 pitch 0.81 deg  bg -1.643 deg/s  n 8541 drop 1920 sat 0 glitch 0/10 spi 16
+> IMU
+IMU alive  w 5.44 -4.25 -1.89 deg/s  T 14.4 C
+roll 13.42 pitch 0.81 deg  bg -1.643 deg/s  n 9610 drop 1920 sat 0 glitch 0/10 spi 16
+> AEKF
+ERR unknown, ? for help
+> EKF
+EKF x 0.0 y 0.0 mm th 0.00 deg bg -1.644 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.004 deg/s; slips 0, step 157 us
+ZUPT acc 15 rej 0 nis 0.72
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> D5000
+Move 5000 mm: Vmax 300 mm/s, T 17667 ms
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    FAIL 3
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+> IMU
+IMU alive  w 4.62 -4.45 -1.40 deg/s  T 14.6 C
+roll 12.87 pitch 0.24 deg  bg -1.634 deg/s  n 2360 drop 1956 sat 0 glitch 0/7 spi 16
+> #disconnect nach USB 
+ERR unknown, ? for help
+> D5000osfokfdkmdfskmdf
+ERR syntax, use D<mm>
+> IMU
+IMU alive  w 4.80 -4.15 -1.89 deg/s  T 14.6 C
+roll 12.87 pitch 0.29 deg  bg -1.639 deg/s  n 14945 drop 1956 sat 0 glitch 0/25 spi 16
+> EKF
+EKF x 0.0 y 0.0 mm th 0.00 deg bg -1.638 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.004 deg/s; slips 0, step 154 us
+ZUPT acc 19 rej 0 nis 1.14
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> D%000
+ERR syntax, use D<mm>
+> D5000
+Move 5000 mm: Vmax 300 mm/s, T 17667 ms
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    FAIL 3
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+> ?
+D<mm> drive, V<mm/s> speed, T<ms>[ <ms>] ramps, W<deg> turn, -100..100 open loop %
+PWM <l%> <r%>, s or STOP stop, r reset counters (CLEAR in FAULT), p print, a auto, k params
+F[L|R]<Ks%> <Kv>, G<Kp> <Ki>, Y<Ksync>, P<id|name>=<v> set, P<id|name>? get, L dump
+S status, I info, IMU, IMUS stream, EKF, VL, EV events, FAULTS, CLEAR, MODE IDLE|BENCH|MANUAL|A
+RUN = MODE AUTO, M <mm/s> <mrad/s> manual drive (enters MANUAL; repeat at 2 Hz or faster, else 
+VLS [label] S2 stream, LATCAL S2 tilt check
+BIN binary protocol on this port (#TEXT returns), CAP <set> <decim> <s> capture
+> IMU
+IMU alive  w 4.67 -4.13 -1.80 deg/s  T 14.4 C
+roll 13.51 pitch -0.07 deg  bg -1.773 deg/s  n 3663 drop 1956 sat 0 glitch 0/3 spi 16
+> #disconnect
+ERR unknown, ? for help
+> D5
+ERR syntax, use D<mm>
+> IMU
+IMU alive  w 4.67 -4.08 -1.79 deg/s  T 14.5 C
+roll 13.51 pitch -0.08 deg  bg -1.771 deg/s  n 15482 drop 1956 sat 0 glitch 0/16 spi 16
+> IMU
+IMU alive  w 4.38 -4.39 -1.87 deg/s  T 14.6 C
+roll 13.50 pitch -0.08 deg  bg -1.771 deg/s  n 16494 drop 1956 sat 0 glitch 0/16 spi 16
+> EKF
+EKF x 0.0 y 0.0 mm th 0.00 deg bg -1.770 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.004 deg/s; slips 0, step 156 us
+ZUPT acc 21 rej 0 nis 1.01
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> D5000
+Move 5000 mm: Vmax 300 mm/s, T 17667 ms
+> IMU
+IMU alive  w 4.52 -4.03 -1.80 deg/s  T 14.5 C
+roll 13.41 pitch 0.28 deg  bg -1.771 deg/s  n 5024 drop 1954 sat 0 glitch 0/7 spi 16
+> IMU
+IMU alive  w 4.66 -4.18 -1.80 deg/s  T 14.4 C
+roll 13.41 pitch 0.30 deg  bg -1.771 deg/s  n 5953 drop 1954 sat 0 glitch 0/9 spi 16
+> #D
+ERR unknown, ? for help
+> a
+Auto print ON
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 15538 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 15838 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 16138 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 16438 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 16738 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 17038 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 17338 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 17638 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 17938 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 18238 x 0 y 0 th 0.00
+> D2000
+Move 2000 mm: Vmax 300 mm/s, T 7667 ms
+L=23 (1.5 mm, 11 mm/s)  R=36 (2.3 mm, 17 mm/s)  BENCH MOVE
+POSE t 18538 x 2 y 0 th 0.19
+L=449 (28.6 mm, 131 mm/s)  R=454 (28.8 mm, 130 mm/s)  BENCH MOVE
+POSE t 18838 x 28 y 0 th 0.00
+L=1291 (82.1 mm, 213 mm/s)  R=1288 (81.8 mm, 210 mm/s)  BENCH MOVE
+POSE t 19138 x 81 y -0 th -0.26
+L=2532 (161.0 mm, 295 mm/s)  R=2531 (160.7 mm, 299 mm/s)  BENCH MOVE
+POSE t 19438 x 159 y -0 th -0.07
+L=3943 (250.8 mm, 296 mm/s)  R=3961 (251.5 mm, 296 mm/s)  BENCH MOVE
+POSE t 19738 x 249 y -0 th -0.07
+ 9 vl G1    absent
+ 9 vl G2    absent
+ 9 vl G3    absent
+ 9 vl G4    absent
+ 9 vl F1    FAIL 3
+ 9 vl F2    OK
+ 9 vl L1    OK
+ 9 vl S2    OK
+11 ekf      OK
+12 sched    OK
+ready, ? for help
+> a
+Auto print ON
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 2540 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 2840 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 3140 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 3440 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 3740 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 4040 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 4340 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 4640 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 4940 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 5240 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 5540 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 5840 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 6140 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 6440 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 6740 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 7040 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 7340 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 7640 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 7940 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 8240 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 8540 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 8840 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 9140 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 9440 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 9740 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 10040 x 0 y 0 th 0.00
+L=0 (0.0 mm, 0 mm/s)  R=0 (0.0 mm, 0 mm/s)  IDLE OFF
+POSE t 10340 x 0 y 0 th 0.00
+> D2000
+Move 2000 mm: Vmax 300 mm/s, T 7667 ms
+L=25 (1.6 mm, 18 mm/s)  R=36 (2.3 mm, 25 mm/s)  BENCH MOVE
+POSE t 10640 x 2 y 0 th 0.13
+L=408 (25.9 mm, 125 mm/s)  R=409 (26.0 mm, 123 mm/s)  BENCH MOVE
+POSE t 10940 x 25 y 0 th -0.06
+L=1225 (77.9 mm, 203 mm/s)  R=1221 (77.5 mm, 203 mm/s)  BENCH MOVE
+POSE t 11240 x 76 y -0 th -0.14
+L=2433 (154.7 mm, 292 mm/s)  R=2430 (154.3 mm, 294 mm/s)  BENCH MOVE
+POSE t 11540 x 153 y -0 th -0.04
+L=3843 (244.4 mm, 293 mm/s)  R=3865 (245.4 mm, 293 mm/s)  BENCH MOVE
+POSE t 11840 x 243 y 0 th 0.42
+L=5245 (333.6 mm, 296 mm/s)  R=5259 (333.9 mm, 299 mm/s)  BENCH MOVE
+POSE t 12140 x 332 y 1 th 0.58
+L=6649 (422.9 mm, 296 mm/s)  R=6662 (423.0 mm, 296 mm/s)  BENCH MOVE
+POSE t 12440 x 421 y 2 th 0.32
+L=8058 (512.5 mm, 299 mm/s)  R=8063 (511.9 mm, 298 mm/s)  BENCH MOVE
+POSE t 12740 x 510 y 2 th -0.13
+L=9463 (601.8 mm, 297 mm/s)  R=9486 (602.3 mm, 299 mm/s)  BENCH MOVE
+POSE t 13040 x 600 y 2 th 0.36
+ mm, 299 mm12319 (782.1 mm, 307 mm th -0.09

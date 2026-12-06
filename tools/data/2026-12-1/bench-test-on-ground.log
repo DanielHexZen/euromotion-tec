@@ -1,0 +1,82 @@
+> ?
+D<mm> drive, V<mm/s> speed, T<ms>[ <ms>] ramps, W<deg> turn, -100..100 open loop %
+PWM <l%> <r%>, s or STOP stop, r reset counters (CLEAR in FAULT), p print, a auto, k params
+F[L|R]<Ks%> <Kv>, G<Kp> <Ki>, Y<Ksync>, P<id|name>=<v> set, P<id|name>? get, L dump
+S status, I info, IMU, IMUS stream, EKF, VL, EV events, FAULTS, CLEAR, MODE IDLE|BENCH|MANUAL|A
+RUN = MODE AUTO, M <mm/s> <mrad/s> manual drive (enters MANUAL; repeat at 2 Hz or faster, else 
+VLS [label] S2 stream, LATCAL S2 tilt check
+BIN binary protocol on this port (#TEXT returns), CAP <set> <decim> <s> capture
+> IMU
+IMU alive  w 5.22 -4.57 -2.84 deg/s  T 17.9 C
+roll 1.04 pitch -2.23 deg  bg -2.737 deg/s  n 5699 drop 1954 sat 0 glitch 0/10 spi 16
+> EKF
+EKF x 0.0 y 0.0 mm th 0.00 deg bg -2.739 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.005 deg/s; slips 0, step 146 us
+ZUPT acc 10 rej 0 nis 1.95
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> IMU
+IMU alive  w 5.09 -4.71 -2.74 deg/s  T 18.1 C
+roll 1.01 pitch -2.35 deg  bg -2.754 deg/s  n 27386 drop 1954 sat 0 glitch 1/60 spi 16
+> EKF
+EKF x 0.0 y 0.0 mm th 0.00 deg bg -2.756 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.004 deg/s; slips 0, step 157 us
+ZUPT acc 23 rej 11 nis 2.67
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> D5000
+Move 5000 mm: Vmax 300 mm/s, T 17667 ms
+DONE L=4998.1 R=4998.5 sync_max=1.0 t=18240
+> IMU
+IMU alive  w 5.15 -4.59 -2.84 deg/s  T 18.1 C
+roll 0.65 pitch -0.45 deg  bg -2.758 deg/s  n 48635 drop 1954 sat 0 glitch 5/96 spi 16
+> EKF
+EKF x 4993.4 y -197.0 mm th -4.47 deg bg -2.835 deg/s s 1.0000 STILL
+sigma x 35.0 y 47.6 mm th 0.61 deg bg 0.015 deg/s; slips 0, step 157 us
+ZUPT acc 25 rej 16 nis 2.77
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> IMU
+IMU alive  w 4.95 -4.74 -2.65 deg/s  T 18.2 C
+roll 0.65 pitch -0.53 deg  bg -2.836 deg/s  n 55319 drop 1954 sat 0 glitch 5/109 spi 16
+> EKF
+EKF x 4993.4 y -197.0 mm th -4.47 deg bg -2.836 deg/s s 1.0000 STILL
+sigma x 35.0 y 47.6 mm th 0.61 deg bg 0.005 deg/s; slips 0, step 157 us
+ZUPT acc 33 rej 16 nis 2.31
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> Im
+ERR unknown, ? for help
+> IMU
+IMU alive  w 4.94 -4.86 -2.88 deg/s  T 18.1 C
+roll 0.62 pitch -0.51 deg  bg -2.831 deg/s  n 60299 drop 1954 sat 0 glitch 5/118 spi 16
+> EKF
+EKF x 4993.4 y -197.0 mm th -4.47 deg bg -2.832 deg/s s 1.0000 STILL
+sigma x 35.0 y 47.6 mm th 0.61 deg bg 0.004 deg/s; slips 0, step 157 us
+ZUPT acc 39 rej 16 nis 2.23
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> D5000
+Move 5000 mm: Vmax 300 mm/s, T 17667 ms
+DONE L=4998.1 R=4998.3 sync_max=1.2 t=18200
+> EKF
+EKF x 0.0 y 0.0 mm th 0.00 deg bg -2.863 deg/s s 1.0000 STILL
+sigma x 10.0 y 10.0 mm th 0.50 deg bg 0.009 deg/s; slips 0, step 146 us
+ZUPT acc 3 rej 0 nis 0.53
+edge acc 0 rej 0 nis 0.00
+face acc 0 rej 0 nis 0.00
+heading acc 0 rej 0 nis 0.00
+point acc 0 rej 0 nis 0.00
+> IMU
+IMU alive  w 4.38 -4.59 -2.77 deg/s  T 18.0 C
+roll 1.70 pitch -2.05 deg  bg -2.859 deg/s  n 3996 drop 1956 sat 0 glitch 0/1 spi 16
