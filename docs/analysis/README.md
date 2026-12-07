@@ -18,8 +18,8 @@ Branch `analysis`, based on `main` `eab1c57` (phase 7 merged). This is a host-on
 ## Key findings
 
 1. **The host gate is red.** `make -C test` fails on `main` in the jardin SIL run, and has done so on every commit since the run was added on 2026-12-01 (V-1, V-2). `CLAUDE.md` says "host tests and SIL green". All of D-101 … D-109 were merged on a red gate, against the project's own D-29 rule.
-2. **The jardin SIL failure is a dead-reckoning problem, not a bound problem.** 5 of 12 seeds trip at the start of leg 6. With `gnd_ey_max` relaxed, the runs "pass" with a **true** cross-track error of 0.8–1.9 m, and the estimate is wrong by up to 1.5 m (V-3, V-4). The D-98 idea of skipping the bound after a turn would hide this. The aiding that would fix it (edges, landmarks) is off by default and not modelled in the jardin SIL world.
-3. **The leg-1 drift compensations are not identified by their data.** `ekf_bg_drive` (D-97, D-108) and `odo_crab` (D-109) were each fitted from 1–4 runs with 2–4 tape points. The models fit equally well, and a 0.2° alignment error explains 42 % of the "crab" (V-5). They are stacked on the vehicle without an independent verification run. A reversal test separates crab, slope and rate (RC-1).
+2. **The jardin SIL failure is a dead-reckoning problem, not a bound problem.** 5 of 12 seeds trip at the start of leg 6. With `gnd_ey_max` relaxed, the runs "pass" with a **true** cross-track error of 0.8–1.9 m, and the estimate is wrong by 0.5–1.3 m at the trip (V-3, V-4). The D-98 idea of skipping the bound after a turn would hide this. The aiding that would fix it (edges, landmarks) is off by default and not modelled in the jardin SIL world.
+3. **The leg-1 drift compensations are not identified by their data.** `ekf_bg_drive` (D-97, D-108) and `odo_crab` (D-109) were each fitted from 1–4 runs with 2–4 tape points. Only one run tests its model (the D-108 quadratic, ratio 4); the D-109 four points fit linear and linear-plus-quadratic equally well, and a 0.2° alignment error explains 42 % of the "crab" (V-5). They are stacked on the vehicle without an independent verification run. A reversal test separates crab, slope and rate (RC-1).
 4. **"The 45° corner turns too far" has an untested alternative cause.** Every corner of `course_jardin` except 3→4 is nominal; the corner angles were never measured (survey F-12). The proposed `imu_gz_scale` correction (`NEXT_TESTS.md` T4) would fold a survey error into the gyro scale, which the `W` test already shows to be correct within 0.3 % (RC-2).
 5. **The S2 geometry is still inconsistent.** The reading on the vehicle (158–162 mm) does not match the new 30°/88 mm parameters: it implies h ≈ 80 mm or θ ≈ 33°. LATCAL was never run, `veh_w` is unmeasured, and the IMU roll on the soft mount is 5–8° (RC-3). Every edge update depends on these values.
 6. **Front-sensor safety.**
@@ -33,8 +33,8 @@ Branch `analysis`, based on `main` `eab1c57` (phase 7 merged). This is a host-on
    - The phase-7 history was restarted as an orphan commit (`1feef9f`), so the phase-3/4 commits exist only on their branches and the phase-5/6 commits cited in the docs no longer exist anywhere (V-6).
    - The phase-3/4 **content** is in `main`, as expected.
    - D-IDs were renumbered several times.
-   - 19 contradictions or stale statements are listed in `CLAIMS_REVIEW.md`.
-9. **Status:** of 99 problems, 20 are fixed and verified on the vehicle, 20 fixed in code only, 21 mitigated, 27 open and 11 accepted.
+   - 17 contradictions or stale statements are listed in `CLAIMS_REVIEW.md`, and 2 more were withdrawn in review.
+9. **Status:** of 99 problems, 20 are fixed and verified on the vehicle, 21 fixed in code only, 21 mitigated, 27 open and 10 accepted.
 
 ## Recommended order (vehicle track kept gated; the host track may run ahead)
 

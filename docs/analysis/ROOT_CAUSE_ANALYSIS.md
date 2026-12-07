@@ -39,12 +39,12 @@ Evidence IDs V-n refer to `VALIDATION.md` and C-n to `CLAIMS_REVIEW.md`. The ful
 | 1a | Gyro bias not converged at start (one ZUPT after reset) | D-100 | 0.88 m with one ZUPT, 0.16–0.28 m with ≥ 20 s | **CONFIRMED** (large effect, before/after comparison) |
 | 1b | Start misalignment (aligned by eye) | `PHASE7_INTEGRATION.md` "Start alignment" | 0.16–0.28 m by eye against 3–10 cm on the bar | **SUPPORTED** (no controlled repeat, but large and consistent) |
 | 1c | Extra gyro offset while driving (vibration on the soft mount), invisible to the ZUPT | D-97 | Wheels lifted ≤ 0.02 °/s against 0.08 °/s derived on the ground. Hard mount ≈ 0.18 °/s, velcro halved it | **SUPPORTED**. The mechanism is plausible and the bench comparison is real, but the magnitude rests on 4 runs whose single-run rates span a factor of 23 (V-5) |
-| 1d | Residual drive offset after D-97 (−1.4e-3 → −1.31e-3) | D-108 | Two-point fits, three runs, pure-quadratic assumption | **ASSUMED**. Each run has two tape points and the model has two parameters, so the fit cannot be checked. The correction (6 % of D-97) is smaller than the D-97 uncertainty (V-5) |
+| 1d | Residual drive offset after D-97 (−1.4e-3 → −1.31e-3) | D-108 | Three runs, five tape points, quadratic law (one parameter, plus alignment where needed) | **SUPPORTED by one run, otherwise ASSUMED**. `AUTO-8-16m` fits the pure quadratic exactly (ratio 4). `AUTO-8-16m-2` needs an alignment term and is then exactly determined, and `auto-run-1` has a single point. The correction (6 % of D-97) is smaller than the D-97 uncertainty (V-5) |
 | 1e | Constant crab angle (tyre sideslip from L/R asymmetry, or axle skew) | D-109 | Four tape points, "linear in s" | **ASSUMED**. Four points do not separate linear from linear + quadratic (RMS 6.3 vs 4.3 mm, V-5). A bar-alignment error of 0.20° explains 42 % of the slope. The discriminating test (leg 1 reversed) was proposed and not run. The run-to-run spread (30–180 mm at 16 m) is as large as the effect |
 | 1f | Floor cross slope | D-109 | "no visible cross slope" | **OPEN**. Not measured (reversal test pending) |
 | 1g | Encoder heading corrupted by slip on paving | `PHASE7_INTEGRATION.md` "Encoders" | Leg 1: 128 mm = 33° of false turn | **CONFIRMED** as a fact. Irrelevant to AUTO because the heading comes from the gyro by design |
 | 1h | Degraded slow-down stretches drive time and therefore heading error | D-98 | Leg 3 at 0.20 m/s took 150 s | **SUPPORTED** (follows from 1c). Mitigated by P808 0.30 |
-| 1i | ZUPT at a corner re-estimates b_g and shifts the pose ≈ 0.2 m, so the next leg starts above `gnd_ey_max` | D-98 | SIL only | **SUPPORTED as the trigger** (all SIL trips are at s ≈ −1…0.2 m of a new leg, V-3). **REJECTED as the root cause**: estimate and truth differ by 0.3–1.5 m at the trip, and with the bound relaxed the true error reaches 1.9 m (V-4) |
+| 1i | ZUPT at a corner re-estimates b_g and shifts the pose ≈ 0.2 m, so the next leg starts above `gnd_ey_max` | D-98 | SIL only | **SUPPORTED as the trigger** (all SIL trips are at s ≈ −1…0.2 m of a new leg, V-3). **REJECTED as the root cause**: estimate and truth differ by 0.5–1.3 m at the trip, and with the bound relaxed the true error reaches 1.9 m (V-4) |
 | 1j | Corner overturn / wrong corner geometry | see RC-2 | – | **OPEN** |
 | 1k | Radio transmissions disturbing the IMU during runs | `PHASE7_INTEGRATION.md` "Radio" | Glitches and `b_g` jumps while the HC-12 transmits | **CONFIRMED** as an effect. Avoided by logging over USB |
 
@@ -52,7 +52,7 @@ Evidence IDs V-n refer to `VALIDATION.md` and C-n to `CLAIMS_REVIEW.md`. The ful
 1. The confirmed contributors (1a, 1b, 1k) have been removed procedurally: INIT ≥ 20 s, the bar, logging over USB. What remains is of the order of 0.5° in heading or 1e-4 rad/s in rate.
 2. Each later decision attributed that residual to a single parameter from 1–4 runs:
    - D-97: rate, from 4 runs.
-   - D-108: rate refinement, from 3 runs with 2 points each.
+   - D-108: rate refinement, from 3 runs with 5 points in total.
    - D-109: crab, from 1 run with 4 points.
    The models are not identifiable from those data (V-5), and each new run was explained by a new term rather than used to test the previous one. **The three compensations (`ekf_bg_drive`, its refinement, `odo_crab`) are stacked on the vehicle without an independent verification run.** If the D-109 slope is partly start misalignment, `odo_crab` will steer the vehicle left on every run that is aligned better.
 3. The SIL confirms the structural problem: without absolute aiding, a ~150 m course does not stay inside ±0.15 m. The project documents say this themselves (D-97 "absolute aiding … remains the way to close a lap"), yet all aiding is switched off by default (D-93: `lat_en` 0) and the jardin SIL has no edges in its world (0 edge events).
@@ -93,7 +93,7 @@ Evidence IDs V-n refer to `VALIDATION.md` and C-n to `CLAIMS_REVIEW.md`. The ful
 - The S2 geometry was changed five times: 13–19° design (D-46) → 15° (D-79) → `lat_h` 0.0865 (D-91) → `lat_y` 0.215 (D-95) → 30° / 0.088 m (D-96).
 - The S2 placement distance followed: 0.436 → 0.50 → 0.538 → 0.367 m.
 - After the remount, the flat path was classified `EDGE_UP` because the parameters were stale (D-96).
-- H9b failed in sun (D-91; `PHASE3_SENSORS.md`).
+- S2 was saturated by sunlight indoors (D-91), and H9b failed outdoors at 15° (`PHASE3_SENSORS.md`, H9b run).
 - On leg 3 S2 saw the raised joint as `EDGE_UP` and never reported `GRASS` (`PHASE7_INTEGRATION.md`).
 
 **Candidate causes and checks**

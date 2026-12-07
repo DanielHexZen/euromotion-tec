@@ -39,7 +39,7 @@ References use the decision IDs of `docs/FIRMWARE_SPEC.md` §18.2 and the eviden
 
 | # | Limit | Source | Consequence | Kind |
 |---|---|---|---|---|
-| L-E1 | Without absolute aiding, the cross-track error on the Jardín course reaches 0.8–1.9 m true in the SIL; estimate and truth differ by up to 1.5 m | V-4 | `gnd_ey_max` 0.15 m trips on about 40 % of seeds; relaxing it hides the error | Hard without aiding |
+| L-E1 | Without absolute aiding, the cross-track error on the Jardín course reaches 0.8–1.9 m true in the SIL; estimate and truth differ by 0.5–1.3 m at the trip | V-4 | `gnd_ey_max` 0.15 m trips on about 40 % of seeds; relaxing it hides the error | Hard without aiding |
 | L-E2 | Residual leg-1 error after compensation: run-to-run spread 30–180 mm at 16 m | D-109 | No single constant can do better than the spread | Hard without aiding |
 | L-E3 | Compensation constants (`ekf_bg_drive`, `odo_crab`) are single values, with the same sign in reverse, and may depend on speed, load and surface | D-97, D-108, D-109 | Valid only for the conditions where they were fitted | Soft (characterise) |
 | L-E4 | SIL accuracy: waypoint estimates 10–17 cm against the 5 cm target of §14.2 (`[VERIFY]`) | D-44, D-86 | The SIL gate uses 20 cm | Soft (landmarks) |

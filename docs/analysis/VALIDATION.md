@@ -14,7 +14,7 @@ Base: `main` at `eab1c57` (phase 7 merged, PR #9). Host: Linux, `cc` = GCC, the 
 
 - **Command:** `docs/analysis/checks/sil_jardin_scan.sh history`. It covers every first-parent commit from `3e3c887` to the head that touches `Challenge_TestHC/Core` or `test`, at the default seed 12345.
 - **Result:**
-  - The jardin run fails on **every** commit since it was introduced in `3e3c887` (2026-12-01).
+  - The jardin run fails on **every** commit since it was introduced in `3e3c887` (2026-12-01). This contradicts the team's recorded result at that commit: the commit message and `PHASE7_INTEGRATION.md` report a finish without a fault, with max true |e_y| 0.72 m. It is consistent with L-T3: single-seed outcomes depend on the host.
   - The fault is `0x11` at 517.0 s up to `01593d2`, and at 518.9 s from `af59593` on, after the leg-3 split.
   - `8aa90ab` does not build: `-Werror=sign-compare` in `turn_at_edge`, fixed in `bbc16ad`/`7aa5800`.
 - **Conclusion:**
@@ -52,7 +52,7 @@ Base: `main` at `eab1c57` (phase 7 merged, PR #9). Host: Linux, `cc` = GCC, the 
 
 - **Conclusion:**
   - With the bound relaxed, the runs "pass", but the **true** cross-track error reaches 0.8–1.9 m.
-  - The estimate and the truth differ by up to about 1.5 m at the trip. For example, seed 6 has e_y true −127.8 cm against est −24.1 cm, and seed 1 has true and est of opposite sign.
+  - The estimate and the truth differ by 0.49–1.28 m at the trip (|true − est| from the V-3 table). For example, seed 6 has e_y true −127.8 cm against est −24.1 cm, and seed 1 has true and est of opposite sign.
   - The bound is therefore not the root cause. It is the only check that notices an unaided dead-reckoning error over about 150 m.
   - The D-98 remedy idea ("no bound check in the first metre after a TURN") would turn a visible fault into a silent 1–2 m error.
   - The D-86 pass criterion has no bound on the **true** cross-track error, and the jardin course has no waypoints, so the waypoint criterion is never checked there. "PASS" on jardin is therefore weak evidence. See ROOT_CAUSE_ANALYSIS RC-1.

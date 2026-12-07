@@ -43,7 +43,7 @@ The **RC** column points to the cluster in `ROOT_CAUSE_ANALYSIS.md`.
 |---|---|---|---|---|
 | P-13 | Baseline on old mechanics; old firmware fails the 2 mm gate itself; `D300` ends 1.4–2.0 mm short (SETTLE design) | D-53 | ACCEPTED | – |
 | P-14 | `sync_max` > 3 mm on reversal and `W90`; `D-500` −4 % | D-53 | ACCEPTED (backlash unmeasured) | 6 |
-| P-15 | `D1000` `sync_max` 2.5–3.8 mm | `PHASE0_COMMISSIONING.md` | FIXED-V (feedforward, 0.8–1.3 mm) | – |
+| P-15 | `D1000` `sync_max` 2.3–3.8 mm | `PHASE0_COMMISSIONING.md` | FIXED-V (feedforward, 0.8–1.3 mm) | – |
 | P-16 | Kick at start caused heading errors | D-18 | FIXED-V (breakaway feedforward) | – |
 | P-17 | "Drives farther than commanded" | `PHASE0_COMMISSIONING.md` | FIXED-V (not reproduced after scale fix) | – |
 | P-18 | Drift to the right (UMBmark type B) / wheel ratio | D-55, D-72 | MITIGATED (ratio from `D5000` drift) | 6 |
@@ -114,7 +114,7 @@ The **RC** column points to the cluster in `ROOT_CAUSE_ANALYSIS.md`.
 | P-68 | Landmark (bins) out of L1 reach (1.285 m against `lat_r_max` 1.2 m); L1 offset unmeasured | `PHASE7_INTEGRATION.md` | OPEN | – |
 | P-69 | Bin face read as `EDGE_UP` by S2 → masking near landmarks | D-90 | FIXED-H (`lat_en` 0 by default) | – |
 | P-70 | Person near the right side triggers S2 `EDGE_UP` and L1 | `PHASE7_INTEGRATION.md` | MITIGATED (procedure) | 3 |
-| P-71 | Console dead-man: §9 says 2 s, REQ-MSN-03 says 0.5 s | D-87 | ACCEPTED (0.5 s); §9 not updated | – |
+| P-71 | Console dead-man for `M`: 2 s (old §9) against 0.5 s (REQ-MSN-03) | D-87 | FIXED-H (0.5 s implemented, §9 updated) | – |
 | P-72 | SIL `MAX_SEG` 16 overflow with the 17-segment course (ASan) | `af59593` | FIXED-H | – |
 | P-73 | `-Wsign-compare` in `turn_at_edge` broke the ARM build (GCC 13) | `7aa5800`, `bbc16ad` | FIXED-H (host flags aligned) | – |
 
@@ -153,7 +153,7 @@ The **RC** column points to the cluster in `ROOT_CAUSE_ANALYSIS.md`.
 | P-92 | Vehicle track ran ahead of open gates (H6, H9, H9b, H10, H11b, H12) | D-56, D-80, D-93, D-103 … D-106 | OPEN (decision needed) | 7b |
 | P-93 | History rewritten; phase-5/6 commits cited in the docs lost; phase-3/4 commits only on their branches | V-6 | OPEN | 7c |
 | P-94 | D-IDs renumbered (D-63→70, D-80→81, GUI D-100→102→104→107) | `b0df1d5`, `8a2d96a`, `GS_GUI_PLAN.md` | OPEN (no rule) | 7d |
-| P-95 | Stale or contradicting documents (X-1 … X-19) | `CLAIMS_REVIEW.md` §3 | OPEN | 7e |
+| P-95 | Stale or contradicting documents (X-1 … X-19; X-8 and X-18 withdrawn) | `CLAIMS_REVIEW.md` §3 | OPEN | 7e |
 | P-96 | 101 of 184 REQ-IDs not named in a test (pure-module gaps: DRV-08, EKF-07a/08, GND-04, MAP-02/04, PAR-02/05, WHL-02/03, IMU-02/04/06) | V-8 | OPEN | 7f |
 | P-97 | Host tests and SIL never exercise `ekf_bg_drive`/`odo_crab` | `test/Makefile` | ACCEPTED (design), blind spot | 7g |
 | P-98 | Spec §18.2 rows D-50 … D-56 out of order; OQ-1 closed but still listed; H3b has no §15 row | V-8, X-13 | OPEN (editorial) | – |
@@ -166,11 +166,11 @@ Counts for P-01 … P-99. Entries with a split status are counted once, by their
 | Status | Count |
 |---|---|
 | FIXED-V | 20 |
-| FIXED-H | 20 |
+| FIXED-H | 21 |
 | MITIGATED | 21 |
 | OPEN | 27 |
-| ACCEPTED | 11 |
+| ACCEPTED | 10 |
 
-Only 20 of 99 problems are fixed **and** verified on the vehicle. The FIXED-H entries include most of the December changes (D-101, D-103, D-105, D-106, D-107). For none of them is a vehicle result after the change recorded. The classroom runs show that a build with D-103 was on the vehicle on 2026-12-03, so the `CLAUDE.md` note "flashed up to `228c37e`" is incomplete. Which commit was flashed for which run is not recorded consistently (compare X-8).
+Only 20 of 99 problems are fixed **and** verified on the vehicle. The FIXED-H entries include most of the December changes (D-101, D-103, D-105, D-106, D-107). For none of them is a vehicle result after the change recorded. The classroom runs show that a build with D-103 was on the vehicle on 2026-12-03, so the `CLAUDE.md` note "flashed up to `228c37e`" is incomplete. Which commit was flashed for which run is not recorded for every run.
 
 The counts are produced by `python3 docs/analysis/checks/count_register.py` and checked against the table above.
