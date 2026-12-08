@@ -1,0 +1,382 @@
+  36.756 BIN
+  36.761 hello proto_ver=1 fw_major=0 fw_minor=7 reset_cause=2 git_hash=186769212 dirty=0 features=13 course= last_fault_code=2 last_fault_pc=0
+  36.765 mode IDLE state NONE flags INTERLOCK|STILL|IMU_OK|VL_OK seg 0 wp 255 gnd L UNKNOWN R TOO_CLOSE
+  41.456 BIN, #TEXT ret> ?
+  41.464 D<mm> drive, V<mm/s> speed, T<ms>[ <ms>] ramps, W<deg> turn, -100..100 open loop %
+  41.472 PWM <l%> <r%>, s or STOP stop, r reset counters (CLEAR in FAULT), p print, a auto, k params
+  41.480 F[L|R]<Ks%> <Kv>, G<Kp> <Ki>, Y<Ksync>, P<id|name>=<v> set, P<id|name>? get, L dump
+  41.488 S status, I info, IMU, IMUS stream, EKF, VL, EV events, FAULTS, CLEAR, MODE IDLE|BENCH|MANUAL|A
+  41.497 RUN = MODE AUTO, M <mm/s> <mrad/s> manual drive (enters MANUAL; repeat at 2 Hz or faster, else 
+  41.501 VLS [label] S2 stream, LATCAL S2 tilt check
+  41.508 BIN binary protocol on this port (#TEXT returns), CAP <set> <decim> <s> capture
+  43.153 > I
+  43.157 MR2006B fw 0.7-phase7 b21df3c calib=0
+  43.161 reset cause 0x02, tick 999.9 Hz, cpu 3.5 %
+  43.165 S_CTRL max 237 us, overruns 0; S_FAST max 140 us
+  43.172 S_CTRL period min 19975 max 20025 mean 20000.0 us n 2288; tick isr max 1.3 us
+  43.177 boot failures 0x0000, par generation 0, m/cnt 63544 nm
+  99.413 > P751?
+  99.416 P751 evd_obs_extra=1.00000e-01 m
+  99.417 > P753?
+  99.420 P753 evd_obs_depth=5.00000e-01 m
+  99.421 > P754?
+  99.424 P754 evd_vy_out=1.50000e-01 m/s
+  99.424 > P755?
+  99.427 P755 evd_vy_back=8.00000e-02 m/s
+  99.428 > P756?
+  99.431 P756 evd_ay=3.00000e-01 m/s2
+  99.432 > P759?
+  99.434 P759 evd_en=0.0 bool
+  99.435 > P760?
+  99.437 P760 evd_fly_range=0.0 m
+ 100.672 > P751=0.05
+ 100.676 P751 evd_obs_extra=5.00000e-02 m
+ 100.677 > P751?
+ 100.680 P751 evd_obs_extra=5.00000e-02 m
+ 100.681 > P753=0.2
+ 100.684 P753 evd_obs_depth=2.00000e-01 m
+ 100.685 > P753?
+ 100.688 P753 evd_obs_depth=2.00000e-01 m
+ 100.689 > P754=0.2
+ 100.692 P754 evd_vy_out=2.00000e-01 m/s
+ 100.693 > P754?
+ 100.696 P754 evd_vy_out=2.00000e-01 m/s
+ 100.697 > P755=0.2
+ 100.700 P755 evd_vy_back=2.00000e-01 m/s
+ 100.700 > P755?
+ 100.701 > P756=0.5
+ 100.702 > P756?
+ 100.703 > P759=1.0
+ 100.706 P759 evd_en=1.00000e+00 bool
+ 100.707 > P759?
+ 100.709 P759 evd_en=1.00000e+00 bool
+ 100.710 > P760=0.8
+ 100.713 P760 evd_fly_range=8.00000e-01 m
+ 100.714 > P760?
+ 100.717 P760 evd_fly_range=8.00000e-01 m
+ 102.740 > P751=0.05
+ 102.743 P751 evd_obs_extra=5.00000e-02 m
+ 102.744 > P751?
+ 102.747 P751 evd_obs_extra=5.00000e-02 m
+ 102.748 > P753=0.2
+ 102.751 P753 evd_obs_depth=2.00000e-01 m
+ 102.752 > P753?
+ 102.755 P753 evd_obs_depth=2.00000e-01 m
+ 102.756 > P754=0.2
+ 102.759 P754 evd_vy_out=2.00000e-01 m/s
+ 102.760 > P754?
+ 102.763 P754 evd_vy_out=2.00000e-01 m/s
+ 102.764 > P755=0.2
+ 102.767 P755 evd_vy_back=2.00000e-01 m/s
+ 102.768 > P755?
+ 102.771 P755 evd_vy_back=2.00000e-01 m/s
+ 102.772 > P756=0.5
+ 102.774 P756 evd_ay=5.00000e-01 m/s2
+ 102.775 > P756?
+ 102.776 > P759=1.0
+ 102.777 > P759?
+ 107.868 > P751=0.1
+ 107.871 P751 evd_obs_extra=1.00000e-01 m
+ 107.872 > P751?
+ 107.875 P751 evd_obs_extra=1.00000e-01 m
+ 107.876 > P753=0.5
+ 107.879 P753 evd_obs_depth=5.00000e-01 m
+ 107.880 > P753?
+ 107.883 P753 evd_obs_depth=5.00000e-01 m
+ 107.885 > P754=0.15
+ 107.887 P754 evd_vy_out=1.50000e-01 m/s
+ 107.888 > P754?
+ 107.891 P754 evd_vy_out=1.50000e-01 m/s
+ 107.892 > P755=0.08
+ 107.895 P755 evd_vy_back=8.00000e-02 m/s
+ 107.896 > P755?
+ 107.899 P755 evd_vy_back=8.00000e-02 m/s
+ 107.900 > P756=0.3
+ 107.903 P756 evd_ay=3.00000e-01 m/s2
+ 107.903 > P756?
+ 107.904 > P759=0.0
+ 107.905 > P759?
+ 109.531 > P751=0.1
+ 109.534 P751 evd_obs_extra=1.00000e-01 m
+ 109.535 > P751?
+ 109.538 P751 evd_obs_extra=1.00000e-01 m
+ 109.539 > P753=0.5
+ 109.542 P753 evd_obs_depth=5.00000e-01 m
+ 109.543 > P753?
+ 109.546 P753 evd_obs_depth=5.00000e-01 m
+ 109.548 > P754=0.15
+ 109.550 P754 evd_vy_out=1.50000e-01 m/s
+ 109.551 > P754?
+ 109.554 P754 evd_vy_out=1.50000e-01 m/s
+ 109.556 > P755=0.08
+ 109.558 P755 evd_vy_back=8.00000e-02 m/s
+ 109.559 > P755?
+ 109.562 P755 evd_vy_back=8.00000e-02 m/s
+ 109.563 > P756=0.3
+ 109.566 P756 evd_ay=3.00000e-01 m/s2
+ 109.566 > P756?
+ 109.567 > P759=0.0
+ 109.568 > P759?
+ 111.479 > P751=0.05
+ 111.482 P751 evd_obs_extra=5.00000e-02 m
+ 111.483 > P751?
+ 111.488 P751 evd_obs_extra=5.00000e-02 m
+ 111.488 > P753=0.2
+ 111.490 P753 evd_obs_depth=2.00000e-01 m
+ 111.491 > P753?
+ 111.494 P753 evd_obs_depth=2.00000e-01 m
+ 111.496 > P754=0.2
+ 111.498 P754 evd_vy_out=2.00000e-01 m/s
+ 111.499 > P754?
+ 111.502 P754 evd_vy_out=2.00000e-01 m/s
+ 111.503 > P755=0.2
+ 111.506 P755 evd_vy_back=2.00000e-01 m/s
+ 111.507 > P755?
+ 111.510 P755 evd_vy_back=2.00000e-01 m/s
+ 111.511 > P756=0.5
+ 111.513 P756 evd_ay=5.00000e-01 m/s2
+ 111.514 > P756?
+ 111.515 > P759=1.0
+ 111.516 > P759?
+ 593.523 BIN
+ 593.528 hello proto_ver=1 fw_major=0 fw_minor=7 reset_cause=2 git_hash=186769212 dirty=0 features=13 course= last_fault_code=0 last_fault_pc=0
+ 602.752 param_val id=751 value=0.100000001 result=0
+ 602.754 event t=23441 EV_PARAM arg=751
+ 602.756 param_val id=751 value=0.100000001 result=0
+ 602.758 param_val id=753 value=0.5 result=0
+ 602.760 param_val id=754 value=0.150000006 result=0
+ 602.761 param_val id=755 value=0.0799999982 result=0
+ 602.762 event t=23448 EV_PARAM arg=755
+ 602.764 param_val id=755 value=0.0799999982 result=0
+ 602.768 param_val id=756 value=0.300000012 result=0
+ 602.770 event t=23450 EV_PARAM arg=756
+ 602.771 param_val id=756 value=0.300000012 result=0
+ 602.772 param_val id=759 value=0 result=0
+ 602.774 event t=23452 EV_PARAM arg=759
+ 602.776 param_val id=759 value=0 result=0
+ 602.777 param_val id=760 value=0 result=0
+ 602.778 event t=23454 EV_PARAM arg=760
+ 602.780 param_val id=760 value=0 result=0
+ 619.357 ack type=34 seq=14 result=0
+ 619.359 event t=40047 EV_MODE AUTO
+ 619.361 event t=40047 EV_STATE NONE -> AUTO_INIT
+ 619.363 event t=40047 EV_STATE AUTO_INIT -> AUTO_SEG
+ 619.368 event t=40047 EV_STATE AUTO_SEG -> AUTO_DRIVE
+ 619.368 mode AUTO state AUTO_DRIVE flags STILL|IMU_OK|VL_OK seg 0 wp 255 gnd L UNKNOWN R FAR
+ 623.579 event t=44267 EV_STATE AUTO_DRIVE -> AUTO_OBST_STOP
+ 623.581 event t=44267 EV_OBSTACLE arg=0
+ 623.663 mode AUTO state AUTO_OBST_STOP flags REFLEX|IMU_OK|VL_OK seg 0 wp 255 gnd L UNKNOWN R FAR
+ 624.000 event t=44687 EV_STATE AUTO_OBST_STOP -> AUTO_OBST_WAIT
+ 624.062 mode AUTO state AUTO_OBST_WAIT flags REFLEX|STILL|IMU_OK|VL_OK seg 0 wp 255 gnd L UNKNOWN R FAR
+ 632.799 event t=53487 EV_STATE AUTO_OBST_WAIT -> AUTO_SEG
+ 632.801 event t=53487 EV_STATE AUTO_SEG -> AUTO_DRIVE
+ 632.962 mode AUTO state AUTO_DRIVE flags IMU_OK|VL_OK seg 0 wp 255 gnd L UNKNOWN R FAR
+ 635.220 ack type=33 seq=15 result=0
+ 635.240 event t=55927 EV_STATE AUTO_DRIVE -> AUTO_STOPPED
+ 635.262 mode AUTO state AUTO_STOPPED flags IMU_OK|VL_OK seg 0 wp 255 gnd L UNKNOWN R FAR
+ 646.505 BIN, #TEXT ret> D-1500
+ 646.507 ERR state AUTO
+ 646.909 IN
+ 646.914 hello proto_ver=1 fw_major=0 fw_minor=7 reset_cause=2 git_hash=186769212 dirty=0 features=13 course= last_fault_code=0 last_fault_pc=0
+ 648.981 ack type=40 seq=16 result=5
+ 650.502 BIN, #TEXT retu> D-1500
+ 650.504 ERR state AUTO
+ 650.909  BIN
+ 650.913 hello proto_ver=1 fw_major=0 fw_minor=7 reset_cause=2 git_hash=186769212 dirty=0 features=13 course= last_fault_code=0 last_fault_pc=0
+ 654.020 BIN, #TEXT retu> D-1500
+ 654.023 ERR state AUTO
+ 654.426 BIN
+ 654.431 hello proto_ver=1 fw_major=0 fw_minor=7 reset_cause=2 git_hash=186769212 dirty=0 features=13 course= last_fault_code=0 last_fault_pc=0
+ 661.150 BIN, #TEXT ret> D-1500
+ 661.152 ERR state AUTO
+ 661.555  BIN
+ 661.560 hello proto_ver=1 fw_major=0 fw_minor=7 reset_cause=2 git_hash=186769212 dirty=0 features=13 course= last_fault_code=0 last_fault_pc=0
+ 665.688 BIN, #TEXT re> D-1500
+ 665.691 ERR state AUTO
+ 666.093  BIN
+ 666.098 hello proto_ver=1 fw_major=0 fw_minor=7 reset_cause=2 git_hash=186769212 dirty=0 features=13 course= last_fault_code=0 last_fault_pc=0
+ 666.499 BIN, #TEXT r D-1500
+ 666.501 TO
+ 666.905  BIN
+ 666.910 hello proto_ver=1 fw_major=0 fw_minor=7 reset_cause=2 git_hash=186769212 dirty=0 features=13 course= last_fault_code=0 last_fault_pc=0
+ 671.031 BIN, #TEXT r> D100
+ 671.033 ERR state AUTO
+ 671.435  BIN
+ 671.440 hello proto_ver=1 fw_major=0 fw_minor=7 reset_cause=2 git_hash=186769212 dirty=0 features=13 course= last_fault_code=0 last_fault_pc=0
+ 684.250 BIN, #TEXT > D1000
+ 684.251 ERR state AUTO
+ 684.653  BIN
+ 684.655 BIN, #TEXT returns
+ 684.658 hello proto_ver=1 fw_major=0 fw_minor=7 reset_cause=2 git_hash=186769212 dirty=0 features=13 course= last_fault_code=0 last_fault_pc=0
+ 693.344 ack type=40 seq=18 result=5
+ 696.625 > W90
+ 696.626 ERR state AUTO
+ 697.034 hello proto_ver=1 fw_major=0 fw_minor=7 reset_cause=2 git_hash=186769212 dirty=0 features=13 course= last_fault_code=0 last_fault_pc=0
+ 707.121 BIN, #TEXT returns reset=0x02 calib=0
+ 707.123  1 sys_time OK
+ 707.151  2 mot      OK
+ 707.152  3 enc      OK
+ 707.153  4 par      OK
+ 707.255  6 clock    OK
+ 707.257  7 bat      OK
+ 707.259  8 imu      OK
+ 707.749  9 vl G1    absent
+ 707.751  9 vl G2    absent
+ 707.753  9 vl G3    absent
+ 707.754  9 vl G4    absent
+ 707.756  9 vl F1    OK
+ 707.757  9 vl F2    OK
+ 707.759  9 vl L1    OK
+ 707.760  9 vl S2    OK
+ 707.761 11 ekf      OK
+ 707.763 12 sched    OK
+ 707.766 ready, ? for help
+ 733.038 > P751=0.05
+ 733.042 P751 evd_obs_extra=5.00000e-02 m
+ 733.043 > P751?
+ 733.046 P751 evd_obs_extra=5.00000e-02 m
+ 733.047 > P753=0.2
+ 733.050 P753 evd_obs_depth=2.00000e-01 m
+ 733.050 > P753?
+ 733.053 P753 evd_obs_depth=2.00000e-01 m
+ 733.054 > P754=0.2
+ 733.057 P754 evd_vy_out=2.00000e-01 m/s
+ 733.059 > P754?
+ 733.061 P754 evd_vy_out=2.00000e-01 m/s
+ 733.062 > P755=0.2
+ 733.065 P755 evd_vy_back=2.00000e-01 m/s
+ 733.066 > P755?
+ 733.069 P755 evd_vy_back=2.00000e-01 m/s
+ 733.070 > P756=0.5
+ 733.073 P756 evd_ay=5.00000e-01 m/s2
+ 733.074 > P756?
+ 733.076 P756 evd_ay=5.00000e-01 m/s2
+ 733.077 > P760=0.8
+ 733.078 > P760?
+ 738.296 > MODE IDLE
+ 738.298 OK IDLE
+ 739.852 > CLEAR
+ 739.853 Faults cleared
+ 743.070 > MODE IDLE
+ 743.072 OK IDLE
+ 743.577 > MODE AUTO
+ 743.584 OK AUTO
+ 745.965 OBSTACLE, stopped
+ 756.406 OBSTACLE, waiting 10 s
+ 763.602 > P751=0.05
+ 763.606 P751 evd_obs_extra=5.00000e-02 m
+ 763.607 > P751?
+ 763.610 P751 evd_obs_extra=5.00000e-02 m
+ 763.611 > P753=0.2
+ 763.614 P753 evd_obs_depth=2.00000e-01 m
+ 763.615 > P753?
+ 763.618 P753 evd_obs_depth=2.00000e-01 m
+ 763.619 > P754=0.2
+ 763.622 P754 evd_vy_out=2.00000e-01 m/s
+ 763.623 > P754?
+ 763.626 P754 evd_vy_out=2.00000e-01 m/s
+ 763.627 > P755=0.2
+ 763.630 P755 evd_vy_back=2.00000e-01 m/s
+ 763.631 > P755?
+ 763.634 P755 evd_vy_back=2.00000e-01 m/s
+ 763.635 > P756=0.5
+ 763.637 P756 evd_ay=5.00000e-01 m/s2
+ 763.638 > P756?
+ 763.641 P756 evd_ay=5.00000e-01 m/s2
+ 763.642 > P760=0.8
+ 763.643 > P760?
+ 766.406 OBSTACLE, waiting 20 s
+ 769.915 > MODE IDLE
+ 769.916 OK IDLE
+ 770.486 > CLEAR
+ 770.488 Faults cleared
+ 792.838 HELLO MR2006B fw 0.7-phase7 b21df3c Debug reset=0x02 calib=0
+ 792.840  1 sys_time OK
+ 792.867  2 mot      OK
+ 792.869  3 enc      OK
+ 792.870  4 par      OK
+ 792.972  6 clock    OK
+ 792.974  7 bat      OK
+ 792.976  8 imu      OK
+ 793.461 HELLO MR2006B fw 0.7-phase7 b21df3c Debug reset=0x02 calib=0
+ 793.462  1 sys_time OK
+ 793.491  2 mot      OK
+ 793.493  3 enc      OK
+ 793.493  4 par      OK
+ 793.595  6 clock    OK
+ 793.596  7 bat      OK
+ 793.599  8 imu      OK
+ 793.987 HELLO MR2006B fw 0.7-phase7 b21df3c Debug reset=0x02 calib=0
+ 793.987  1 sys_time OK
+ 794.012  2 mot      OK
+ 794.015  3 enc      OK
+ 794.015  4 par      OK
+ 794.117  6 clock    OK
+ 794.119  7 bat      OK
+ 794.121  8 imu      OK
+ 794.544 HELLO MR2006B fw 0.7-phase7 b21df3c Debug reset=0x02 calib=0
+ 794.545  1 sys_time OK
+ 794.573  2 mot      OK
+ 794.575  3 enc      OK
+ 794.575  4 par      OK
+ 794.677  6 clock    OK
+ 794.679  7 bat      OK
+ 794.681  8 imu      OK
+ 795.173  9 vl G1    absent
+ 795.175  9 vl G2    absent
+ 795.176  9 vl G3    absent
+ 795.178  9 vl G4    absent
+ 795.180  9 vl F1    OK
+ 795.181  9 vl F2    OK
+ 795.182  9 vl L1    OK
+ 795.184  9 vl S2    OK
+ 795.185 11 ekf      OK
+ 795.187 12 sched    OK
+ 795.188 ready, ? for help
+ 815.573  BIN
+ 815.578 hello proto_ver=1 fw_major=0 fw_minor=7 reset_cause=2 git_hash=186769212 dirty=0 features=13 course= last_fault_code=0 last_fault_pc=0
+ 815.592 mode IDLE state NONE flags STILL|IMU_OK|VL_OK seg 0 wp 255 gnd L UNKNOWN R FAR
+ 824.965 BIN, #TEXT> P751=0.05
+ 824.974 P751 evd_obs_extra=5.00000e-02 m
+ 824.974 > P751?
+ 824.974 P751 evd_obs_extra=5.00000e-02 m
+ 824.974 > P753=0.2
+ 824.977 P753 evd_obs_depth=2.00000e-01 m
+ 824.977 > P753?
+ 824.980 P753 evd_obs_depth=2.00000e-01 m
+ 824.981 > P754=0.2
+ 824.984 P754 evd_vy_out=2.00000e-01 m/s
+ 824.986 > P754?
+ 824.988 P754 evd_vy_out=2.00000e-01 m/s
+ 824.989 > P755=0.2
+ 824.992 P755 evd_vy_back=2.00000e-01 m/s
+ 824.993 > P755?
+ 824.996 P755 evd_vy_back=2.00000e-01 m/s
+ 824.997 > P756=0.5
+ 825.000 P756 evd_ay=5.00000e-01 m/s2
+ 825.001 > P756?
+ 825.003 P756 evd_ay=5.00000e-01 m/s2
+ 825.004 > P759=1.0
+ 825.007 P759 evd_en=1.00000e+00 bool
+ 827.207 > P751=0.05
+ 827.211 P751 evd_obs_extra=5.00000e-02 m
+ 827.212 > P751?
+ 827.215 P751 evd_obs_extra=5.00000e-02 m
+ 827.216 > P753=0.2
+ 827.219 P753 evd_obs_depth=2.00000e-01 m
+ 827.219 > P753?
+ 827.222 P753 evd_obs_depth=2.00000e-01 m
+ 827.223 > P754=0.2
+ 827.226 P754 evd_vy_out=2.00000e-01 m/s
+ 827.228 > P754?
+ 827.230 P754 evd_vy_out=2.00000e-01 m/s
+ 827.232 > P755=0.2
+ 827.234 P755 evd_vy_back=2.00000e-01 m/s
+ 827.235 > P755?
+ 827.238 P755 evd_vy_back=2.00000e-01 m/s
+ 827.239 > P756=0.5
+ 827.242 P756 evd_ay=5.00000e-01 m/s2
+ 827.243 > P756?
+ 827.245 P756 evd_ay=5.00000e-01 m/s2
+ 827.246 > P759=1.0
+ 827.249 P759 evd_en=1.00000e+00 bool

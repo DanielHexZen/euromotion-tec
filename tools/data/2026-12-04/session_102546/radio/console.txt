@@ -1,0 +1,100 @@
+  54.639 > ?
+  54.686 D<mm> drive, V<mm/s> speed, T<ms>[ <ms>] ramps, W<deg> turn, -100..100 open loop %
+  54.734 PWM <l%> <r%>, s or STOP stop, r reset counters (CLEAR in FAULT), p print, a auto, k params
+  54.781 F[L|R]<Ks%> <Kv>, G<Kp> <Ki>, Y<Ksync>, P<id|name>=<v> set, P<id|name>? get, L dump
+  54.829 S status, I info, IMU, IMUS stream, EKF, VL, EV events, FAULTS, CLEAR, MODE IDLE|BENCH|MANUAL|A
+  54.878 RUN = MODE AUTO, M <mm/s> <mrad/s> manual drive (enters MANUAL; repeat at 2 Hz or faster, else 
+  54.909 VLS [label] S2 stream, LATCAL S2 tilt check
+  54.941 BIN binary protocol on this port (#TEXT returns), CAP <set> <decim> <s> capture
+  56.816 > I
+  56.848 MR2006B fw 0.7-phase7 b21df3c calib=0
+  56.864 reset cause 0x02, tick 1000.0 Hz, cpu 3.5 %
+  56.896 S_CTRL max 237 us, overruns 0; S_FAST max 140 us
+  56.928 S_CTRL period min 19975 max 20025 mean 20000.0 us n 2973; tick isr max 1.3 us
+  56.960 boot failures 0x0000, par generation 0, m/cnt 63544 nm
+ 277.302 hello proto_ver=1 fw_major=0 fw_minor=7 reset_cause=2 git_hash=186769212 dirty=0 features=13 course= last_fault_code=2 last_fault_pc=0
+ 277.413 mode IDLE state NONE flags STILL|IMU_OK|VL_OK seg 0 wp 255 gnd L UNKNOWN R FAR
+ 290.035 > VL
+ 290.051 G1 absent
+ 290.051 G2 absent
+ 290.051 G3 absent
+ 290.067 G4 absent
+ 290.083 F1 1295 mm st 0 sig 3096 amb 1104 age 21 ms 
+ 290.115 F2 1269 mm st 0 sig 3392 amb 880 age 37 ms 
+ 290.131 L1 687 mm st 2 sig 112 amb 32 age 33 ms 
+ 290.162 S2 166 mm st 0 sig 3608 amb 32 age 24 ms PATH
+ 293.930 > VL
+ 293.946 G1 absent
+ 293.946 G2 absent
+ 293.946 G3 absent
+ 293.961 G4 absent
+ 293.977 F1 1276 mm st 0 sig 3288 amb 1176 age 24 ms 
+ 294.009 F2 1276 mm st 0 sig 3776 amb 648 age 24 ms 
+ 294.025 L1 695 mm st 2 sig 32 amb 40 age 20 ms 
+ 294.057 S2 179 mm st 0 sig 3728 amb 40 age 23 ms PATH
+ 297.252  BIN
+ 297.300 hello proto_ver=1 fw_major=0 fw_minor=7 reset_cause=2 git_hash=186769212 dirty=0 features=13 course= last_fault_code=2 last_fault_pc=0
+ 301.814 event t=304936 F_IMU_TIMEOUT arg=0
+ 308.714 event t=311857 F_IMU_TIMEOUT arg=0
+ 317.122 event t=320238 F_IMU_TIMEOUT arg=0
+ 329.824 event t=332948 F_IMU_TIMEOUT arg=0
+ 350.710 event t=353847 F_IMU_TIMEOUT arg=0
+ 357.689 param_val id=753 value=0.200000003 result=0
+ 357.800 param_val id=754 value=0.200000003 result=0
+ 357.831 event t=360946 F_IMU_TIMEOUT arg=0
+ 357.895 param_val id=755 value=0.200000003 result=0
+ 357.990 param_val id=756 value=0.5 result=0
+ 358.101 param_val id=759 value=1 result=0
+ 358.197 param_val id=760 value=0.800000012 result=0
+ 359.198 param_val id=753 value=0.200000003 result=0
+ 359.294 param_val id=754 value=0.150000006 result=0
+ 359.326 event t=362474 EV_PARAM arg=754
+ 359.389 param_val id=754 value=0.150000006 result=0
+ 359.500 param_val id=755 value=0.0799999982 result=0
+ 359.532 event t=362674 EV_PARAM arg=755
+ 359.596 param_val id=755 value=0.0799999982 result=0
+ 359.693 param_val id=756 value=0.300000012 result=0
+ 359.723 event t=362875 EV_PARAM arg=756
+ 359.786 param_val id=756 value=0.300000012 result=0
+ 359.898 param_val id=759 value=0 result=0
+ 359.929 event t=363074 EV_PARAM arg=759
+ 359.993 param_val id=759 value=0 result=0
+ 360.088 param_val id=760 value=0 result=0
+ 360.120 event t=363275 EV_PARAM arg=760
+ 360.200 param_val id=760 value=0 result=0
+ 362.520 event t=365656 F_IMU_TIMEOUT arg=0
+ 367.114 event t=370240 F_IMU_TIMEOUT arg=0
+ 395.312 event t=398446 F_IMU_TIMEOUT arg=0
+ 396.186 ack type=34 seq=21 result=0
+ 408.616 event t=411738 F_IMU_TIMEOUT arg=0
+ 414.720 event t=417840 F_IMU_TIMEOUT arg=0
+ 415.420 event t=418553 F_IMU_TIMEOUT arg=0
+ 432.269 BIN, #TEXT returns> IMU
+ 432.301 IMU alive  w 4.90 -4.76 -2.25 deg/s  T 19.9 C
+ 432.349 roll -0.24 pitch -5.13 deg  bg -2.228 deg/s  n 353449 drop 377 sat 0 glitch 3248/10264 spi 16
+ 434.479 > EKF
+ 434.528 EKF x -0.0 y -0.0 mm th -4.41 deg bg -2.229 deg/s s 1.0000 STILL
+ 434.558 sigma x 10.0 y 10.0 mm th 0.53 deg bg 0.009 deg/s; slips 4, step 158 us
+ 434.574 ZUPT acc 283 rej 150 nis 1.19
+ 434.590 edge acc 0 rej 0 nis 0.00
+ 434.606 face acc 0 rej 0 nis 0.00
+ 434.621 heading acc 0 rej 0 nis 0.00
+ 434.637 point acc 0 rej 0 nis 0.00
+ 445.656 > BIN
+ 445.702 hello proto_ver=1 fw_major=0 fw_minor=7 reset_cause=2 git_hash=186769212 dirty=0 features=13 course= last_fault_code=2 last_fault_pc=0
+ 459.820 event t=462957 F_IMU_TIMEOUT arg=0
+ 464.794 ack type=34 seq=24 result=0
+ 464.809 mode AUTO state AUTO_INIT flags STILL|IMU_OK|VL_OK seg 0 wp 255 gnd L UNKNOWN R FAR
+ 464.826 event t=467985 EV_MODE AUTO
+ 464.842 event t=467985 EV_STATE NONE -> AUTO_INIT
+ 468.925 event t=472038 F_IMU_TIMEOUT arg=0
+ 475.526 event t=478656 F_IMU_TIMEOUT arg=0
+ 481.626 event t=484754 F_IMU_TIMEOUT arg=0
+ 482.626 event t=485738 F_IMU_TIMEOUT arg=0
+ 501.716 event t=504837 F_IMU_TIMEOUT arg=0
+ 505.021 event t=508144 F_IMU_TIMEOUT arg=0
+ 521.028 event t=524157 F_IMU_TIMEOUT arg=0
+ 524.811 mode FAULT state NONE flags STILL|FAULT|IMU_OK|VL_OK seg 0 wp 255 gnd L UNKNOWN R FAR
+ 524.827 event t=527985 F_INIT arg=0
+ 524.827 event t=527985 EV_STATE AUTO_INIT -> NONE
+ 524.844 event t=527985 EV_MODE FAULT

@@ -1,0 +1,3 @@
+rx_idx,rx_time_s,seq,proto_ver,fw_major,fw_minor,reset_cause,git_hash,dirty,features,course,last_fault_code,last_fault_pc
+1,1.5216,0,1,0,7,2,154820067,0,13,,2,0
+101,31.5676,100,1,0,7,2,154820067,0,13,,2,0

@@ -1,0 +1,4 @@
+t_s,action,line,yaml_leg,s_m,x_mm,y_mm,wp_id,hold_s,still,note
+56.60,begin,1,1,0.000,0,0,,,,
+125.03,pause,1,1,16.442,16442,17,,,,
+172.26,end,1,1,16.442,16442,45,,,,
