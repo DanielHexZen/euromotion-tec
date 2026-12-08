@@ -1,0 +1,52 @@
+   1.524 hello proto_ver=1 fw_major=0 fw_minor=7 reset_cause=2 git_hash=186769212 dirty=0 features=13 course= last_fault_code=0 last_fault_pc=0
+   1.582 mode IDLE state NONE flags STILL|IMU_OK|VL_OK seg 0 wp 255 gnd L UNKNOWN R FAR
+  11.417 BIN, #TEXT returns> P751?
+  11.418 P751 evd_obs_extra=1.00000e-01 m
+  11.420 > P753?
+  11.423 P753 evd_obs_depth=5.00000e-01 m
+  11.424 > P754?
+  11.427 P754 evd_vy_out=1.50000e-01 m/s
+  11.428 > P755?
+  11.431 P755 evd_vy_back=8.00000e-02 m/s
+  11.432 > P756?
+  11.434 P756 evd_ay=3.00000e-01 m/s2
+  11.435 > P759?
+  11.437 P759 evd_en=0.0 bool
+  11.438 > P760?
+  11.440 P760 evd_fly_range=0.0 m
+  12.613 > P751=0.05
+  12.617 P751 evd_obs_extra=5.00000e-02 m
+  12.618 > P751?
+  12.621 P751 evd_obs_extra=5.00000e-02 m
+  12.622 > P753=0.2
+  12.625 P753 evd_obs_depth=2.00000e-01 m
+  12.626 > P753?
+  12.629 P753 evd_obs_depth=2.00000e-01 m
+  12.630 > P754=0.2
+  12.633 P754 evd_vy_out=2.00000e-01 m/s
+  12.634 > P754?
+  12.637 P754 evd_vy_out=2.00000e-01 m/s
+  12.638 > P755=0.2
+  12.641 P755 evd_vy_back=2.00000e-01 m/s
+  12.642 > P755?
+  12.644 P755 evd_vy_back=2.00000e-01 m/s
+  12.646 > P756=0.5
+  12.648 P756 evd_ay=5.00000e-01 m/s2
+  12.649 > P756?
+  12.652 P756 evd_ay=5.00000e-01 m/s2
+  12.653 > P759=1.0
+  12.655 P759 evd_en=1.00000e+00 bool
+  13.755 N
+  13.760 hello proto_ver=1 fw_major=0 fw_minor=7 reset_cause=2 git_hash=186769212 dirty=0 features=13 course= last_fault_code=0 last_fault_pc=0
+  26.327 ack type=34 seq=0 result=0
+  26.340 event t=34207 EV_MODE AUTO
+  26.342 event t=34207 EV_STATE NONE -> AUTO_INIT
+  26.343 event t=34207 EV_STATE AUTO_INIT -> AUTO_SEG
+  26.345 event t=34207 EV_STATE AUTO_SEG -> AUTO_DRIVE
+  26.383 mode AUTO state AUTO_DRIVE flags IMU_OK|VL_OK seg 0 wp 255 gnd L UNKNOWN R FAR
+  28.200 event t=36067 EV_STATE AUTO_DRIVE -> AUTO_EVADE
+  28.283 mode AUTO state AUTO_EVADE flags EVADE|IMU_OK|VL_OK seg 0 wp 255 gnd L UNKNOWN R FAR
+  37.560 event t=45427 EV_STATE AUTO_EVADE -> AUTO_DRIVE
+  37.583 mode AUTO state AUTO_DRIVE flags SLIP|IMU_OK|VL_OK seg 0 wp 255 gnd L UNKNOWN R FAR
+  37.836 ack type=33 seq=1 result=0
+  37.840 event t=45707 EV_STATE AUTO_DRIVE -> AUTO_STOPPED

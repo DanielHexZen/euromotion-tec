@@ -1,0 +1,400 @@
+% MR2006B Assessment 3, IEEE conference template (IEEEtran). Numbers: numbers.tex, written by analysis/make_figs.py.
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[hidelinks]{hyperref}
+\input{numbers}
+\newcommand{\Ts}{T_s}
+
+\begin{document}
+
+\title{Discrete-Time Speed Control, Obstacle Avoidance and Waypoint Navigation on a Differential-Drive Scale Vehicle\thanks{Assessment 3, Industrial Automation (MR2006B.602), Module 4: Control, Prof.\ Juan Carlos Tud\'on, December 2026.}}
+
+\author{%
+\IEEEauthorblockN{Isaac Sebastian Hovmand}
+\IEEEauthorblockA{\textit{A01832781}\\Tecnol\'ogico de Monterrey\\Monterrey, Mexico}
+\and
+\IEEEauthorblockN{Thomas Michael Resch}
+\IEEEauthorblockA{\textit{A01832776}\\Tecnol\'ogico de Monterrey\\Monterrey, Mexico}
+\and
+\IEEEauthorblockN{Jan Mosler}
+\IEEEauthorblockA{\textit{A01833812}\\Tecnol\'ogico de Monterrey\\Monterrey, Mexico}
+\and
+\IEEEauthorblockN{Daniel Appel}
+\IEEEauthorblockA{\textit{A01833285}\\Tecnol\'ogico de Monterrey\\Monterrey, Mexico}}
+
+\maketitle
+\thispagestyle{plain}
+\pagestyle{plain}
+
+\begin{abstract}
+We present the discrete-time control system of a self-built differential-drive vehicle and its experimental tests. All control runs on one STM32F446 microcontroller at \SI{50}{Hz}. The plant is identified from floor tests with least-squares ARX models (validation $R^2\ge\RLonStep$). The wheel-speed PI loop is analysed by root locus and pole placement, and the path controller is a state feedback designed by pole placement. In Test~1 the mean speed error is below \SI{0.2}{\percent} at 0.20, 0.25 and \SI{0.30}{m/s}, with a mean start-up peak of \SI{\PkMean}{\percent}. In Test~2 the vehicle detects a static obstacle, changes its lateral offset by \SI{0.41}{m} without stopping to plan, and returns to the path; two runs completed this without contact, while other attempts stopped early. In Test~3 the controller keeps the \emph{estimated} cross-track error at \SI{\EyRms}{mm} RMS, but tape measurements show a true error of 30 to \SI{180}{mm} after \SI{16}{m} and \SI{1.19}{m} after the second leg. The full \SI{128}{m} circuit was not completed. The limit is localization, not control, and we explain why.
+\end{abstract}
+
+\begin{IEEEkeywords}
+discrete-time control, pole placement, root locus, ARX model, state feedback, obstacle avoidance, waypoint navigation, extended Kalman filter, embedded systems
+\end{IEEEkeywords}
+
+%======================================================================
+\section{Introduction}
+The EuroMotion challenge asks for a scale vehicle that drives a paved circuit, the Jard\'in de las Carreras, on its own. This paper covers the three experimental tests of the final assessment:
+\begin{enumerate}
+\item track a variable speed profile with a steady-state error below \SI{2}{\percent} and little overshoot;
+\item detect a static obstacle and drive around it within safety margins;
+\item follow a predefined waypoint sequence with a cross-track error below a threshold, which we set to \SI{0.15}{m}.
+\end{enumerate}
+In each test the control law must run on the microcontroller at a fixed sampling period, and a monitoring interface must show the main signals.
+
+The three controllers form one cascade. The speed loop of Test~1 is the inner loop of the path controller of Test~3, and Test~2 only changes the lateral reference of that path controller. 
+
+%======================================================================
+\section{Experimental Platform}\label{sec:sys}
+\subsection{Vehicle}
+The vehicle (Fig.~\ref{fig:car}) has two driven wheels (track $b=\SI{223}{mm}$) and passive casters. It has no steering linkage. It steers through the speed difference of the wheels, so the yaw rate $\omega$ replaces the steering angle in this paper. Table~\ref{tab:hw} lists the components.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.40\columnwidth]{figs/vehicle.jpg}
+\caption{The vehicle during assembly: Nucleo board in the centre, two H-bridges at the back, battery at the front.}
+\label{fig:car}
+\end{figure}
+
+\begin{table}[t]
+\caption{Main Components}\label{tab:hw}
+\centering\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Function & Part \\ \midrule
+Controller & NUCLEO-F446RE (Cortex-M4F) \\
+Actuators & 2 DC gearmotors, 2 BTS7960 H-bridges, 3S LiPo \\
+Wheel speed & Hall encoders, \SI{0.0635}{mm} per count \\
+Heading & LSM6DS3 IMU, read at about \SI{820}{Hz} \\
+Obstacles & 2 VL53L1X time-of-flight sensors, front (F1, F2) \\
+Path edge & 1 VL53L1X, right side, tilted down \\
+Monitoring & USB serial (115\,200~Bd), HC-12 radio (19\,200~Bd) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Control Architecture}
+Fig.~\ref{fig:arch} shows the cascade. Every \SI{20}{ms} one control slot runs the state estimator, the mission logic, the path controller and both wheel controllers, in this order. The extended Kalman filter (EKF) estimates
+$[x,\,y,\,\theta,\,b_g,\,s]^\top$: position, heading, gyro bias and odometry scale. It takes distance from the encoders and heading from the gyro. At standstill it learns the bias. Path-edge detections can correct the position. Innovations are gated with a chi-square test~\cite{barshalom2001}.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\scriptsize,
+ b/.style={draw,rounded corners=1pt,align=center,minimum height=8mm,minimum width=15.5mm,inner sep=1.5pt}]
+\node[b] (m) {Mission,\\waypoints};
+\node[b,right=5.5mm of m] (p) {Path state\\feedback};
+\node[b,right=5.5mm of p] (w) {Wheel P+PI\\+feedforward};
+\node[b,right=5.5mm of w] (v) {Motors,\\vehicle};
+\node[b,above=6mm of p] (e) {Avoidance\\planner};
+\node[b,below=7mm of p] (k) {EKF};
+\node[b,above=6mm of v] (f) {ToF F1, F2};
+\node[b,below=7mm of v] (s) {Encoders,\\gyro};
+\draw[->] (m)--(p);
+\draw[->] (p)--node[above]{$v,\omega$}(w);
+\draw[->] (w)--node[above]{$u$}(v);
+\draw[->] (e)--node[right]{$y_\mathrm{off}$}(p);
+\draw[->] (f)--(e);
+\draw[->] (v)--(f);
+\draw[->] (v)--(s);
+\draw[->] (s)--(k);
+\draw[->] (k)--node[right]{$\hat x,\hat y,\hat\theta$}(p);
+\draw[->] (k)-|(m);
+\draw[->] (w|-s)--node[right,pos=.6]{$\hat v_{L,R}$}(w);
+\end{tikzpicture}
+\caption{Control cascade. All blocks except motors and sensors run in one \SI{50}{Hz} slot on the microcontroller.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Sampling Period and Real-Time Execution}\label{sec:rt}
+We use $\Ts=\SI{20}{ms}$. One encoder count per period equals \SI{3.2}{mm/s}, so a shorter period makes the speed signal too coarse. The closed speed loop settles in about 19 periods (Section~\ref{sec:t1}), which is enough for a digital design~\cite{astrom1997}.
+
+A hardware timer gives a \SI{1}{kHz} tick that latches both encoders and releases the slots. The firmware never blocks after start-up, and it measures its own timing. The control slot took at most \SI{344}{\micro s} of \SI{20}{ms}. In most sessions the period stayed within $\pm$\SI{25}{\micro s}, and at worst within $\pm$\SI{130}{\micro s}. The CPU load was at most \SI{\CpuMax}{\percent}. The overrun counter was \OvrMax{} in all runs with binary telemetry (runs A to E of Test~3 and avoidance run~E2).
+
+Four timing reports outside these runs contain one isolated pause of 0.7 to \SI{3.4}{s}. During three of them the vehicle was standing shortly after the USB debug probe had been connected. A halt by the debugger is the likely cause, but we did not confirm it.
+
+\subsection{Monitoring Interface}
+Our ground-station program receives binary frames with checksums: \SI{10}{Hz} for pose, speed, yaw rate, duty, cross-track error, course segment, vehicle state and front range, and \SI{1}{Hz} for battery, uncertainty and CPU load. It plots the signals live over the course map (Fig.~\ref{fig:gui}), shows state changes and faults in a banner, and logs everything. Two signals are not plotted: the front range is shown in the console and logged, and the speed reference is not part of the telemetry. We reconstruct it from the known profile. Frame loss was \SI{0.00}{\percent} over USB in four of the five course runs; in run~D the laptop went to sleep for about \SI{\GapLog}{s}. A standstill radio test lost \SI{0.26}{\percent}. The transmitting radio disturbs the IMU, so all autonomous runs were logged over USB.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.97\textwidth]{figs/gui.pdf}
+\caption{Plot panel of the ground station for run~B of Test~3 (legs 1 to 3, with an operator pause from 36 to \SI{111}{s}). The panel was redrawn by feeding the recorded serial data back into the program.}
+\label{fig:gui}
+\end{figure*}
+
+%======================================================================
+\section{Plant Identification}\label{sec:id}
+We excited the vehicle on the floor with open-loop duty signals and logged both encoders every $\Ts$. The inputs are the common duty $u$ and the differential duty $\delta=(u_R-u_L)/2$; the outputs are the speed $v$ and the yaw rate $r$. A DC motor with inertia is a first-order system. The speed is a count difference, so it is the mean over one period and depends on the duty of the current and the previous interval. With $u[k]$ applied from $k$ to $k+1$, this gives the ARX model
+\begin{equation}
+v[k{+}1]=a\,v[k]+b_0u[k]+b_1u[k{-}1].
+\label{eq:arx}
+\end{equation}
+Stacking all samples in $Y=\Phi\,\Theta$, the least-squares estimate~\cite{ljung1999} is
+\begin{equation}
+\hat\Theta=(\Phi^\top\Phi)^{-1}\Phi^\top Y .
+\end{equation}
+The yaw model has the same form with input $\delta$, plus a small term in $u$ for the left/right motor mismatch.
+
+Table~\ref{tab:id} lists the results. Each model was trained on one experiment and then simulated in free run, without measured outputs, on other experiments (Fig.~\ref{fig:id}). The two axes agree with each other: kinematics require $K_r=2K/b=\LatKchk$, and the independent yaw test gives \LatK. At low duty the model runs about \SI{10}{\percent} fast because it has no Coulomb friction. The feedforward covers this effect.
+
+\begin{table}[t]
+\caption{Identified ARX Models ($\Ts=\SI{20}{ms}$)}\label{tab:id}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & Speed $v$ (m/s) & Yaw rate $r$ (rad/s) \\ \midrule
+$a$ & \LonAone & \LatAone \\
+$b_0,\ b_1$ & \LonBzero,\ \LonBone & \LatBzero,\ \LatBone \\
+Gain, time constant & \LonK,\ \SI{\LonTau}{ms} & \LatK,\ \SI{\LatTau}{ms} \\
+Training $R^2$ & \RLonTrain\ (PRBS) & \RLatTrain\ (double lane ch.) \\
+Validation $R^2$ & \RLonStep\ (steps), \RLonChirp\ (chirp) & \RLatVal\ (lane ch.) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figs/ident.pdf}
+\caption{Validation on data not used for the fit, free-run simulation. Left: speed steps. Right: yaw rate in a lane change.}
+\label{fig:id}
+\end{figure}
+
+%======================================================================
+\section{Test 1: Longitudinal Velocity Control}\label{sec:t1}
+\subsection{Controller}
+Each wheel has its own controller. The speed estimate is filtered with $\hat v[k]=\tfrac12\hat v[k{-}1]+\tfrac12 v[k]$. With $e=v_\mathrm{cmd}-\hat v$ the law is
+\begin{equation}
+\begin{aligned}
+u[k]&=u_\mathrm{ff}[k]+K_p\,e[k]+I[k],\\
+I[k{+}1]&=I[k]+K_i\Ts\,e[k],
+\end{aligned}
+\label{eq:pi}
+\end{equation}
+where $u_\mathrm{ff}=K_s\,\mathrm{sgn}(v_\mathrm{cmd})+K_v\left(v_\mathrm{cmd}+\tau_m\dot v_\mathrm{ref}\right)$ is the inverse motor model. The integrator has a limit and stops when the duty saturates. A slow outer position loop, $v_\mathrm{cmd}=v_\mathrm{ref}+2\,(x_\mathrm{ref}-x)$, plus a synchronisation term between the wheels, removes accumulated distance error.
+
+\subsection{Root Locus and Pole Placement}
+With the filter and~\eqref{eq:arx}, the closed speed loop has the characteristic polynomial
+\begin{multline}
+(z-1)(z-a)(z-\tfrac12)\\
++\tfrac12(b_0z+b_1)\big(K_p(z-1)+K_i\Ts\big)=0 .
+\label{eq:cl}
+\end{multline}
+The integrator gives zero steady-state error for a constant reference. The specification is a well-damped response ($\zeta=0.85$) with $\omega_n=\SI{10}{rad/s}$, which is more than six times faster than the path loop of Test~3. The target poles are $z=e^{s\Ts}=\DesRe\pm j\,\DesIm$. Inserting them in~\eqref{eq:cl} gives two linear equations for the two gains:
+\begin{equation}
+K_p=\PPkp,\qquad K_i=\PPki .
+\end{equation}
+The third pole follows at $z=\PPthree$.
+
+The vehicle runs $K_p=0.45$ and $K_i=8.98$. These values came from an earlier tuning with the SIMC rules~\cite{skogestad2003} on a step-response model. We chose the round specification above to describe that loop in pole-placement terms: the deployed gains differ from the placed ones by only \SI{\DevKp}{\percent} and \SI{\DevKi}{\percent}, so we did not change them. Their poles are $\PolRe\pm j\,\PolIm$ and $\PolThree$ ($\omega_n=\SI{\PolWn}{rad/s}$, $\zeta=\PolZeta$).
+
+Fig.~\ref{fig:rl} shows the root locus over a common factor on both gains. The PI zero at $z=\PIzero$ pulls the branches into the unit circle. In the model, the loop stays stable until the gain is \GainMargin{} times higher. The calculated step response without feedforward has \SI{\StepOs}{\percent} overshoot and settles to \SI{2}{\percent} in \SI{\StepTs}{s}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.80\columnwidth]{figs/rlocus.pdf}
+\caption{Root locus of the discrete speed loop on the identified model. The deployed poles almost coincide with the placed poles.}
+\label{fig:rl}
+\end{figure}
+
+\subsection{Results}
+The reference in the autonomous runs is variable. It ramps with \SI{0.3}{m/s^2} to \SI{0.30}{m/s} and drops to \SI{0.25}{m/s} whenever a front sensor reads less than \SI{0.6}{m}. One run also used \SI{0.20}{m/s}. Fig.~\ref{fig:speed} shows the start of run~D. The model in the figure is the complete cascade simulated on~\eqref{eq:arx}, with no parameter adjusted to this run.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figs/speed.pdf}
+\caption{Test 1, start of run~D: speed, tracking error and duty. The reference drops to \SI{0.25}{m/s} three times because the front sensors see the ground.}
+\label{fig:speed}
+\end{figure}
+
+\begin{table}[t]
+\caption{Test 1: Steady-State Speed (Encoder Measurement)}\label{tab:v}
+\centering\footnotesize
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+Reference & Mean & Mean error & Std.\ dev. & Samples \\
+(mm/s) & (mm/s) & (\%) & (mm/s) & \\ \midrule
+200 & \VTwenty & \ETwenty & \STwenty & \NTwenty \\
+250 & \VTwentyFive & \ETwentyFive & \STwentyFive & \NTwentyFive \\
+300 & \VThirty & \EThirty & \SThirty & \NThirty \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:v} gives the steady-state results. The mean error is far below the \SI{2}{\percent} limit at all three speeds. The standard deviation is close to one encoder count per period. The \SI{250}{mm/s} row uses the avoidance runs, without the two short slow-downs described in Section~\ref{sec:t2}.
+
+Over \Nramp{} undisturbed starts, the highest sample after the ramp was on average \SI{\PkMean}{\percent} above the reference, and \SI{\PkMax}{\percent} in the worst case. The model predicts \SI{\SimPk}{\percent}. After a step from 0.30 to \SI{0.25}{m/s} the speed fell briefly to \SI{0.232}{m/s} before it recovered in about \SI{0.5}{s}. The speed is measured with the encoders. Tape measurements agree with the encoder distance within about \SI{0.3}{\percent}, so the conclusion also holds for the true speed.
+
+%======================================================================
+\section{Test 2: Obstacle Avoidance}\label{sec:t2}
+\subsection{Control Strategy}
+The avoidance is a cascade. A planner computes a lateral offset $y_\mathrm{off}$, the path state feedback of Section~\ref{sec:t3} tracks it, and the wheel loops of Test~1 execute the result. The closed-loop poles are therefore those of the path design, and no extra gain is tuned for the avoidance.
+
+\textbf{Detection.} F1 and F2 measure the range about every \SI{20}{ms}, and a median of three samples removes outliers. Planning starts when an obstacle point is closer than \SI{0.8}{m} to the axle, which is \SI{0.6}{m} from the sensors.
+
+\textbf{Plan.} The points are transformed to path coordinates $(s_o,y_o)$. The blocked band is $[\min y_o-m,\ \max y_o+m]$ with
+\begin{equation}
+m=\tfrac12 w_\mathrm{veh}+0.10+0.05=\SI{0.325}{m}.
+\end{equation}
+The last two terms are the safety margin and an allowance for unseen obstacle width. The planner picks the free offset nearest to the path inside the corridor. With the sensors at $\pm\SI{0.08}{m}$ this gives $y_\mathrm{off}=\SI{-0.405}{m}$, so nominally \SI{0.15}{m} remain between the vehicle side ($w_\mathrm{veh}=\SI{0.35}{m}$) and the outermost detected point. Only the right side is used, because only that side has an edge sensor.
+
+\textbf{Execution.} The offset follows a trapezoidal profile (\SI{0.2}{m/s}, \SI{0.5}{m/s^2}) while the speed drops to \SI{0.25}{m/s}. It returns to zero once the vehicle has passed the obstacle.
+
+\textbf{Safety net.} Independently of the planner, the vehicle brakes when the range is below
+\begin{equation}
+d_\mathrm{stop}=0.1\,|v|+\frac{v^2}{2\cdot0.5}+0.15\ \text{m},
+\end{equation}
+which is \SI{0.27}{m} at \SI{0.3}{m/s}. In a separate test with a box at \SI{0.45}{m/s}, the brake triggered at \SI{0.36}{m} and the vehicle stopped \SI{0.24}{m} in front of it. During the avoidance itself, the vehicle holds its speed at zero while a point lies inside its swept width and the stopping distance.
+
+\subsection{Results}
+The tests took place in a classroom with a static obstacle on the path. Fig.~\ref{fig:evade} and Table~\ref{tab:evade} show the two complete runs. Both passed the obstacle without contact. The heading changes smoothly up to \SI{\ThB}{\degree}, and the vehicle reaches the planned offset within \SI{16}{mm}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figs/evade.pdf}
+\caption{Test 2. Top: estimated path of the axle centre in both runs. Below: front range, heading and speed of run~E2.}
+\label{fig:evade}
+\end{figure}
+
+\begin{table}[t]
+\caption{Test 2: Complete Avoidance Runs}\label{tab:evade}
+\centering\footnotesize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & Run E1 (3 Dec) & Run E2 (4 Dec) \\ \midrule
+Planned / reached offset (cm) & 40.5 / \YoffA & 40.5 / \YoffB \\
+Largest heading change & \SI{\ThA}{\degree} & \SI{\ThB}{\degree} \\
+Offset after the return & $<\SI{20}{mm}$ & \SI{\BackB}{mm}, then stopped \\
+Contact (observed) & none & none \\
+Control-slot overruns & not logged & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two limits were visible. First, both runs slowed down beside the obstacle, run~E2 to \SI{\VminB}{mm/s} for a moment. The front sensors reported targets at 0.1 to \SI{0.25}{m} that were not there. We attribute this to the range ambiguity of the sensor: in short-distance mode, a bright target beyond the range can appear close. Second, the avoidance is not yet reliable. The logs contain about a dozen classroom attempts with avoidance enabled, including all debugging, and only these two completed the manoeuvre. The others ended in a hold, a protective stop, a fault stop or an operator stop. At least one of them had passed the obstacle and faulted on the way back, because the mission logic ended the manoeuvre while the vehicle was still \SI{0.2}{m} off the path. We corrected this before run~E1. After passing its obstacle, run~E1 met a second one and stopped in front of it.
+
+%======================================================================
+\section{Test 3: Waypoint-Based Path Navigation}\label{sec:t3}
+\subsection{State-Feedback Path Controller}
+The course is a closed polygon of six straight legs, measured with a tape (\SI{\Lap}{m}). Its corners W1 to W5 and the start point form the waypoint sequence. At each corner the vehicle stops, turns on the spot and continues. The mission waypoints with their \SI{10}{s} stops were not yet stored in the map.
+
+On a leg, with cross-track error $e_y$ and heading error $e_\psi$, the linearized kinematics~\cite{siegwart2011} with a zero-order hold are
+\begin{equation}
+\begin{bmatrix}e_y\\e_\psi\end{bmatrix}_{k+1}\!=
+\begin{bmatrix}1&v\Ts\\0&1\end{bmatrix}
+\begin{bmatrix}e_y\\e_\psi\end{bmatrix}_k+
+\begin{bmatrix}v\Ts^2/2\\\Ts\end{bmatrix}\omega_k .
+\label{eq:ss}
+\end{equation}
+The pair is controllable for $v\neq0$. We use the state feedback
+\begin{equation}
+\omega=-k_\psi e_\psi-k_y(e_y-y_\mathrm{off}),\quad
+k_\psi=2\zeta\omega_n,\quad k_y=\frac{\omega_n^2}{v},
+\label{eq:law}
+\end{equation}
+with $\omega_n=\SI{1.5}{rad/s}$ and $\zeta=0.7$. Scheduling $k_y$ with the speed keeps the poles fixed when the speed changes.
+
+Equation~\eqref{eq:law} places the poles of the continuous model. We checked it in discrete time. The target poles are $z=e^{s\Ts}=\PathRe\pm j\,\PathIm$. At \SI{0.30}{m/s}, Ackermann's formula on~\eqref{eq:ss} gives $k_y=\KyD$ and $k_\psi=\KpsiD$, against the implemented \KyC{} and \KpsiC. The implemented gains give poles at $\PathDRe\pm j\,\PathDIm$ with $\zeta=\PathDZ$, so the difference is negligible at \SI{50}{Hz}.
+
+We then added the wheel loops of Test~1 to the model, which gives an eighth-order linear system. Its dominant poles keep $\omega_n=\SI{\CasWn}{rad/s}$ and $\zeta=\CasZ$, so the inner loop is fast enough. A step in $y_\mathrm{off}$ has \SI{\CasOs}{\percent} overshoot and settles to \SI{5}{\percent} in \SI{\CasTs}{s}. The turn on the spot follows an angle profile with a proportional heading loop ($k=\SI{2}{s^{-1}}$, pole at $z=0.96$).
+
+\subsection{Results}
+Fig.~\ref{fig:nav} shows the runs on the circuit, and Table~\ref{tab:nav} lists how far they came. The controller does its job: in run~D the estimated cross-track error on legs 1 and 2 was \SI{\EyRms}{mm} RMS and at most \SI{\EyMax}{mm}. In runs A to E, the estimated position at the corner stops was always within \SI{\MissMax}{mm} of the waypoint (\MissN{} stops).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.97\textwidth]{figs/nav.pdf}
+\caption{Test 3. Left: course with waypoints and the estimated trajectories of three runs (run~D has a logging gap on leg~3). Right: true offset on leg~1 from tape measurements, compared with the estimated cross-track error.}
+\label{fig:nav}
+\end{figure*}
+
+\begin{table}[t]
+\caption{Test 3: Runs With Tape Values or Full Telemetry}\label{tab:nav}
+\centering\footnotesize
+\begin{tabular}{@{}llll@{}}
+\toprule
+Run & Last WP & True offset (tape) & End of run \\ \midrule
+0 & W3$^{a}$ & leg 3: several metres$^{b}$ & edge fault, leg 4 \\
+1 & W1 & \SI{32}{mm} at \SI{16}{m} & operator stop, leg 2 \\
+2 & W2 & \SI{105}{mm} at \SI{16}{m} & operator stop, leg 3 \\
+A & W2 & \SI{30}{mm} at W1 & edge fault, leg 3 \\
+B & W2 & 0.18, \SI{1.19}{m} at W1, W2 & edge fault, leg 3 \\
+C & W1 & not measured & edge fault, leg 2 \\
+D & W2 & \SI{130}{mm} at \SI{16}{m} & operator stop, leg 3$^{c}$ \\
+E & W1 & not measured & operator stop at W1 \\
+\bottomrule
+\multicolumn{4}{@{}l}{$^{a}$By the estimate. $^{b}$Estimated by eye. $^{c}$After an edge correction.}
+\end{tabular}
+\end{table}
+
+The tape tells a different story. At the end of leg~1 the true offset was 30 to \SI{180}{mm}, always to the right, and four of five measured runs were inside the \SI{0.15}{m} threshold. After the second leg the only taped run was \SI{1.19}{m} off. The EKF did not see these errors on legs 1 and~2. On leg~3 the edge sensor then met a raised rubber joint. In runs A and~B the joint was not yet in the map, and the safety interlock stopped the vehicle.
+
+For run~D the joint was in the map as a position reference. The contact falls into the logging gap, so we infer it: \AidN{} filter updates were accepted during the gap, and afterwards the estimated cross-track error was up to \SI{\AidEy}{m}. The edge thus probably revealed about \SI{1.5}{m} of hidden drift. The path controller answered the jump with a sharp turn, and the operator stopped the run. Three further runs on 2~December also ended on leg~3. No run completed the circuit, so Test~3 is only partly fulfilled.
+
+%======================================================================
+\section{Discussion}\label{sec:disc}Table~\ref{tab:sum} compares the results with the requirements.
+
+\begin{table}[t]
+\caption{Results Against the Requirements}\label{tab:sum}
+\centering\footnotesize
+\begin{tabular}{@{}p{3.55cm}p{3.05cm}l@{}}
+\toprule
+Requirement & Result & Status \\ \midrule
+Speed error $<\SI{2}{\percent}$ & $\le\SI{0.11}{\percent}$ (mean) & met \\
+Minimal overshoot & \SI{\PkMean}{\percent} mean, \SI{\PkMax}{\percent} max. & met \\
+No deadline misses in the runs & 0 overruns$^{a}$ & met \\
+Collision-free avoidance & 2 of about 12 attempts & partly \\
+Cross-track error $<\SI{0.15}{m}$ & leg 1: 4 of 5 runs & partly \\
+All waypoints reached & W1, W2 repeatedly & not met \\
+\bottomrule
+\multicolumn{3}{@{}l}{$^{a}$Runs with binary telemetry.}
+\end{tabular}
+\end{table}
+
+\textbf{Control is not the bottleneck.} A feedback loop can only remove errors that it can measure. The path loop holds the estimate within millimetres, while the estimate itself drifts. Higher gains would not change this. Run~D also shows that a late correction is a problem of its own: a jump of \SI{1.5}{m} drives the linear path law into its yaw-rate limit. Corrections must come early and often, or the path must be re-planned.
+
+\textbf{Why the estimate drifts.} Heading comes from integrating a gyro, and a heading error $\Delta\theta$ over a leg of length $L$ gives an offset $L\,\Delta\theta$. Only \SI{0.5}{\degree} over \SI{16}{m} already costs \SI{0.14}{m}. We found several sources:
+\begin{itemize}
+\item \emph{Start bias.} With one second of bias learning, leg~1 ended \SI{0.88}{m} off. With at least \SI{20}{s} it was 0.16 to \SI{0.28}{m}.
+\item \emph{Start alignment.} Placing the wheels against a straight bar instead of aligning by eye reduced this to 0.03 to \SI{0.10}{m} in the next runs.
+\item \emph{Vibration.} While driving, the gyro showed an extra rate that is absent at standstill. A soft mount halved it, and a constant corrects the rest.
+\item \emph{Wheel slip.} On the paving, the wheel difference showed \SI{33}{\degree} of false rotation on a straight leg. Encoders are therefore used only for distance. Caster effects also limited the odometry calibration~\cite{borenstein1996}.
+\end{itemize}
+The cause of the large error after W1 is open. The corner angle on the course was never measured, so a wrong map is as likely as a wrong turn.
+
+\textbf{Weak points of our evidence.} The drift corrections were fitted to one to four runs each and were not verified with independent runs. Only one run has a tape value at W2. The avoidance was tested indoors only.
+
+\textbf{Next steps.} (1)~Measure the corner angles. (2)~Drive leg~1 in both directions to separate floor slope from vehicle error. (3)~Use absolute references on every leg, such as path edges and the waste bins. (4)~Tilt the front sensors up and filter false short ranges by signal strength. (5)~Store the mission waypoints and repeat the full circuit.
+
+%======================================================================
+\section{Conclusions and Learning Reflection}\label{sec:conc}
+We built one discrete-time control cascade for speed, avoidance and navigation and ran it at \SI{50}{Hz} on a microcontroller. The speed loop meets its specification with a large margin. The root locus and the cascade simulation on the identified model predicted the shape of its response well. The avoidance works as a lateral reference for the same path controller and passed an obstacle twice without contact, but it is not yet robust. The path controller behaves as designed, yet the full circuit failed because the position estimate drifts without absolute references.
+
+What we learned:
+\begin{itemize}
+\item \textbf{A good model saves tuning.} A few minutes of floor experiments gave a model that explains the shape of the start peak, the speed steps and the closed-loop poles. We did not retune the PI gains on the course.
+\item \textbf{Design methods connect.} Our PI gains came from a tuning rule. Pole placement and root locus showed us where these gains put the poles, and how far away instability is. We now read a gain as a pole position, not as a number to try.
+\item \textbf{Check the estimate against reality.} The live plot showed \SI{1}{mm} of error while the vehicle was more than a metre off. A chalk line and a tape were our most valuable instruments. We should have used them at every waypoint from the first run.
+\item \textbf{Change one thing at a time.} Near the deadline we added correction terms after single runs. Each one fitted the last run, but none was tested on its own. A reversed run would have told us more than another parameter.
+\item \textbf{Hardware and software are one system.} A radio that disturbs the IMU, a vibrating sensor mount and a swivelling caster cost more time than any control law. Outdoor tests on the real course must start weeks earlier.
+\item \textbf{Safety layers pay off.} The independent brake, the edge interlock and the operator stop let us test unfinished functions. They also ended most runs early, which is the right trade-off.
+\end{itemize}
+The firmware and its specification are in the project repository~\cite{repo}.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+\end{document}

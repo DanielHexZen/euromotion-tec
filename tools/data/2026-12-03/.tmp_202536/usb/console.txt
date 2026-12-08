@@ -1,0 +1,256 @@
+   1.522 hello proto_ver=1 fw_major=0 fw_minor=7 reset_cause=3 git_hash=139982861 dirty=0 features=13 course= last_fault_code=0 last_fault_pc=0
+   1.585 mode IDLE state NONE flags STILL|IMU_OK|VL_OK seg 0 wp 255 gnd L UNKNOWN R FAR
+   7.716 BIN, #TEXT returns> L
+   7.719 #define PAR_mot_d_max 1.00000e+00f
+   7.723 #define PAR_mot_d_min 0.0f
+   7.725 #define PAR_mot_slew_ol 2.00000e+00f
+   7.728 #define PAR_whl_kp_v 4.50000e-01f
+   7.731 #define PAR_whl_ki_v 8.98000e+00f
+   7.734 #define PAR_whl_i_max 3.00000e-01f
+   7.737 #define PAR_whl_kp_x 2.00000e+00f
+   7.742 #define PAR_whl_v_corr_max 1.00000e-01f
+   7.745 #define PAR_whl_tau_m 4.97500e-02f
+   7.748 #define PAR_whl_ks_l 5.24000e-02f
+   7.751 #define PAR_whl_kv_l 1.36050e+00f
+   7.754 #define PAR_whl_ks_r 6.12000e-02f
+   7.757 #define PAR_whl_kv_r 1.30770e+00f
+   7.760 #define PAR_whl_ksb_l 1.10000e-01f
+   7.763 #define PAR_whl_ksb_r 1.35000e-01f
+   7.767 #define PAR_whl_v_moving 8.00000e-03f
+   7.770 #define PAR_whl_v_stopped 3.00000e-03f
+   7.773 #define PAR_whl_v_zero 2.00000e-03f
+   7.777 #define PAR_whl_speed_alpha 5.00000e-01f
+   7.781 #define PAR_whl_fault_time 6.00000e-01f
+   7.785 #define PAR_whl_track_max 4.00000e-02f
+   7.787 #define PAR_whl_ff_norm_en 0.0f
+   7.791 #define PAR_whl_ff_u_ref 1.20000e+01f
+   7.794 #define PAR_drv_pos_tol 2.00000e-03f
+   7.797 #define PAR_drv_v_settle 2.00000e-02f
+   7.801 #define PAR_drv_settle_timeout 1.00000e+00f
+   7.805 #define PAR_drv_k_sync 3.00000e+00f
+   7.808 #define PAR_drv_v_max 4.50000e-01f
+   7.812 #define PAR_drv_w_max 2.50000e+00f
+   7.815 #define PAR_drv_a_max 3.00000e-01f
+   7.820 #define PAR_drv_a_stop 5.00000e-01f
+   7.821 #define PAR_drv_alpha_max 3.00000e+00f
+   7.826 #define PAR_drv_v_whl_max 4.50000e-01f
+   7.831 #define PAR_drv_e_ref_max 5.00000e-02f
+   7.832 #define PAR_drv_v_nom 3.00000e-01f
+   7.836 #define PAR_drv_t_acc 1.00000e+00f
+   7.841 #define PAR_drv_t_dec 1.00000e+00f
+   7.843 #define PAR_odo_m_per_cnt 6.35444e-05f
+   7.848 #define PAR_odo_scale_l 1.00084e+00f
+   7.849 #define PAR_odo_scale_r 9.99160e-01f
+   7.853 #define PAR_odo_wheelbase 2.19260e-01f
+   7.856 #define PAR_odo_backlash_l 0.0f
+   7.858 #define PAR_odo_backlash_r 0.0f
+   7.862 #define PAR_enc_mt_zero_s 1.00000e-01f
+   7.866 #define PAR_bat_ratio 5.70000e+00f
+   7.869 #define PAR_bat_tau 2.00000e-01f
+   7.872 #define PAR_bat_warn_v 1.05000e+01f
+   7.875 #define PAR_bat_cut_v 1.00000e+01f
+   7.877 #define PAR_imu_tc1 0.0f
+   7.880 #define PAR_imu_tc2 0.0f
+   7.882 #define PAR_imu_gz_scale 9.90700e-01f
+   7.886 #define PAR_imu_timeout 2.00000e-02f
+   7.891 #define PAR_imu_extrap_max 2.00000e-03f
+   7.894 #define PAR_imu_jump_max 1.74500e+00f
+   7.897 #define PAR_imu_spi_div 1.60000e+01f
+   7.901 #define PAR_att_tau 1.00000e+00f
+   7.903 #define PAR_att_acc_gate 1.00000e-01f
+   7.907 #define PAR_ekf_kd 1.00000e-04f
+   7.910 #define PAR_ekf_slip_infl 1.00000e+02f
+   7.913 #define PAR_ekf_slip_thr 1.50000e-01f
+   7.916 #define PAR_ekf_gyro_nd 2.60000e-04f
+   7.920 #define PAR_ekf_gyro_sf 3.00000e-03f
+   7.923 #define PAR_ekf_q_bg 1.00000e-10f
+   7.926 #define PAR_ekf_q_s 1.00000e-09f
+   7.930 #define PAR_ekf_q_th_enc 1.00000e-04f
+   7.933 #define PAR_ekf_zupt_floor 4.60000e-05f
+   7.936 #define PAR_ekf_zupt_T 1.00000e+00f
+   7.939 #define PAR_ekf_still_s 2.00000e-01f
+   7.943 #define PAR_ekf_gate1 9.00000e+00f
+   7.946 #define PAR_ekf_gate2 9.21000e+00f
+   7.950 #define PAR_ekf_sig_edge 2.00000e-02f
+   7.953 #define PAR_ekf_sig_post 3.00000e-02f
+   7.956 #define PAR_ekf_edge_skip 2.50000e-01f
+   7.960 #define PAR_ekf_bg_conv 6.00000e-05f
+   7.963 #define PAR_ekf_p0_xy 1.00000e-02f
+   7.966 #define PAR_ekf_p0_th 8.70000e-03f
+   7.969 #define PAR_ekf_p0_bg 8.70000e-02f
+   7.972 #define PAR_ekf_p0_s 5.00000e-03f
+   7.976 #define PAR_ekf_sf_corr 6.28320e+00f
+   7.979 #define PAR_ekf_slip_T 4.00000e-02f
+   7.982 #define PAR_ekf_bg_drive -1.40000e-03f
+   7.987 #define PAR_ekf_gate_edge 1.00000e+02f
+   7.990 #define PAR_vl_tb_ms 2.00000e+01f
+   7.993 #define PAR_vl_imp_ms 2.00000e+01f
+   7.996 #define PAR_vl_poll_ms 5.00000e+00f
+   7.999 #define PAR_vl_timeout 2.00000e-01f
+   8.002 #define PAR_vl_zone_l 1.67000e+02f
+   8.006 #define PAR_vl_zone_c 1.99000e+02f
+   8.009 #define PAR_vl_zone_r 2.31000e+02f
+   8.012 #define PAR_vl_off_f1 0.0f
+   8.015 #define PAR_vl_off_f2 1.70000e-02f
+   8.017 #define PAR_vl_off_s2 0.0f
+   8.021 #define PAR_gnd_d_drop 3.00000e-02f
+   8.024 #define PAR_gnd_d_up 2.00000e-02f
+   8.027 #define PAR_gnd_sd_grass 8.00000e-03f
+   8.030 #define PAR_gnd_sig_grass 0.0f
+   8.033 #define PAR_gnd_sd_n 5.00000e+00f
+   8.036 #define PAR_gnd_n_deb 2.00000e+00f
+   8.040 #define PAR_gnd_interlock_bench 0.0f
+   8.043 #define PAR_gnd_ey_max 1.50000e-01f
+   8.045 #define PAR_gnd_edge_d 0.0f
+   8.049 #define PAR_fwd_x 2.00000e-01f
+   8.052 #define PAR_fwd_y 8.00000e-02f
+   8.055 #define PAR_fwd_t_lat 1.00000e-01f
+   8.058 #define PAR_fwd_a_brake 5.00000e-01f
+   8.061 #define PAR_fwd_margin 1.50000e-01f
+   8.065 #define PAR_fwd_slow_range 6.00000e-01f
+   8.068 #define PAR_fwd_v_slow 2.50000e-01f
+   8.071 #define PAR_fwd_reflex_bench 0.0f
+   8.075 #define PAR_fwd_zone_ang 1.18000e-01f
+   8.077 #define PAR_fwd_alias_r 0.0f
+   8.081 #define PAR_fwd_alias_sig 5.00000e+03f
+   8.083 #define PAR_lat_x 0.0f
+   8.085 #define PAR_lat_y 2.15000e-01f
+   8.089 #define PAR_lat_r_min 5.00000e-02f
+   8.092 #define PAR_lat_r_max 1.20000e+00f
+   8.095 #define PAR_lat_n_min 5.00000e+01f
+   8.098 #define PAR_lat_n_max 4.00000e+02f
+   8.102 #define PAR_lat_span_min 1.00000e+00f
+   8.105 #define PAR_lat_rms_max 3.00000e-02f
+   8.109 #define PAR_lat_notch_depth 1.50000e-01f
+   8.113 #define PAR_lat_sig_face_min 8.70000e-04f
+   8.116 #define PAR_veh_w 3.50000e-01f
+   8.119 #define PAR_veh_rear 2.00000e-01f
+   8.122 #define PAR_lat_tilt 5.23600e-01f
+   8.124 #define PAR_lat_h 8.80000e-02f
+   8.127 #define PAR_lat_beta 1.31000e-01f
+   8.131 #define PAR_lat_gnd_mask 5.00000e-01f
+   8.133 #define PAR_lat_en 0.0f
+   8.135 #define PAR_lm_x 0.0f
+   8.137 #define PAR_lm_y 0.0f
+   8.140 #define PAR_lm_h 1.75000e-01f
+   8.143 #define PAR_nav_wn 1.50000e+00f
+   8.146 #define PAR_nav_zeta 7.00000e-01f
+   8.149 #define PAR_nav_v_min 5.00000e-02f
+   8.152 #define PAR_nav_a_acc 3.00000e-01f
+   8.156 #define PAR_nav_a_dec 3.00000e-01f
+   8.159 #define PAR_nav_w_max 1.00000e+00f
+   8.163 #define PAR_nav_final_dist 3.00000e-01f
+   8.166 #define PAR_nav_turn_w 8.00000e-01f
+   8.169 #define PAR_nav_turn_ta 4.00000e-01f
+   8.173 #define PAR_nav_turn_k 2.00000e+00f
+   8.176 #define PAR_nav_turn_tol 3.50000e-03f
+   8.180 #define PAR_evd_margin 1.00000e-01f
+   8.183 #define PAR_evd_obs_extra 1.00000e-01f
+   8.187 #define PAR_evd_edge_margin 5.00000e-02f
+   8.190 #define PAR_evd_obs_depth 5.00000e-01f
+   8.193 #define PAR_evd_vy_out 1.50000e-01f
+   8.197 #define PAR_evd_vy_back 8.00000e-02f
+   8.200 #define PAR_evd_ay 3.00000e-01f
+   8.204 #define PAR_evd_wp_guard 1.50000e+00f
+   8.206 #define PAR_evd_back_m 0.0f
+   8.208 #define PAR_evd_en 0.0f
+   8.211 #define PAR_evd_fly_range 0.0f
+   8.214 #define PAR_evd_blk_s 3.00000e+00f
+   8.219 #define PAR_msn_init_min_s 2.00000e+01f
+   8.222 #define PAR_msn_init_max_s 6.00000e+01f
+   8.226 #define PAR_msn_preturn_s 1.00000e+00f
+   8.229 #define PAR_msn_obst_wait_s 3.00000e+00f
+   8.233 #define PAR_msn_rec_back_m 1.00000e-01f
+   8.236 #define PAR_msn_rec_bias_m 5.00000e-02f
+   8.241 #define PAR_msn_noref_dist 3.00000e+01f
+   8.244 #define PAR_msn_sig_lat_max 3.00000e-01f
+   8.248 #define PAR_msn_v_degraded 3.00000e-01f
+   8.251 #define PAR_msn_man_v_max 4.00000e-01f
+   8.255 #define PAR_msn_man_w_max 1.50000e+00f
+   8.258 #define PAR_msn_man_timeout 5.00000e-01f
+   8.262 #define PAR_msn_allow_nosensors 0.0f
+   8.266 #define PAR_msn_allow_bench_supply 0.0f
+   8.269 #define PAR_msn_wp_hold 1.05000e+01f
+   8.273 #define PAR_msn_edge_psi_max 3.50000e-01f
+   8.277 #define PAR_msn_edge_t_max 3.00000e+00f
+   8.280 #define PAR_msn_edge_bias_m 2.00000e-01f
+   8.284 #define PAR_com_vid 6.60000e+01f
+   8.286 #define PAR_com1_mode 0.0f
+   8.290 #define PAR_tlm_period_ms 1.00000e+02f
+   8.293 #define PAR_tlm_air_max_ms 5.50000e+01f
+   8.297 #define PAR_con_deadman_s 2.00000e+00f
+   8.300 #define PAR_wdg_enable 1.00000e+00f
+  11.629 or help
+  25.135 HELLO MR2006B fw 0.7-phase7 857f80d Debug reset=0x02 calib=0
+  25.137  1 sys_time OK
+  25.164  2 mot      OK
+  25.166  3 enc      OK
+  25.168  4 par      OK
+  25.269  6 clock    OK
+  25.271  7 bat      OK
+  25.273  8 imu      OK
+  25.765  9 vl G1    absent
+  25.766  9 vl G2    absent
+  25.768  9 vl G3    absent
+  25.770  9 vl G4    absent
+  25.771  9 vl F1    OK
+  25.773  9 vl F2    OK
+  25.774  9 vl L1    OK
+  25.776  9 vl S2    OK
+  25.777 11 ekf      OK
+  25.779 12 sched    OK
+  25.780 ready, ? for help
+  31.384 > MODE IDLE
+  31.386 OK IDLE
+  35.574 > MODE AUTO
+  35.579 OK AUTO
+  47.063  BIN
+  47.068 hello proto_ver=1 fw_major=0 fw_minor=7 reset_cause=2 git_hash=139982861 dirty=0 features=13 course= last_fault_code=0 last_fault_pc=0
+  47.084 mode AUTO state AUTO_INIT flags STILL|IMU_OK|VL_OK seg 0 wp 255 gnd L UNKNOWN R FAR
+  50.801 event t=25669 EV_STATE AUTO_INIT -> AUTO_SEG
+  50.808 event t=25669 EV_STATE AUTO_SEG -> AUTO_DRIVE
+  50.885 mode AUTO state AUTO_DRIVE flags IMU_OK|VL_OK seg 0 wp 255 gnd L UNKNOWN R FAR
+ 105.282 event t=80149 EV_STATE AUTO_DRIVE -> AUTO_FINAL
+ 105.286 mode AUTO state AUTO_FINAL flags IMU_OK|VL_OK seg 0 wp 255 gnd L UNKNOWN R FAR
+ 107.362 event t=82229 EV_DRV_DONE arg=1050
+ 107.382 event t=82249 EV_STATE AUTO_FINAL -> AUTO_SEG
+ 107.384 event t=82249 EV_STATE AUTO_SEG -> AUTO_PRETURN
+ 107.387 mode AUTO state AUTO_PRETURN flags IMU_OK|VL_OK seg 1 wp 255 gnd L UNKNOWN R FAR
+ 108.542 event t=83409 EV_STATE AUTO_PRETURN -> AUTO_TURN
+ 108.585 mode AUTO state AUTO_TURN flags IMU_OK|VL_OK seg 1 wp 255 gnd L UNKNOWN R FAR
+ 110.422 event t=85289 EV_STATE AUTO_TURN -> AUTO_SEG
+ 110.424 event t=85289 EV_STATE AUTO_SEG -> AUTO_DRIVE
+ 110.485 mode AUTO state AUTO_DRIVE flags IMU_OK|VL_OK seg 2 wp 255 gnd L UNKNOWN R FAR
+ 116.042 event t=90909 EV_STATE AUTO_DRIVE -> AUTO_RECOVER
+ 116.085 mode AUTO state AUTO_RECOVER flags INTERLOCK|IMU_OK|VL_OK seg 2 wp 255 gnd L UNKNOWN R TOO_CLOSE
+ 118.503 event t=93369 EV_DRV_DONE arg=2489
+ 118.522 event t=93389 EV_STATE AUTO_RECOVER -> AUTO_SEG
+ 118.525 event t=93389 EV_STATE AUTO_SEG -> AUTO_DRIVE
+ 118.585 mode AUTO state AUTO_DRIVE flags IMU_OK|VL_OK seg 2 wp 255 gnd L UNKNOWN R FAR
+ 118.884 event t=93749 EV_STATE AUTO_DRIVE -> AUTO_RECOVER
+ 118.886 mode AUTO state AUTO_RECOVER flags INTERLOCK|IMU_OK|VL_OK seg 2 wp 255 gnd L UNKNOWN R TOO_CLOSE
+ 121.262 event t=96129 EV_DRV_DONE arg=1548
+ 121.282 event t=96149 EV_STATE AUTO_RECOVER -> AUTO_SEG
+ 121.284 event t=96149 EV_STATE AUTO_SEG -> AUTO_DRIVE
+ 121.288 mode AUTO state AUTO_DRIVE flags IMU_OK|VL_OK seg 2 wp 255 gnd L UNKNOWN R FAR
+ 121.803 event t=96669 EV_STATE AUTO_DRIVE -> AUTO_RECOVER
+ 121.885 mode AUTO state AUTO_RECOVER flags INTERLOCK|IMU_OK|VL_OK seg 2 wp 255 gnd L UNKNOWN R TOO_CLOSE
+ 124.302 event t=99169 EV_DRV_DONE arg=2378
+ 124.322 event t=99189 EV_STATE AUTO_RECOVER -> AUTO_SEG
+ 124.324 event t=99189 EV_STATE AUTO_SEG -> AUTO_DRIVE
+ 124.386 mode AUTO state AUTO_DRIVE flags IMU_OK|VL_OK seg 2 wp 255 gnd L UNKNOWN R FAR
+ 124.742 event t=99609 F_GND_INTERLOCK arg=0
+ 124.744 event t=99609 EV_STATE AUTO_DRIVE -> AUTO_RECOVER
+ 124.746 event t=99609 EV_STATE AUTO_RECOVER -> NONE
+ 124.747 event t=99609 EV_MODE FAULT
+ 124.785 mode FAULT state NONE flags INTERLOCK|SLIP|FAULT|IMU_OK|VL_OK seg 2 wp 255 gnd L UNKNOWN R TOO_CLOSE
+ 136.174 ack type=33 seq=1 result=0
+ 137.556 ack type=33 seq=2 result=0
+ 171.580 ack type=34 seq=3 result=5
+ 177.402 ack type=34 seq=4 result=5
+ 178.752 ack type=33 seq=5 result=0
+ 179.776 ack type=34 seq=6 result=5
+ 180.519 ack type=40 seq=7 result=0
+ 180.524 event t=155389 EV_MODE IDLE
+ 180.588 mode IDLE state NONE flags INTERLOCK|STILL|IMU_OK|VL_OK seg 2 wp 255 gnd L UNKNOWN R TOO_CLOSE
+ 182.350 ack type=40 seq=8 result=0

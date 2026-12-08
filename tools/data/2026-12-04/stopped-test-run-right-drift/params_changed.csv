@@ -1,0 +1,9 @@
+t_s,port,id,name,old,new,readback,ok
+34.1,usb,759,evd_en,1,1,1,True
+38.6,usb,759,evd_en,1,1,1,True
+39.9,usb,751,evd_obs_extra,0.419999987,0.05,0.0500000007,True
+39.9,usb,753,evd_obs_depth,0.300000012,0.2,0.200000003,True
+39.9,usb,754,evd_vy_out,,0.2,0.200000003,True
+39.9,usb,755,evd_vy_back,0.200000003,0.2,0.200000003,True
+39.9,usb,756,evd_ay,0.5,0.5,,False
+39.9,usb,760,evd_fly_range,1.20000005,0.8,,False
